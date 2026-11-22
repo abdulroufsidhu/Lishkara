@@ -8,6 +8,8 @@
     Alt+Shift+T     copy text from screen (drag a box, text → clipboard)
     Alt+Shift+X     explain part of the screen (drag a box)
     Alt+Shift+A     explain the selected (highlighted) text
+    Alt+Space       app launcher (type to search, Enter to start)
+    Alt+M           minimize window     Alt+Shift+M   peek at minimized windows
     Alt+Return      new terminal
     Alt+1 … 5       switch workspace        Alt+Shift+1 … 5  move window
     Alt+Q           close window            Alt+Shift+B      restart the bar
@@ -23,6 +25,9 @@
     printf '[shell]\nposition = "bottom"\n' >> ~/.config/noor/noor.toml
                                                then Alt+Shift+B
 
+  The bar: Apps button, workspaces and your open windows on the left.
+  Click a window to focus it, click it again to minimize, middle-click
+  to close, right-click for a menu. Minimized windows appear faded.
   Click "Assist" on the bar for the same actions. Its dot: grey = nothing
   loaded, amber = loading, green = ready. It goes grey again when models
   unload (5 min idle).

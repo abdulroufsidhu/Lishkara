@@ -27,6 +27,8 @@ showing a cheat sheet (`data/dev-session/welcome.txt`).
 | Alt+Shift+T | Copy text from screen (drag a box) |
 | Alt+Shift+X | Explain part of the screen (drag a box) |
 | Alt+Shift+A | Explain the selected (highlighted) text |
+| Alt+Space | App launcher |
+| Alt+M / Alt+Shift+M | Minimize window / peek at minimized windows |
 | Alt+Return | Terminal (foot) |
 | Alt+1…5 / Alt+Shift+1…5 | Switch workspace / move window |
 | Alt+Q | Close window |
@@ -61,6 +63,8 @@ Undo everything with `./scripts/uninstall-user.sh`.
 
 ### Known issues
 
+- Hotkeys can't be tested with `wtype`: Hyprland ignores keyboard shortcuts
+  from virtual keyboards, so only real key presses trigger them.
 
 - **Invisible mouse pointer:** fixed. The first version used the host's
   hardware cursor, which nested sessions can't show. The session config now

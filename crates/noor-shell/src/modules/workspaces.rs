@@ -17,8 +17,7 @@ pub fn build() -> Option<gtk::Widget> {
         .build();
     refresh(&row);
 
-    let (tx, rx) = async_channel::unbounded::<String>();
-    hyprland::spawn_event_reader(tx);
+    let rx = hyprland::subscribe();
     let weak = row.downgrade();
     glib::spawn_future_local(async move {
         while let Ok(event) = rx.recv().await {
@@ -56,8 +55,8 @@ struct Ws {
 }
 
 fn query() -> Option<(Vec<Ws>, i64)> {
-    let list: Value = serde_json::from_str(&hyprland::request("j/workspaces").ok()?).ok()?;
-    let active: Value = serde_json::from_str(&hyprland::request("j/activeworkspace").ok()?).ok()?;
+    let list: Value = hyprland::json("j/workspaces")?;
+    let active: Value = hyprland::json("j/activeworkspace")?;
     let mut ws: Vec<Ws> = list
         .as_array()?
         .iter()
@@ -95,9 +94,7 @@ fn refresh(row: &gtk::Box) {
             button.add_css_class("active");
         }
         let id = ws.id;
-        button.connect_clicked(move |_| {
-            let _ = hyprland::request(&format!("dispatch workspace {id}"));
-        });
+        button.connect_clicked(move |_| hyprland::focus_workspace(id));
         row.append(&button);
     }
 }

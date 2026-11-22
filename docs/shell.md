@@ -12,11 +12,14 @@ today, see [ADR 0003](decisions/0003-gtk4-shell.md)).
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ [1] [2] 3  4                  Sun 23 Nov  14:05                ◉ OCR  ▮ 82% │
 └──────────────────────────────────────────────────────────────────────────┘
-  workspaces                     clock                        intelligence battery
+  ⠿ 1 2 3  ▣ Files  ▣ Notes.txt     Mon 23 Nov  01:50       ● Assist   ⚡ 75%
+  launcher, workspaces, taskbar     clock                    intelligence, battery
 ```
 
 | Module | Source of truth | Updates |
 |---|---|---|
+| `launcher` | — | Apps button; opens `noor-launcher` ([launcher](launcher.md)) |
+| `taskbar` | Hyprland IPC: `j/clients` + window events | On events, rebuilt only when something shown changed. Click = focus / minimize / restore, middle-click = close, right-click = menu ([launcher](launcher.md#taskbar-bar-module-taskbar)) |
 | `workspaces` | Hyprland IPC: `j/workspaces`, `j/activeworkspace`, event socket 2 | On events (bursts coalesced), no polling. Click = switch workspace. Hidden outside Hyprland |
 | `clock` | System time, `[shell] clock_format` (strftime) | One timer per minute, aligned to the minute boundary (per second only if the format shows seconds) |
 | `battery` | UPower `DisplayDevice` (system D-Bus) | On `PropertiesChanged` signals. `.charging` and `.low` (≤ 15%) CSS classes. Hidden without a battery |
@@ -38,6 +41,8 @@ libraries shared with other apps (see [benchmarks](benchmarks.md#memory-of-noors
 | `.module` | Every module |
 | `.workspace`, `.workspace.active`, `.workspace.occupied` | Workspace buttons |
 | `.clock` | Clock label |
+| `.launcher` | Apps button |
+| `.task`, `.task.active`, `.task.minimized` | Taskbar window buttons |
 | `.battery`, `.battery.charging`, `.battery.low` | Battery label |
 | `.intelligence > button`, `.status-dot.loading` / `.ready` / `.error` | Assist menu button and its dot |
 | `popover.noor-menu` | The Assist menu |

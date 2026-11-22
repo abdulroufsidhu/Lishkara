@@ -73,16 +73,17 @@ fn build_bar(app: &adw::Application, config: &Config) {
     // SAFETY: the key is only ever read back as the same type.
     unsafe { window.set_data("noor-css-monitor", monitor) };
 
-    // Three sections: workspaces on the left, clock centered, the rest right.
+    // Three sections: apps, workspaces and windows left; clock centered;
+    // status right.
     let (mut left, mut center, mut right) = (Vec::new(), Vec::new(), Vec::new());
     for name in &config.shell.modules {
         let Some(widget) = modules::build(name, config) else {
             continue;
         };
-        match name.as_str() {
-            "workspaces" => left.push(widget),
-            "clock" => center.push(widget),
-            _ => right.push(widget),
+        match modules::section(name) {
+            modules::Section::Left => left.push(widget),
+            modules::Section::Center => center.push(widget),
+            modules::Section::Right => right.push(widget),
         }
     }
     let section = |widgets: Vec<gtk::Widget>| {

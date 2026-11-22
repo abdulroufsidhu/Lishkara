@@ -16,7 +16,7 @@ CONFDIR="${XDG_CONFIG_HOME:-$HOME/.config}/noor"
 
 cargo build --release --bins
 
-for bin in noor-assistd noorctl noor-hwprobe noor-shell noor-assist; do
+for bin in noor-assistd noorctl noor-hwprobe noor-shell noor-assist noor-launcher; do
     install -Dm755 "target/release/$bin" "$BINDIR/$bin"
 done
 mkdir -p "$UNITDIR" "$DBUSDIR"
@@ -39,7 +39,8 @@ if [ ! -x "$HOME/.local/libexec/noor/llama-server" ] && ! command -v llama-serve
 fi
 echo "Models:  noorctl models install ocr && noorctl models install explain"
 echo "         (or let the timer fetch them: systemctl --user enable --now noor-models-sync.timer)"
-echo "Hotkeys (Hyprland):"
+echo "Hotkeys (Hyprland, hyprlang syntax; see docs/launcher.md for Lua configs):"
+echo "  bind = SUPER, SPACE, exec, noor-launcher                # app launcher"
 echo "  bind = SUPER SHIFT, T, exec, noorctl ocr               # copy text from screen"
 echo "  bind = SUPER SHIFT, X, exec, noor-assist --region      # explain part of the screen"
 echo "  bind = SUPER SHIFT, A, exec, noor-assist --selection   # explain selected text"

@@ -48,7 +48,7 @@ pub fn build(config: &Config) -> Option<gtk::Widget> {
         let popover = popover.clone();
         b.connect_clicked(move |_| {
             popover.popdown();
-            spawn(program, args);
+            super::spawn(program, args);
         });
         menu.append(&b);
     };
@@ -193,20 +193,4 @@ async fn watch(
         }
     }
     Ok(())
-}
-
-/// Run a Noor program, preferring the binary next to this one (dev builds).
-fn spawn(program: &str, args: &[&str]) {
-    let sibling = std::env::current_exe()
-        .ok()
-        .and_then(|p| p.parent().map(|d| d.join(program)))
-        .filter(|p| p.exists());
-    let program = sibling.map_or_else(|| program.into(), |p| p.into_os_string());
-    match std::process::Command::new(&program).args(args).spawn() {
-        // Reap the child when it exits so it doesn't linger as a zombie.
-        Ok(mut child) => {
-            std::thread::spawn(move || child.wait());
-        }
-        Err(e) => eprintln!("noor-shell: cannot run {program:?}: {e}"),
-    }
 }

@@ -146,6 +146,7 @@ German was fine (minor grammar errors) with both 1.7B models.
 | `noor-assistd` | After unloading OCR, with `malloc_trim` | 35 MB RSS |
 | `noor-assistd` | Idle past `exit_idle_seconds` | 0 (process exits) |
 | `noor-shell` | Bar running (4 modules) | 59 MB RSS / **23 MB PSS** (most of RSS is GTK libraries shared with other apps) |
+| `noor-shell` | 6 modules incl. launcher button + taskbar, 3 windows (2026-11-23) | 64 MB RSS / **31 MB PSS** (app icons and the app list) |
 
 ## Not yet measured
 

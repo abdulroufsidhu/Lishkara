@@ -31,7 +31,8 @@ crates/
   noor-client/     client library shared by the programs below
   noorctl/         command-line client (ocr, explain, summarize, translate, ask, models)
   noor-assist/     GTK4 assistant popup (explain / summarize / translate / ask)
-  noor-shell/      GTK4 + layer-shell desktop shell (bar)
+  noor-shell/      GTK4 + layer-shell desktop shell (bar, taskbar, minimize)
+  noor-launcher/   GTK4 app launcher
 tests/fixtures/    sample images for testing
 data/              dev-session config, systemd unit, D-Bus activation file, default config, CSS, model catalog
 scripts/           install-user.sh, uninstall-user.sh, dev-session.sh (nested test session),

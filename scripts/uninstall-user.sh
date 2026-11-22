@@ -9,7 +9,7 @@ DBUSDIR="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
 
 systemctl --user stop noor-assistd.service 2>/dev/null || true
 systemctl --user disable --now noor-models-sync.timer 2>/dev/null || true
-for bin in noor-assistd noorctl noor-hwprobe noor-shell noor-assist; do
+for bin in noor-assistd noorctl noor-hwprobe noor-shell noor-assist noor-launcher; do
     rm -f "$BINDIR/$bin"
 done
 rm -f "$UNITDIR/noor-assistd.service" "$UNITDIR/noor-models-sync.service" \

@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Noor app launcher. Override in ~/.config/noor/style.css (selectors start
+ * with .noor-launcher). libadwaita named colors → light and dark mode. */
+
+window.noor-launcher.floating {
+  background: transparent;
+}
+
+.noor-launcher .panel {
+  background: @window_bg_color;
+  color: @window_fg_color;
+  padding: 12px;
+}
+
+.noor-launcher.floating .panel {
+  margin: 18px;
+  border-radius: 18px;
+  border: 1px solid alpha(currentColor, 0.10);
+  box-shadow: 0 10px 36px alpha(black, 0.35);
+}
+
+.noor-launcher entry.search {
+  min-height: 40px;
+  font-size: 1.15em;
+  border-radius: 12px;
+}
+
+.noor-launcher list {
+  background: transparent;
+}
+
+.noor-launcher row.app {
+  padding: 6px 8px;
+  border-radius: 10px;
+  transition: background-color 120ms ease-out;
+}
+
+.noor-launcher row.app:selected {
+  background-color: alpha(@accent_bg_color, 0.85);
+  color: @accent_fg_color;
+}
+
+.noor-launcher .app-name {
+  font-weight: 600;
+}
+
+.noor-launcher .app-description {
+  opacity: 0.65;
+  font-size: 0.9em;
+}
+
+.noor-launcher .empty {
+  opacity: 0.6;
+  padding: 24px;
+}

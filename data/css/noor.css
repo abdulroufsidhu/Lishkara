@@ -49,6 +49,51 @@ window.noor-bar {
   background-color: alpha(@window_fg_color, 0.08);
 }
 
+/* Apps button ----------------------------------------------------------- */
+
+.noor-bar .launcher {
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: none;
+  box-shadow: none;
+  transition: background-color 200ms ease-out;
+}
+
+.noor-bar .launcher:hover {
+  background-color: alpha(@window_fg_color, 0.08);
+}
+
+/* Taskbar (running windows) --------------------------------------------- */
+
+.noor-bar .taskbar {
+  padding: 0 4px;
+}
+
+.noor-bar .task {
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: alpha(@window_fg_color, 0.75);
+  transition: background-color 200ms ease-out, color 200ms ease-out;
+}
+
+.noor-bar .task:hover {
+  background-color: alpha(@window_fg_color, 0.08);
+}
+
+.noor-bar .task.active {
+  background-color: alpha(@accent_bg_color, 0.22);
+  color: @window_fg_color;
+}
+
+.noor-bar .task.minimized {
+  opacity: 0.5;
+  font-style: italic;
+}
+
 /* Clock ----------------------------------------------------------------- */
 
 .noor-bar .clock {

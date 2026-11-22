@@ -169,7 +169,14 @@ impl Default for Shell {
             position: Position::Top,
             height: 32,
             animations: true,
-            modules: ["workspaces", "clock", "intelligence", "battery"]
+            modules: [
+                "launcher",
+                "workspaces",
+                "taskbar",
+                "clock",
+                "intelligence",
+                "battery",
+            ]
             .map(String::from)
             .to_vec(),
             clock_format: "%a %d %b  %H:%M".into(),

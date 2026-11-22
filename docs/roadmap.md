@@ -16,11 +16,14 @@ Each milestone is usable on its own and proves out the next one.
 - [x] Measure OCR latency and shell RAM → [benchmarks.md](benchmarks.md)
 - [x] Nested test session (`scripts/dev-session.sh`)
 - [ ] Interactive test of `noorctl ocr` with a real region selection and hotkey
-- [ ] Shell basics found missing in the first test session (2026-11-23):
-  - [ ] App launcher (installed apps from `.desktop` files, type to search)
-  - [ ] Running apps on the bar (taskbar: click to focus)
-  - [ ] Minimize (Hyprland has none; use a hidden special workspace,
+- [x] Shell basics found missing in the first test session (2026-11-23),
+      see [launcher](launcher.md):
+  - [x] App launcher (installed apps from `.desktop` files, type to search)
+  - [x] Running apps on the bar (taskbar: click to focus)
+  - [x] Minimize (Hyprland has none; a hidden special workspace,
         restore from the taskbar)
+  - [x] Workspace buttons were broken on Hyprland Lua configs; the bar now
+        speaks both dispatch syntaxes
   - [x] Mouse in the nested session: cursor was invisible; fixed with a
         software cursor (seen working in a screenshot)
 - [ ] Shell: multi-monitor (one bar per monitor), tray, volume and network modules

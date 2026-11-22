@@ -34,7 +34,7 @@ kv_cache = "q8_0"         # "q8_0" saves ~230 MB vs "f16" at the same speed
 position   = "top"        # "top" or "bottom"
 height     = 32
 animations = true         # false = all CSS transitions and animations off
-modules    = ["workspaces", "clock", "intelligence", "battery"]
+modules    = ["launcher", "workspaces", "taskbar", "clock", "intelligence", "battery"]
 clock_format = "%a %d %b  %H:%M"
 
 [hardware]

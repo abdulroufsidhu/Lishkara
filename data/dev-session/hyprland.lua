@@ -45,6 +45,12 @@ hl.bind(mod .. " + SHIFT + X", hl.dsp.exec_cmd("noor-assist --region"))
 hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd("noor-assist --selection"))
 hl.bind(mod .. " + SHIFT + B", hl.dsp.exec_cmd("pkill -x noor-shell; noor-shell"))
 
+-- Apps and windows
+hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd("noor-launcher"))
+-- Hyprland has no minimize: Noor parks windows on a hidden special workspace.
+hl.bind(mod .. " + M", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
+hl.bind(mod .. " + SHIFT + M", hl.dsp.workspace.toggle_special("minimized"))
+
 -- Basics
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd("foot"))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
