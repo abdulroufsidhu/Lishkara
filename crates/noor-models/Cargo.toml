@@ -9,6 +9,7 @@ license.workspace = true
 [dependencies]
 anyhow = "1.0.104"
 noor-config = { version = "0.1.0", path = "../noor-config" }
+noor-hwprobe = { version = "0.1.0", path = "../noor-hwprobe" }
 serde = { version = "1.0.229", features = ["derive"] }
 sha2 = "0.11.1"
 toml = "1.2.2"

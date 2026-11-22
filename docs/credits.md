@@ -16,10 +16,12 @@ maintained by hand.
 
 | Model | Author | License | Used for | Status |
 |---|---|---|---|---|
-| ocrs text detection + recognition | Robert Knight | MIT OR Apache-2.0 | OCR | Milestone 1 |
+| ocrs text detection + recognition | Robert Knight | MIT OR Apache-2.0 | OCR | In use |
 | Pocket TTS / Pocket TTS without voice cloning | Kyutai | CC-BY-4.0 (+ acceptable-use terms for the cloning model) | Read aloud, "my voice" | Planned |
-| Qwen3 1.7B | Alibaba Qwen team | Apache-2.0 | Explain (long input) | Planned |
-| Ternary Bonsai 1.7B / 4B / 8B, Ternary Bonsai 2 9B | PrismML | Apache-2.0 | Chat, quality mode, image description | Planned |
+| Qwen3 1.7B (GGUF by Unsloth) | Alibaba Qwen team | Apache-2.0 | Explain, long input | In use |
+| Ternary Bonsai 1.7B | PrismML | Apache-2.0 | Explain, short input | In use |
+| Ternary Bonsai 4B | PrismML | Apache-2.0 | Explain, optional quality model | Optional |
+| Ternary Bonsai 8B, Ternary Bonsai 2 9B | PrismML | Apache-2.0 | Quality mode, image description | Planned |
 
 **Attribution required by CC-BY-4.0:** *Voice synthesis by Pocket TTS, Kyutai
 (CC-BY-4.0).*
@@ -33,4 +35,4 @@ maintained by hand.
 | zbus | MIT | all D-Bus code |
 | tokio | MIT | noor-assistd, noorctl |
 | ocrs, rten | MIT OR Apache-2.0 | noor-assistd |
-| llama.cpp (PrismML fork) | MIT | planned LLM engine |
+| llama.cpp (PrismML fork, `llama-server`) | MIT | text model engine (separate program) |

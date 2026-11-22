@@ -8,7 +8,7 @@ enabled = true            # master switch: false = assistd never loads a model
 
 [features]                # one switch per feature
 ocr      = true
-explain  = false          # Milestone 2
+explain  = true           # Explain / Summarize / Translate / Ask (needs ~1.5 GB of models)
 describe = false          # Milestone 4
 speak    = false          # Milestone 3
 
@@ -19,6 +19,16 @@ exit_idle_seconds   = 600 # exit assistd when nothing is loaded for this long
 
 [ocr]
 notify = true             # desktop notification after copying
+
+[llm]                     # text model engine — docs/explain.md
+server = ""               # path to llama-server; "" = search standard places
+short_model = "auto"      # model for short input: catalog id or "auto"
+long_model  = "auto"      # model for long input:  catalog id or "auto"
+long_input_tokens = 600   # route longer input to long_model (until speeds are learned)
+context = 4096            # tokens of input + output; bigger = more RAM
+max_output_tokens = 768
+translate_to = "English"
+kv_cache = "q8_0"         # "q8_0" saves ~230 MB vs "f16" at the same speed
 
 [shell]
 position   = "top"        # "top" or "bottom"

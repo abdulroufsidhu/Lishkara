@@ -18,6 +18,7 @@ behind them are recorded separately in [`decisions/`](decisions/).
 |---|---|
 | [assistd.md](assistd.md) | The on-demand model service: D-Bus API, lifecycle, memory and battery rules |
 | [ocr.md](ocr.md) | Copy text from screen: pipeline, engine, hotkey |
+| [explain.md](explain.md) | Explain, summarize, translate, ask: popup, LLM server, model routing, limits |
 | [shell.md](shell.md) | The GTK4 desktop shell: bar, theming, CSS effects, light/dark |
 | [models.md](models.md) | Model catalog, automatic selection, scheduled downloads, licenses |
 | [hardware-tiers.md](hardware-tiers.md) | Minimum and recommended specs, tiers, hardware probe, calibration |

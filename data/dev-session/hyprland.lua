@@ -32,10 +32,17 @@ hl.config({
         kb_layout = "us",
         follow_mouse = 1,
     },
+    -- Nested sessions can't use the host's hardware cursor plane: without
+    -- this the pointer is invisible inside the window.
+    cursor = {
+        no_hardware_cursors = true,
+    },
 })
 
 -- Noor
 hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd("noorctl ocr"))
+hl.bind(mod .. " + SHIFT + X", hl.dsp.exec_cmd("noor-assist --region"))
+hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd("noor-assist --selection"))
 hl.bind(mod .. " + SHIFT + B", hl.dsp.exec_cmd("pkill -x noor-shell; noor-shell"))
 
 -- Basics

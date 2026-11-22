@@ -16,17 +16,33 @@ Each milestone is usable on its own and proves out the next one.
 - [x] Measure OCR latency and shell RAM → [benchmarks.md](benchmarks.md)
 - [x] Nested test session (`scripts/dev-session.sh`)
 - [ ] Interactive test of `noorctl ocr` with a real region selection and hotkey
+- [ ] Shell basics found missing in the first test session (2026-11-23):
+  - [ ] App launcher (installed apps from `.desktop` files, type to search)
+  - [ ] Running apps on the bar (taskbar: click to focus)
+  - [ ] Minimize (Hyprland has none; use a hidden special workspace,
+        restore from the taskbar)
+  - [x] Mouse in the nested session: cursor was invisible; fixed with a
+        software cursor (seen working in a screenshot)
 - [ ] Shell: multi-monitor (one bar per monitor), tray, volume and network modules
 - [ ] CI: build, test, clippy and fmt on every push
 
-## Milestone 2: explain and chat
+## Milestone 2: explain and chat (done)
 
-- LLM engine: `llama-server` child process, capped context, 4 threads
-- Text-first routing: long input → Qwen3 1.7B, short prompts → Bonsai 1.7B
-- `Explain`, `Translate` and `Summarize` actions on OCR results and the clipboard
-- Calibration micro-benchmark → automatic model choice
-- Scheduled model downloads (AC power, unmetered network, idle)
-- Benchmark SmolLM3 3B
+- [x] LLM engine: `llama-server` child process on a private Unix socket,
+      capped context, 4 threads, `q8_0` attention cache, stops when idle
+- [x] Routing: long input → Qwen3 1.7B, short → Bonsai 1.7B; switches to
+      predicted-fastest once speeds are measured
+- [x] `Explain`, `Summarize`, `Translate` and `Ask` on OCR results, the
+      selection and the clipboard (`noor-assist` popup, `noorctl`, bar menu)
+- [x] Calibration (`noorctl models calibrate`) + speeds learned from every request
+- [x] Scheduled model downloads (`noor-models-sync.timer`: AC power, unmetered)
+- [x] `noorctl models import` (reuse local files, checksum-verified)
+- [x] Benchmark SmolLM3 3B (not adopted, see [benchmarks](benchmarks.md))
+- [ ] Translation into less common languages (Urdu): try a dedicated
+      translation model or Qwen3 4B as an opt-in
+- [ ] Summarize documents longer than the context, in parts
+- [ ] On battery, prefer the smaller text model
+- [ ] Interactive test of the popup with real selections and hotkeys
 
 ## Milestone 3: speech
 

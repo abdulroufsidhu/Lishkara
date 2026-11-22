@@ -7,6 +7,7 @@
 
 [[model]]
 id         = "ocrs-detection"
+name       = "ocrs text detection"
 feature    = "ocr"
 engine     = "ocrs"
 role       = "detection"
@@ -21,6 +22,7 @@ min_tier   = "essential"
 
 [[model]]
 id         = "ocrs-recognition"
+name       = "ocrs text recognition"
 feature    = "ocr"
 engine     = "ocrs"
 role       = "recognition"
@@ -32,3 +34,55 @@ ram_mb     = 60
 license    = "MIT OR Apache-2.0"
 gated      = false
 min_tier   = "essential"
+
+# ── Text models (feature "explain"), run by llama-server ────────────────────
+# role "short": default for short input (fast writing, low RAM).
+# role "long":  default for long input (reads input ~2× faster).
+# optional = true: never installed automatically; pick it in [llm].
+# Sizes and checksums match the Hugging Face LFS metadata (2026-11-23).
+
+[[model]]
+id         = "bonsai-1.7b"
+name       = "Ternary Bonsai 1.7B"
+feature    = "explain"
+engine     = "llama"
+role       = "short"
+url        = "https://huggingface.co/prism-ml/Ternary-Bonsai-1.7B-gguf/resolve/main/Ternary-Bonsai-1.7B-PQ2_0.gguf"
+file       = "Ternary-Bonsai-1.7B-PQ2_0.gguf"
+sha256     = "de68ba48a8dacb21979915991e7741b917869d71410a370df951c0c3a237ae50"
+size_bytes = 463290464
+ram_mb     = 780
+license    = "Apache-2.0"
+gated      = false
+min_tier   = "lite"
+
+[[model]]
+id         = "qwen3-1.7b"
+name       = "Qwen3 1.7B"
+feature    = "explain"
+engine     = "llama"
+role       = "long"
+url        = "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf"
+file       = "Qwen3-1.7B-Q4_K_M.gguf"
+sha256     = "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
+size_bytes = 1107409472
+ram_mb     = 1400
+license    = "Apache-2.0"
+gated      = false
+min_tier   = "lite"
+
+[[model]]
+id         = "bonsai-4b"
+name       = "Ternary Bonsai 4B"
+feature    = "explain"
+engine     = "llama"
+role       = "quality"
+url        = "https://huggingface.co/prism-ml/Ternary-Bonsai-4B-gguf/resolve/main/Ternary-Bonsai-4B-PQ2_0.gguf"
+file       = "Ternary-Bonsai-4B-PQ2_0.gguf"
+sha256     = "829abec7eb92f5bf464762be7c9e8a45d777c714543a1474fc90cee20e698beb"
+size_bytes = 1074969344
+ram_mb     = 1700
+license    = "Apache-2.0"
+gated      = false
+min_tier   = "full"
+optional   = true

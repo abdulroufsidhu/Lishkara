@@ -25,6 +25,8 @@ showing a cheat sheet (`data/dev-session/welcome.txt`).
 | Keys | Action |
 |---|---|
 | Alt+Shift+T | Copy text from screen (drag a box) |
+| Alt+Shift+X | Explain part of the screen (drag a box) |
+| Alt+Shift+A | Explain the selected (highlighted) text |
 | Alt+Return | Terminal (foot) |
 | Alt+1…5 / Alt+Shift+1…5 | Switch workspace / move window |
 | Alt+Q | Close window |
@@ -34,13 +36,15 @@ showing a cheat sheet (`data/dev-session/welcome.txt`).
 Things to try inside:
 
 ```sh
+noorctl explain --file "$NOOR_DEV_FIXTURE"  # streams an explanation
+noor-assist --text "some text"           # the assistant popup
 noorctl ocr --file "$NOOR_DEV_FIXTURE"   # sample dialog; prints the text
 noorctl status                           # what the model service has loaded
 noor-hwprobe                             # your hardware tier
 $EDITOR ~/.config/noor/style.css         # restyle the bar; applies on save
 ```
 
-Watch the dot next to **OCR** on the bar: grey = nothing loaded, amber =
+Click **Assist** on the bar for the same actions. Watch its dot: grey = nothing loaded, amber =
 loading, green = ready. After 5 minutes idle it goes grey again, and 10 minutes
 later `noor-assistd` exits completely.
 
@@ -54,6 +58,16 @@ later `noor-assistd` exits completely.
   real OS works too.
 
 Undo everything with `./scripts/uninstall-user.sh`.
+
+### Known issues
+
+
+- **Invisible mouse pointer:** fixed. The first version used the host's
+  hardware cursor, which nested sessions can't show. The session config now
+  sets `cursor.no_hardware_cursors`.
+- The session is started with `start-hyprland` (Hyprland's watchdog launcher)
+  when it's installed, which also avoids Hyprland's "started without
+  start-hyprland" warning.
 
 ## Why not Docker?
 

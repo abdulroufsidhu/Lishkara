@@ -22,7 +22,15 @@ cargo fmt --check
 ```
 
 Binaries land in `target/release/`: `noor-assistd`, `noorctl`, `noor-hwprobe`,
-`noor-shell`.
+`noor-shell`, `noor-assist`.
+
+The text model server is built separately (needs `cmake` and a C++ compiler,
+~5 minutes):
+
+```sh
+scripts/build-llama.sh                     # clones the pinned PrismML fork commit
+LLAMA_SRC=~/src/llama.cpp scripts/build-llama.sh   # or build an existing checkout
+```
 
 Debug builds still compile dependencies with `opt-level = 3` (see the root
 `Cargo.toml`), because OCR inference in unoptimized code is unusably slow.

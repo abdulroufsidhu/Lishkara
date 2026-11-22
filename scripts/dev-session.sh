@@ -38,4 +38,8 @@ NOOR_DEV_FIXTURE="$REPO/tests/fixtures/dialog.png"
 export PATH NOOR_DEV_WELCOME NOOR_DEV_FIXTURE
 
 echo "==> Starting the nested session (close its window to quit)"
+# start-hyprland is Hyprland's recommended launcher (it adds a crash watchdog).
+if command -v start-hyprland >/dev/null; then
+    exec start-hyprland -- --config "$REPO/data/dev-session/hyprland.lua"
+fi
 exec Hyprland --config "$REPO/data/dev-session/hyprland.lua"

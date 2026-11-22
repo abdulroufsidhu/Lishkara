@@ -6,6 +6,8 @@
   your real desktop. Modifier key is ALT (your real desktop keeps SUPER).
 
     Alt+Shift+T     copy text from screen (drag a box, text → clipboard)
+    Alt+Shift+X     explain part of the screen (drag a box)
+    Alt+Shift+A     explain the selected (highlighted) text
     Alt+Return      new terminal
     Alt+1 … 5       switch workspace        Alt+Shift+1 … 5  move window
     Alt+Q           close window            Alt+Shift+B      restart the bar
@@ -13,12 +15,15 @@
 
   Things to try
     noorctl ocr --file "$NOOR_DEV_FIXTURE"     OCR a sample dialog
+    noorctl explain --file "$NOOR_DEV_FIXTURE" explain it (streams the answer)
+    noor-assist --text "some text"             the assistant popup
     noorctl status                             what the model service has loaded
     noor-hwprobe                               your hardware tier
     $EDITOR ~/.config/noor/style.css           restyle the bar live
     printf '[shell]\nposition = "bottom"\n' >> ~/.config/noor/noor.toml
                                                then Alt+Shift+B
 
-  The bar's dot next to "OCR": grey = nothing loaded, amber = loading,
-  green = model ready. It goes grey again when the model unloads (5 min idle).
+  Click "Assist" on the bar for the same actions. Its dot: grey = nothing
+  loaded, amber = loading, green = ready. It goes grey again when models
+  unload (5 min idle).
 

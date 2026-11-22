@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
+use noor_hwprobe::Tier;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
@@ -20,6 +21,9 @@ pub const BUILTIN_CATALOG: &str = include_str!("../../../data/catalog.toml");
 #[derive(Debug, Clone, Deserialize)]
 pub struct Model {
     pub id: String,
+    /// Human-readable name; empty in the catalog means "use the id".
+    #[serde(default)]
+    pub name: String,
     pub feature: String,
     pub engine: String,
     #[serde(default)]
@@ -33,6 +37,9 @@ pub struct Model {
     #[serde(default)]
     pub gated: bool,
     pub min_tier: String,
+    /// Never installed automatically; the user selects it explicitly.
+    #[serde(default)]
+    pub optional: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -63,6 +70,49 @@ impl Catalog {
             .iter()
             .find(|m| m.engine == engine && m.role == role)
     }
+
+    pub fn by_id(&self, id: &str) -> Option<&Model> {
+        self.models.iter().find(|m| m.id == id)
+    }
+
+    /// What installing a whole feature means on a machine of `tier`: every
+    /// non-optional model of the feature that the tier can run.
+    pub fn recommended(&self, feature: &str, tier: Tier) -> Vec<&Model> {
+        self.models
+            .iter()
+            .filter(|m| m.feature == feature && !m.optional && m.suits(tier))
+            .collect()
+    }
+
+    /// Resolve a model setting such as `[llm] short_model`: a model id, or
+    /// "auto" = the first non-optional model with this role that suits `tier`.
+    pub fn resolve(&self, engine: &str, role: &str, setting: &str, tier: Tier) -> Result<&Model> {
+        if setting != "auto" {
+            return self
+                .by_id(setting)
+                .with_context(|| format!("model '{setting}' is not in the catalog"));
+        }
+        self.models
+            .iter()
+            .find(|m| m.engine == engine && m.role == role && !m.optional && m.suits(tier))
+            .with_context(|| {
+                format!(
+                    "no {role} model suits this machine (tier {}); \
+                     choose one explicitly in noor.toml",
+                    tier.as_str()
+                )
+            })
+    }
+
+    /// The catalog model a local file is a copy of (by file name, else size).
+    pub fn identify(&self, path: &Path) -> Option<&Model> {
+        let name = path.file_name()?.to_str()?;
+        let len = fs::metadata(path).ok()?.len();
+        self.models
+            .iter()
+            .find(|m| m.file == name)
+            .or_else(|| self.models.iter().find(|m| m.size_bytes == len))
+    }
 }
 
 impl Model {
@@ -80,6 +130,48 @@ impl Model {
     pub fn is_installed(&self) -> bool {
         fs::metadata(self.path()).is_ok_and(|m| m.len() == self.size_bytes)
     }
+
+    pub fn display_name(&self) -> &str {
+        if self.name.is_empty() {
+            &self.id
+        } else {
+            &self.name
+        }
+    }
+
+    /// Whether a machine of `tier` can run this model.
+    pub fn suits(&self, tier: Tier) -> bool {
+        Tier::parse(&self.min_tier).is_none_or(|min| tier >= min)
+    }
+}
+
+/// Install a model from a local copy (e.g. a file downloaded earlier or from
+/// a USB stick) after verifying its checksum. Never touches the network.
+pub fn import(model: &Model, src: &Path, models_dir: &Path) -> Result<PathBuf> {
+    let len = fs::metadata(src)
+        .with_context(|| format!("cannot read {}", src.display()))?
+        .len();
+    if len != model.size_bytes {
+        bail!(
+            "{} has {len} bytes, but {} has {}",
+            src.display(),
+            model.id,
+            model.size_bytes
+        );
+    }
+    let actual = sha256_file(src)?;
+    if actual != model.sha256 {
+        bail!("{} is not {}: checksum mismatch", src.display(), model.id);
+    }
+    let dest = model.path_in(models_dir);
+    let dir = dest.parent().expect("model path has a parent");
+    fs::create_dir_all(dir).with_context(|| format!("cannot create {}", dir.display()))?;
+    let tmp = dest.with_extension("import");
+    // fs::copy uses copy_file_range, which shares blocks on btrfs/XFS instead
+    // of duplicating gigabytes.
+    fs::copy(src, &tmp).with_context(|| format!("cannot copy to {}", tmp.display()))?;
+    fs::rename(&tmp, &dest)?;
+    Ok(dest)
 }
 
 /// Progress callback: (bytes done, total bytes).
@@ -285,6 +377,35 @@ mod tests {
         }
         assert!(c.by_role("ocrs", "detection").is_some());
         assert!(c.by_role("ocrs", "recognition").is_some());
+    }
+
+    #[test]
+    fn explain_models_resolve_per_tier() {
+        let c = Catalog::builtin();
+        let full = c.recommended("explain", Tier::Full);
+        assert_eq!(full.len(), 2, "optional models are not recommended");
+        assert!(full.iter().all(|m| !m.optional));
+        assert!(c.recommended("explain", Tier::Essential).is_empty());
+        assert_eq!(
+            c.resolve("llama", "short", "auto", Tier::Full).unwrap().id,
+            "bonsai-1.7b"
+        );
+        assert_eq!(
+            c.resolve("llama", "long", "auto", Tier::Lite).unwrap().id,
+            "qwen3-1.7b"
+        );
+        assert_eq!(
+            c.resolve("llama", "short", "bonsai-4b", Tier::Essential)
+                .unwrap()
+                .id,
+            "bonsai-4b",
+            "an explicit choice overrides the tier"
+        );
+        assert!(
+            c.resolve("llama", "short", "auto", Tier::Essential)
+                .is_err()
+        );
+        assert!(c.resolve("llama", "short", "nope", Tier::Full).is_err());
     }
 
     #[test]

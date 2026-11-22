@@ -38,13 +38,17 @@ themselves; they call `assistd` over D-Bus. API reference:
 | Feature | Engine | Status | Memory while loaded |
 |---|---|---|---|
 | `ocr` | [`ocrs`](https://github.com/robertknight/ocrs) (pure Rust, RTen runtime) | **Working** | ~78 MB RSS, peak ~170 MB while recognizing |
-| `explain` / `chat` | `llama-server` child process (PrismML llama.cpp fork) | Milestone 2 | 0.5–1.2 GB |
+| `explain` | `llama-server` child process (PrismML llama.cpp fork), see [explain](explain.md) | **Working** | 781 MB (Bonsai 1.7B); up to 2 GB (Qwen3 1.7B, long input, half of it reclaimable file mapping) |
 | `describe` | Vision model via `llama-server --mmproj` | Milestone 4 | 0.6–3.4 GB |
 | `speak` | Pocket TTS | Milestone 3 | ~0.9 GB |
 
-All engines implement one internal interface: `load()`, `unload()`,
-`is_loaded()` and `approx_memory()`. That keeps the idle and memory logic in
-one place.
+Each engine has a **slot** guarded by a lock (`engines.rs`). Loading happens
+under the lock, so concurrent requests wait for one load instead of starting
+their own. The text model's slot stays locked while an answer is being
+written, so requests run one after another and a busy model is never swept
+as idle. The idle sweep runs every 15 s.
+
+The D-Bus API is documented in [architecture](architecture.md#d-bus-api-v1).
 
 ## Memory rules
 
@@ -65,11 +69,13 @@ one place.
 - Default inference threads come from the hardware probe: the number of
   **physical** cores, 4 on the reference laptop. Measured: 8 threads made
   reading input up to 28% slower on the i5-8250U. For OCR this is passed to the
-  inference runtime as `RTEN_NUM_THREADS` at startup.
+  inference runtime as `RTEN_NUM_THREADS` at startup; `llama-server` gets
+  `--threads` with the same value.
 - The systemd unit runs `assistd` with `Nice=5` and idle I/O priority, so
   inference never makes the desktop stutter.
-- On battery (from UPower), `assistd` prefers the smaller model in each feature's
-  list (planned for Milestone 2).
+- `llama-server` inherits the same priority, since it's a child process.
+- Not done yet: preferring the smaller model on battery. Today routing only
+  optimizes for speed; see the [roadmap](roadmap.md).
 
 ## Running it by hand
 

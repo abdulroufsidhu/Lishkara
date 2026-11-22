@@ -4,9 +4,11 @@ members = [
     "crates/noor-config",
     "crates/noor-hwprobe",
     "crates/noor-models",
+    "crates/noor-client",
     "crates/noor-assistd",
     "crates/noorctl",
     "crates/noor-shell",
+    "crates/noor-assist",
 ]
 
 [workspace.package]

@@ -47,17 +47,31 @@ noorctl models remove ocr
 | `gated` | Some models (e.g. Pocket TTS voice cloning) require the user to accept terms first |
 | `license` | Shown in Settings; generates the [credits](credits.md) page |
 | `min_tier` / `ram_mb` | Used by automatic selection and the "slow on this computer" warning |
+| `name` | Display name ("Qwen3 1.7B") |
+| `role` | What the model is for within its engine: `detection`/`recognition` for OCR; `short`/`long` for text models (see [explain](explain.md#picking-a-model-per-request)) |
+| `optional` | Never installed automatically (e.g. `bonsai-4b`); the user picks it |
+
+### Models in the catalog
+
+| Id | Feature | Size | Default on | License |
+|---|---|---|---|---|
+| `ocrs-detection`, `ocrs-recognition` | ocr | 2.5 + 9.7 MB | every tier | MIT OR Apache-2.0 |
+| `bonsai-1.7b` (Ternary Bonsai 1.7B, `PQ2_0`) | explain, short input | 463 MB | lite and up | Apache-2.0 |
+| `qwen3-1.7b` (Qwen3 1.7B, `Q4_K_M`) | explain, long input | 1.1 GB | lite and up | Apache-2.0 |
+| `bonsai-4b` (Ternary Bonsai 4B, `PQ2_0`) | explain, optional | 1.1 GB | never (opt-in, full tier) | Apache-2.0 |
 
 ## Automatic selection
 
 1. **Hardware probe** at install (`noor-hwprobe`, about 1 s): RAM, physical cores,
    CPU features (AVX2, AVX-512, VNNI), GPU, NPU, disk → tier.
    See [hardware-tiers.md](hardware-tiers.md).
-2. **Default model set** for the tier, written to `noor.toml`.
-3. **Calibration** (planned, Milestone 2): on the first idle moment, a
-   ~30 s micro-benchmark of the candidate LLMs, the same measurement as
-   `llama-bench`. It picks the best model that meets the latency targets
-   (for example, first word in under 2 s for short requests).
+2. **Default model set** for the tier: `noorctl models install <feature>`
+   installs every non-optional model of the feature that suits the tier
+   (`Catalog::recommended`). `[llm] short_model = "auto"` resolves the same way.
+3. **Calibration:** `noorctl models calibrate` measures each text model's
+   reading and writing speed in ~15 s. After that, **every real request updates
+   the measurements** (a moving average in `~/.local/state/noor/speeds.json`).
+   Routing uses them to predict which model answers first.
 
 Why calibrate instead of using a table: on the reference laptop, Ternary Bonsai
 read input **2–2.5× slower** than Qwen3 at the same size class, because the engine
@@ -65,8 +79,26 @@ has no AVX2 kernels for its weight format yet. Spec sheets would have chosen bad
 
 ## Downloads
 
-`noorctl models install <feature|id>` today; a scheduled systemd user service
-later.
+```sh
+noorctl models install explain       # what this machine needs for a feature
+noorctl models install bonsai-4b     # one model by id
+noorctl models import ~/Downloads/Qwen3-1.7B-Q4_K_M.gguf   # from a local file
+noorctl models sync                  # everything missing for enabled features
+```
+
+`import` finds the catalog entry from the file name (or size), verifies the
+SHA-256 and copies the file in. On btrfs and XFS the copy shares disk blocks,
+so it costs no extra space. It never uses the network.
+
+**Scheduled downloads:** the `noor-models-sync.timer` user timer runs
+`noorctl models sync` 15 minutes after login and then every 6 hours:
+- **only on AC power** (`ConditionACPower`),
+- **not on metered connections** (NetworkManager's `Metered` property; `--force`
+  overrides),
+- at the lowest CPU and I/O priority.
+Interrupted downloads resume on the next run. Enable it with
+`systemctl --user enable --now noor-models-sync.timer` (the Noor installer will
+do this).
 
 | Rule | Implementation |
 |---|---|
@@ -75,7 +107,7 @@ later.
 | Retries | Up to 10, with backoff |
 | Verify | SHA-256 before renaming `.part` → final name; a mismatching `.part` is deleted so it isn't resumed forever |
 | Implemented in | `crates/noor-models` (used by `noorctl models install`) |
-| Scheduling (planned) | Only on AC power, unmetered network, and when idle, unless the user says "now" |
+| Scheduling | `noor-models-sync.timer`: AC power and unmetered network only, lowest priority |
 | Bandwidth limit (planned) | Configurable cap so downloads don't slow down browsing |
 
 ## Settings (planned UI)

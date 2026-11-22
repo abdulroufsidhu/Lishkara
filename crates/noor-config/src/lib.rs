@@ -32,6 +32,7 @@ pub struct Config {
     pub features: Features,
     pub assist: Assist,
     pub ocr: Ocr,
+    pub llm: Llm,
     pub shell: Shell,
     pub hardware: Hardware,
 }
@@ -62,7 +63,7 @@ impl Default for Features {
     fn default() -> Self {
         Self {
             ocr: true,
-            explain: false,
+            explain: true,
             describe: false,
             speak: false,
         }
@@ -103,6 +104,45 @@ impl Default for Ocr {
     }
 }
 
+/// The text model engine behind Explain, Summarize, Translate and Ask.
+/// See `docs/explain.md`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Llm {
+    /// Path to `llama-server`. Empty = search the standard locations.
+    pub server: String,
+    /// Model for short inputs: a catalog id, or "auto" (picked per machine).
+    pub short_model: String,
+    /// Model for long inputs: a catalog id, or "auto".
+    pub long_model: String,
+    /// Inputs longer than this (estimated tokens) go to `long_model`, until
+    /// measured speeds are known; then the faster predicted model wins.
+    pub long_input_tokens: usize,
+    /// Context window in tokens (input + output). Bigger costs RAM.
+    pub context: usize,
+    /// Upper limit on answer length, in tokens.
+    pub max_output_tokens: usize,
+    /// Target language for Translate.
+    pub translate_to: String,
+    /// Attention cache format: "q8_0" (half the memory of "f16", same speed).
+    pub kv_cache: String,
+}
+
+impl Default for Llm {
+    fn default() -> Self {
+        Self {
+            server: String::new(),
+            short_model: "auto".into(),
+            long_model: "auto".into(),
+            long_input_tokens: 600,
+            context: 4096,
+            max_output_tokens: 768,
+            translate_to: "English".into(),
+            kv_cache: "q8_0".into(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Position {
@@ -130,8 +170,8 @@ impl Default for Shell {
             height: 32,
             animations: true,
             modules: ["workspaces", "clock", "intelligence", "battery"]
-                .map(String::from)
-                .to_vec(),
+            .map(String::from)
+            .to_vec(),
             clock_format: "%a %d %b  %H:%M".into(),
         }
     }
@@ -230,6 +270,16 @@ pub mod paths {
     pub fn models_dir() -> PathBuf {
         data_dir().join("models")
     }
+
+    /// `~/.local/state/noor`: logs and learned measurements.
+    pub fn state_dir() -> PathBuf {
+        xdg("XDG_STATE_HOME", ".local/state").join("noor")
+    }
+
+    /// `~/.local/libexec/noor`: helper programs (e.g. `llama-server`).
+    pub fn libexec_dir() -> PathBuf {
+        home().join(".local/libexec/noor")
+    }
 }
 
 /// Convenience re-export so callers can write `noor_config::config_file()`.
@@ -246,7 +296,9 @@ mod tests {
         let c = Config::parse("").unwrap();
         assert!(c.intelligence.enabled);
         assert!(c.features.ocr);
-        assert!(!c.features.explain);
+        assert!(c.features.explain);
+        assert_eq!(c.llm.short_model, "auto");
+        assert_eq!(c.llm.context, 4096);
         assert_eq!(c.assist.engine_idle_seconds, 300);
         assert_eq!(c.shell.position, Position::Top);
     }

@@ -5,7 +5,8 @@ A fast, light, eye-friendly Linux desktop built on Arch Linux, with optional
 translate it, have it read aloud, and help people whose apps don't support
 accessibility. Everything runs locally on the CPU, and only when you ask.
 
-> **Status:** early development, Milestone 1 (assistd + OCR + GTK4 shell).
+> **Status:** early development. Milestone 1 (assistd, OCR, GTK4 bar) and
+> Milestone 2 (explain, summarize, translate, ask with local models) work.
 > "Noor" is a working name.
 
 ## Principles
@@ -26,12 +27,15 @@ crates/
   noor-config/     shared config types (~/.config/noor/*.toml)
   noor-hwprobe/    hardware detection → tier (library + `noor-hwprobe` CLI)
   noor-models/     model catalog + resumable, checksum-verified downloader
-  noor-assistd/    the on-demand model service (D-Bus)
-  noorctl/         command-line client (OCR hotkey, status, model install)
+  noor-assistd/    the on-demand model service (D-Bus): OCR + LLM engines
+  noor-client/     client library shared by the programs below
+  noorctl/         command-line client (ocr, explain, summarize, translate, ask, models)
+  noor-assist/     GTK4 assistant popup (explain / summarize / translate / ask)
   noor-shell/      GTK4 + layer-shell desktop shell (bar)
 tests/fixtures/    sample images for testing
 data/              dev-session config, systemd unit, D-Bus activation file, default config, CSS, model catalog
-scripts/           install-user.sh, uninstall-user.sh, dev-session.sh (nested test session)
+scripts/           install-user.sh, uninstall-user.sh, dev-session.sh (nested test session),
+                   build-llama.sh (the text model server)
 docs/              all documentation — start at docs/README.md
 ```
 
@@ -41,12 +45,21 @@ See [docs/development.md](docs/development.md) for details.
 
 ```sh
 ./scripts/install-user.sh          # build + install to ~/.local (no root)
-noorctl models install ocr         # one-time, ~12 MB
+./scripts/build-llama.sh           # the text model server (~5 min, once)
+noorctl models install ocr         # ~12 MB
+noorctl models install explain     # ~1.5 GB
 noorctl ocr                        # select a region → text copied
+noor-assist --region               # select a region → explained
 noor-shell --position bottom       # try the bar next to your current one
 ```
 
-Hotkey for Hyprland: `bind = SUPER SHIFT, T, exec, noorctl ocr`
+Hotkeys for Hyprland:
+
+```
+bind = SUPER SHIFT, T, exec, noorctl ocr
+bind = SUPER SHIFT, X, exec, noor-assist --region
+bind = SUPER SHIFT, A, exec, noor-assist --selection
+```
 
 ### Try the whole session without touching your desktop
 

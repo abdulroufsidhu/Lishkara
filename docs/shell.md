@@ -20,7 +20,7 @@ today, see [ADR 0003](decisions/0003-gtk4-shell.md)).
 | `workspaces` | Hyprland IPC: `j/workspaces`, `j/activeworkspace`, event socket 2 | On events (bursts coalesced), no polling. Click = switch workspace. Hidden outside Hyprland |
 | `clock` | System time, `[shell] clock_format` (strftime) | One timer per minute, aligned to the minute boundary (per second only if the format shows seconds) |
 | `battery` | UPower `DisplayDevice` (system D-Bus) | On `PropertiesChanged` signals. `.charging` and `.low` (≤ 15%) CSS classes. Hidden without a battery |
-| `intelligence` | `assistd`'s `EngineStateChanged` signal plus `NameOwnerChanged` | On signals. Status dot: grey = nothing loaded, pulsing amber = loading, green = ready, red = error. Click = `noorctl ocr`. Hidden if OCR is off |
+| `intelligence` | `assistd`'s `EngineStateChanged` signal plus `NameOwnerChanged` | On signals. Shown as **Assist** with a status dot for all models together: grey = nothing loaded, pulsing amber = loading, green = ready, red = error (error wins, then loading, then ready). The tooltip lists each model. Click = menu: *Copy text from screen*, *Explain part of the screen*, *Explain selected text*, *Explain clipboard*. Hidden if OCR and Explain are both off |
 
 The intelligence module **never starts `assistd` by itself**. Subscribing to
 signals doesn't trigger D-Bus activation, and the initial status is only
@@ -39,7 +39,8 @@ libraries shared with other apps (see [benchmarks](benchmarks.md#memory-of-noors
 | `.workspace`, `.workspace.active`, `.workspace.occupied` | Workspace buttons |
 | `.clock` | Clock label |
 | `.battery`, `.battery.charging`, `.battery.low` | Battery label |
-| `.intelligence`, `.status-dot.loading` / `.ready` / `.error` | Intelligence button and its dot |
+| `.intelligence > button`, `.status-dot.loading` / `.ready` / `.error` | Assist menu button and its dot |
+| `popover.noor-menu` | The Assist menu |
 
 Use `GTK_DEBUG=interactive noor-shell` to inspect and live-edit CSS.
 

@@ -9,7 +9,7 @@ client that asks it for help over D-Bus.
 
 ```
  ┌──────────────── Clients ─────────────────────────────────────────┐
- │ noorctl (hotkeys/CLI) │ noor-shell (bar) │ settings │ plugins     │
+ │ noorctl (CLI) │ noor-assist (popup) │ noor-shell (bar) │ plugins   │
  └─────────────────────────────┬────────────────────────────────────┘
                                │ D-Bus (session bus)
                                │ io.github.abdulroufsidhu.Noor.Assist1
@@ -21,9 +21,9 @@ client that asks it for help over D-Bus.
  │  • at most ONE large model resident at a time                     │
  └───────┬───────────────────┬──────────────────┬───────────────────┘
          ▼                   ▼                  ▼
-   OCR engine          LLM / VLM engine     TTS engine
-   (ocrs, pure Rust)   (llama.cpp server    (Pocket TTS)
-   Milestone 1         child process) M2    M3
+   OCR engine          LLM engine           TTS engine
+   (ocrs, pure Rust)   (llama-server child  (Pocket TTS)
+   working             process) working     Milestone 3
 ```
 
 | Crate | Kind | Role |
@@ -31,9 +31,14 @@ client that asks it for help over D-Bus.
 | `noor-config` | library | Typed config (`~/.config/noor/*.toml`), defaults, paths |
 | `noor-hwprobe` | library + CLI | Detects RAM, CPU features, GPU, disk → hardware tier |
 | `noor-models` | library | Model catalog (`data/catalog.toml`) + resumable, SHA-256-verified downloader |
-| `noor-assistd` | daemon | The model service (D-Bus server) |
-| `noorctl` | CLI | Client for hotkeys and scripts: `ocr`, `status`, `models install` |
-| `noor-shell` | GTK4 app | Layer-shell bar: workspaces, clock, battery, intelligence status |
+| `noor-assistd` | daemon | The model service (D-Bus server): OCR engine, LLM engine and routing |
+| `noor-client` | library | Client side shared by all programs: D-Bus proxy, streamed answers, screen capture, clipboard |
+| `noorctl` | CLI | Client for hotkeys and scripts: `ocr`, `explain`, `summarize`, `translate`, `ask`, `status`, `models …` |
+| `noor-assist` | GTK4 app | The assistant popup (explain / summarize / translate / ask), see [explain](explain.md) |
+| `noor-shell` | GTK4 app | Layer-shell bar: workspaces, clock, battery, Assist menu and status |
+
+Helper program: `llama-server` from PrismML's llama.cpp fork, built by
+`scripts/build-llama.sh` ([ADR 0009](decisions/0009-llm-server-child-process.md)).
 
 ## Why D-Bus
 
@@ -53,10 +58,26 @@ client that asks it for help over D-Bus.
 | Member | Signature | Description |
 |---|---|---|
 | `Ocr(png: ay) → (text: s, lines: a(siiii))` | method | Recognize text in a PNG image. `lines` = `(text, x, y, width, height)` per line, in image pixels |
-| `Prepare(feature: s)` | method | Start loading the engine for a feature (`"ocr"`) in the background, to hide latency. Returns immediately |
-| `Unload(feature: s)` | method | Unload an engine now (`"all"` for everything) |
-| `Status() → s` | method | JSON: loaded engines, RAM, idle timers, enabled features |
-| `EngineStateChanged(feature: s, state: s)` | signal | `state` ∈ `loading`, `ready`, `unloaded`, `error` |
+| `Ask(action: s, text: s, options: a{ss}) → (job: s)` | method | Start `explain`, `summarize`, `translate` or `ask` on `text`. Returns a job id at once; the answer arrives as the three signals below. Options: `to` (target language for `translate`), `question` (required for `ask`) |
+| `Cancel(job: s) → b` | method | Stop a running job; `false` if it had already ended |
+| `Calibrate() → s` | method | Measure each text model's reading and writing speed (JSON). Used for routing |
+| `Prepare(feature: s)` | method | Start loading the engine for a feature (`"ocr"`, `"explain"`) in the background, to hide latency. Returns immediately |
+| `Unload(feature: s) → b` | method | Unload an engine now (`"all"` for everything) |
+| `Status() → s` | method | JSON: loaded engines and models, memory (also of `llama-server`), idle timers, tier, learned speeds, enabled features |
+| `Output(job: s, text: s)` | signal | The next piece of an answer |
+| `Finished(job: s, stats: s)` | signal | The answer is complete. `stats` is JSON: model, tokens, speeds, load and total time, whether input was shortened |
+| `Failed(job: s, message: s)` | signal | The job failed (model missing, server error, …) |
+| `EngineStateChanged(feature: s, state: s)` | signal | `state` ∈ `loading`, `ready`, `unloaded`, `error`. Broadcast |
+
+`Output`, `Finished` and `Failed` are **unicast**: they go only to the
+connection that called `Ask`, so other programs can't read the answers.
+Clients subscribe before calling `Ask` (so no early piece is missed) and only
+accept events from the unique bus name that replied to it (`noor-client` does
+both).
+
+Errors are standard D-Bus errors: `AccessDenied` (feature switched off),
+`InvalidArgs` (unknown action, empty text, `ask` without a question),
+`Failed` (with a message for the user).
 
 The API is versioned in the interface name (`Assist1`). Breaking changes create
 `Assist2` while `Assist1` keeps working.
@@ -73,6 +94,21 @@ hotkey ─► noorctl ocr
             ├─ wl-copy <text>
             └─ notify-send "Copied N lines"
 assistd: idle timer → unload OCR model after 5 min → exit after 10 min idle
+```
+
+## Request lifecycle: "explain part of the screen"
+
+```
+hotkey ─► noor-assist --region
+            ├─ Prepare("explain") ────────────► assistd starts llama-server (short model)
+            ├─ slurp + grim → PNG                 (in parallel with the selection)
+            ├─ popup opens: "Reading text…"
+            ├─ Ocr(png) ──────────────────────► text
+            ├─ Ask("explain", text) ──────────► job id
+            │                                    assistd: prompt → pick model → stream
+            ◄──── Output × N, Finished ─────────┘ (unicast to the popup)
+            └─ Esc / close → Cancel(job)
+assistd: idle timer → stop llama-server after 5 min (0 MB) → exit after 10 min idle
 ```
 
 ## Memory and battery rules (all components)

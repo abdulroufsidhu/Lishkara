@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Noor assistant popup. Override anything in ~/.config/noor/style.css
+ * (selectors start with .noor-assist). Colors are libadwaita's named colors,
+ * so light and dark mode work automatically. */
+
+window.noor-assist.floating {
+  background: transparent;
+}
+
+.noor-assist .panel {
+  background: @window_bg_color;
+  color: @window_fg_color;
+  padding: 14px 16px 12px;
+}
+
+.noor-assist.floating .panel {
+  margin: 18px;
+  border-radius: 18px;
+  border: 1px solid alpha(currentColor, 0.10);
+  box-shadow: 0 10px 36px alpha(black, 0.35);
+}
+
+.noor-assist .brand {
+  font-weight: 700;
+  color: @accent_color;
+  margin-right: 6px;
+}
+
+.noor-assist .actions togglebutton {
+  padding: 4px 12px;
+  border-radius: 99px;
+  transition: background 150ms ease-out;
+}
+
+.noor-assist .actions togglebutton:checked {
+  background: @accent_bg_color;
+  color: @accent_fg_color;
+}
+
+.noor-assist .source {
+  opacity: 0.75;
+  font-size: 0.92em;
+}
+
+.noor-assist textview.answer,
+.noor-assist textview.answer text {
+  background: transparent;
+  font-size: 1.05em;
+}
+
+.noor-assist .status {
+  opacity: 0.6;
+  font-size: 0.88em;
+}
+
+.noor-assist .status.error {
+  opacity: 1;
+  color: @error_color;
+}
+
+.noor-assist entry.question {
+  border-radius: 99px;
+}

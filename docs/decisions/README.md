@@ -14,5 +14,6 @@ supersedes the old one.
 | [0006](0006-pocket-tts.md) | Pocket TTS for speech and voice cloning | Accepted |
 | [0007](0007-chrome-with-sync.md) | Google Chrome as the default browser | Accepted |
 | [0008](0008-model-selection.md) | Automatic, measured model selection with deferred downloads | Accepted |
+| [0009](0009-llm-server-child-process.md) | Run the text model as a `llama-server` child process | Accepted |
 
 New record: copy [template.md](template.md).

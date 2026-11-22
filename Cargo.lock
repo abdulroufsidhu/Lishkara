@@ -1058,6 +1058,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "noor-assist"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "gtk4",
+ "gtk4-layer-shell",
+ "libadwaita",
+ "noor-client",
+ "noor-config",
+ "serde_json",
+ "zbus",
+]
+
+[[package]]
 name = "noor-assistd"
 version = "0.1.0"
 dependencies = [
@@ -1075,6 +1090,17 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "zbus",
+]
+
+[[package]]
+name = "noor-client"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "futures-util",
+ "noor-config",
+ "serde_json",
  "zbus",
 ]
 
@@ -1102,6 +1128,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "noor-config",
+ "noor-hwprobe",
  "serde",
  "sha2",
  "toml",
@@ -1131,7 +1158,10 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "futures-util",
+ "noor-client",
  "noor-config",
+ "noor-hwprobe",
  "noor-models",
  "serde_json",
  "zbus",

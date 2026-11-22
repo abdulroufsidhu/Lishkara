@@ -22,6 +22,7 @@ slower.
 | Ternary Bonsai 8B | PQ2_0 | 2.03 GiB | battery | 5.69 | 4.47 | 6.05 | 6.54 |
 | Ternary Bonsai 8B | PQ2_0 | 2.03 GiB | AC | 6.56 | — | 5.81 | — |
 | Ternary Bonsai 2 9B | PQ2_0 | 2.24 GiB | AC | 6.93 | — | 5.79 | — |
+| SmolLM3 3B (2026-11-23) | Q4_K_M | 1.78 GiB | AC, performance | 44.48 | — | 13.12 | — |
 
 The Bonsai 8-thread runs used `-r 1`; "—" means not measured.
 
@@ -45,7 +46,10 @@ The Bonsai 8-thread runs used `-r 1`; "—" means not measured.
    format yet (only ARM NEON and Metal). Rerun when one lands.
 3. **Defaults for the `full` tier:** Qwen3 1.7B for long input, Bonsai 1.7B
    for short prompts. 8B and 9B models are background or "quality mode" only.
-4. The fork needs the `PQ2_0` files. The `Q2_0` files named on the model card
+4. **SmolLM3 3B** (Apache-2.0) is slower than both 1.7B models at reading and
+   writing, so it isn't a default candidate. It could be a quality option,
+   but Bonsai 4B is smaller.
+5. The fork needs the `PQ2_0` files. The `Q2_0` files named on the model card
    failed to load ("legacy Prism Q2_0 layout").
 
 ## Vision: Ternary Bonsai 2 9B + mmproj Q8_0
@@ -95,6 +99,43 @@ Pocket outputs 24 kHz mono.
 | Accuracy | All 6 lines correct; one trailing `.` after a closing quote dropped |
 | A debug build (dependencies optimized) | ~765–790 ms |
 
+## Explain
+
+- **Setup:** Noor release build, `llama-server` from the same fork (static),
+  `--ctx-size 4096`, `q8_0` attention cache, 4 threads, AC power,
+  performance profile. Date: 2026-11-23.
+- **Input:** the "Update failed" dialog screenshot (OCR → 119 prompt tokens).
+
+| Measurement | Result |
+|---|---|
+| `noorctl explain --file dialog.png`, **cold** (D-Bus activation + OCR load + server start + answer) | **5.5 s** |
+| Same, **warm** | **3.0 s** (OCR 0.32 s, answer 2.7 s) |
+| `noorctl models calibrate`, Bonsai 1.7B | reads 58 tok/s, writes 25.8 tok/s, loads in 0.57 s |
+| `noorctl models calibrate`, Qwen3 1.7B | reads 82 tok/s, writes 19.1 tok/s, loads in 0.98 s |
+| 1,422-token summary (routed to Qwen3 by learned speeds) | 35 s |
+
+Server speeds are higher than the `llama-bench` table above because that was
+on battery. These ran on AC with the performance profile.
+
+| Memory | RSS |
+|---|---|
+| `llama-server` with Bonsai 1.7B, `f16` attention cache | 1,008 MB |
+| `llama-server` with Bonsai 1.7B, `q8_0` attention cache (default) | **781 MB**, same speed |
+| `llama-server` with Qwen3 1.7B after a 1,422-token input | 2,053 MB (~1.1 GB of it is the mapped model file, which the system can reclaim) |
+| `llama-server` with Qwen3 4B (translation test) | 4.3 GB |
+| After `engine_idle_seconds` | 0 (server stopped; tested) |
+
+**Translation quality** (same sentence, target Urdu):
+
+| Model | Result |
+|---|---|
+| Bonsai 1.7B | Garbled, partly Arabic, wrong words |
+| Qwen3 1.7B | Garbled |
+| Bonsai 4B | Refused ("no information") |
+| Qwen3 4B | Understandable, colloquial; 9.8 tok/s writing |
+
+German was fine (minor grammar errors) with both 1.7B models.
+
 ## Memory of Noor's own processes
 
 | Process | State | Memory |
@@ -108,5 +149,6 @@ Pocket outputs 24 kHz mono.
 
 ## Not yet measured
 
-- SmolVLM 256M / 500M (fast image description candidate) and SmolLM3 3B.
+- SmolVLM 256M / 500M (fast image description candidate).
+- `noor-assist` popup memory.
 - Whole-desktop idle RAM and power draw.

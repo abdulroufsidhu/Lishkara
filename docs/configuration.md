@@ -11,7 +11,7 @@ text, and everyone else clicks.
 - Packaged defaults: `/usr/share/noor/noor.toml` (`data/config/noor.toml` in
   the repo).
 
-## Full reference (Milestone 1)
+## Full reference
 
 ```toml
 [intelligence]
@@ -19,7 +19,7 @@ enabled = true            # master switch: false = assistd never loads a model
 
 [features]                # one switch per feature
 ocr      = true
-explain  = false          # Milestone 2
+explain  = true           # Explain / Summarize / Translate / Ask (needs ~1.5 GB of models)
 describe = false          # Milestone 4
 speak    = false          # Milestone 3
 
@@ -31,6 +31,16 @@ exit_idle_seconds   = 600 # exit assistd when nothing is loaded for this long
 [ocr]
 notify = true             # desktop notification after copying
 
+[llm]                     # text model engine — see explain.md
+server = ""               # path to llama-server; "" = search standard places
+short_model = "auto"      # model for short input: catalog id or "auto"
+long_model  = "auto"      # model for long input:  catalog id or "auto"
+long_input_tokens = 600   # route longer input to long_model (until speeds are learned)
+context = 4096            # tokens of input + output; bigger = more RAM
+max_output_tokens = 768
+translate_to = "English"
+kv_cache = "q8_0"         # "q8_0" saves ~230 MB vs "f16" at the same speed
+
 [shell]
 position   = "top"        # "top" or "bottom"
 height     = 32
@@ -41,6 +51,21 @@ clock_format = "%a %d %b  %H:%M"
 [hardware]
 tier = "auto"             # "auto" | "essential" | "lite" | "full" | "accelerated"
 ```
+
+## Choosing text models
+
+`"auto"` picks the catalog's default for your hardware tier: Ternary Bonsai
+1.7B for short input and Qwen3 1.7B for long input on `lite` and up, nothing on
+`essential`. To use another model, set its id (from `noorctl models list`):
+
+```toml
+[llm]
+short_model = "bonsai-4b"   # better answers, ~2× slower
+long_model  = "bonsai-4b"   # the same model for everything: no switching
+```
+
+An explicit choice works on any tier. How requests are routed between the
+two: [explain.md](explain.md#picking-a-model-per-request).
 
 ## Feature switches
 
@@ -56,9 +81,19 @@ switch are `true`. Turning a feature off:
 `~/.config/noor/style.css` overrides the shell's appearance. It's reloaded
 live. See [shell.md](shell.md#theming).
 
+## Files Noor writes
+
+| Path | Contents |
+|---|---|
+| `~/.local/share/noor/models/` | Downloaded models |
+| `~/.local/state/noor/speeds.json` | Measured speed of each text model on this machine (routing) |
+| `~/.local/state/noor/llama-server.log` | Output of the last text model server |
+| `$XDG_RUNTIME_DIR/noor/` | The model server's private socket (in RAM, gone at logout) |
+
 ## Environment variables
 
 | Variable | Effect |
 |---|---|
 | `NOOR_CONFIG` | Use this config file instead of `~/.config/noor/noor.toml` |
+| `NOOR_LLAMA_SERVER` | Path to `llama-server` (when `[llm] server` is empty) |
 | `RUST_LOG` | Log level filter, e.g. `noor_assistd=debug` |
