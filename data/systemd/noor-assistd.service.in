@@ -1,0 +1,14 @@
+[Unit]
+Description=Noor on-demand model service
+# Started by D-Bus activation on first use; exits by itself when idle.
+# Docs: docs/assistd.md in the Noor repository.
+
+[Service]
+Type=dbus
+BusName=io.github.abdulroufsidhu.Noor.Assist
+ExecStart=@BINDIR@/noor-assistd
+Restart=on-failure
+RestartSec=2
+# Inference is interactive but must never starve the desktop.
+Nice=5
+IOSchedulingClass=idle

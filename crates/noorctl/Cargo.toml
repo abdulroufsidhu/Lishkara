@@ -1,0 +1,15 @@
+[package]
+name = "noorctl"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1.0.104"
+clap = { version = "4.6.9", features = ["derive"] }
+noor-config = { version = "0.1.0", path = "../noor-config" }
+noor-models = { version = "0.1.0", path = "../noor-models" }
+serde_json = "1.0.154"
+zbus = "6.5.0"

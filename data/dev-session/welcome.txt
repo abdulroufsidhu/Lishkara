@@ -1,0 +1,24 @@
+
+  Welcome to the Noor test session
+  ================================
+
+  This is a nested desktop running inside a window. Nothing here changes
+  your real desktop. Modifier key is ALT (your real desktop keeps SUPER).
+
+    Alt+Shift+T     copy text from screen (drag a box, text → clipboard)
+    Alt+Return      new terminal
+    Alt+1 … 5       switch workspace        Alt+Shift+1 … 5  move window
+    Alt+Q           close window            Alt+Shift+B      restart the bar
+    Alt+Shift+E     end the session (or just close this window)
+
+  Things to try
+    noorctl ocr --file "$NOOR_DEV_FIXTURE"     OCR a sample dialog
+    noorctl status                             what the model service has loaded
+    noor-hwprobe                               your hardware tier
+    $EDITOR ~/.config/noor/style.css           restyle the bar live
+    printf '[shell]\nposition = "bottom"\n' >> ~/.config/noor/noor.toml
+                                               then Alt+Shift+B
+
+  The bar's dot next to "OCR": grey = nothing loaded, amber = loading,
+  green = model ready. It goes grey again when the model unloads (5 min idle).
+

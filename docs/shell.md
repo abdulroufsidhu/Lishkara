@@ -1,0 +1,92 @@
+# noor-shell: the desktop shell
+
+The shell is everything you see around your windows: the bar, and later the
+launcher, notifications and on-screen displays. It's a GTK4 + libadwaita app
+that uses **gtk4-layer-shell** to place itself on the Wayland desktop. It's
+not a compositor; window management stays with the compositor (Hyprland
+today, see [ADR 0003](decisions/0003-gtk4-shell.md)).
+
+## Milestone 1: the bar
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ [1] [2] 3  4                  Sun 23 Nov  14:05                ◉ OCR  ▮ 82% │
+└──────────────────────────────────────────────────────────────────────────┘
+  workspaces                     clock                        intelligence battery
+```
+
+| Module | Source of truth | Updates |
+|---|---|---|
+| `workspaces` | Hyprland IPC: `j/workspaces`, `j/activeworkspace`, event socket 2 | On events (bursts coalesced), no polling. Click = switch workspace. Hidden outside Hyprland |
+| `clock` | System time, `[shell] clock_format` (strftime) | One timer per minute, aligned to the minute boundary (per second only if the format shows seconds) |
+| `battery` | UPower `DisplayDevice` (system D-Bus) | On `PropertiesChanged` signals. `.charging` and `.low` (≤ 15%) CSS classes. Hidden without a battery |
+| `intelligence` | `assistd`'s `EngineStateChanged` signal plus `NameOwnerChanged` | On signals. Status dot: grey = nothing loaded, pulsing amber = loading, green = ready, red = error. Click = `noorctl ocr`. Hidden if OCR is off |
+
+The intelligence module **never starts `assistd` by itself**. Subscribing to
+signals doesn't trigger D-Bus activation, and the initial status is only
+queried if `assistd` is already running.
+
+Measured memory: 59 MB RSS, but only **23 MB PSS**, since most of it is GTK
+libraries shared with other apps (see [benchmarks](benchmarks.md#memory-of-noors-own-processes)).
+
+### CSS classes
+
+| Selector | Element |
+|---|---|
+| `window.noor-bar` | The bar window |
+| `.section` | Left, center and right groups |
+| `.module` | Every module |
+| `.workspace`, `.workspace.active`, `.workspace.occupied` | Workspace buttons |
+| `.clock` | Clock label |
+| `.battery`, `.battery.charging`, `.battery.low` | Battery label |
+| `.intelligence`, `.status-dot.loading` / `.ready` / `.error` | Intelligence button and its dot |
+
+Use `GTK_DEBUG=interactive noor-shell` to inspect and live-edit CSS.
+
+Each module can be turned off in `[shell]` (see [configuration.md](configuration.md)),
+and disabled modules aren't even created.
+
+## Theming
+
+The shell is styled with **plain GTK CSS**, the same CSS dialect GTK apps use.
+Loading order (later wins):
+
+1. Built-in default stylesheet (`data/css/noor.css`, compiled into the binary).
+2. `~/.config/noor/style.css`, your overrides. Changes are picked up live
+   (file monitor), with no restart needed.
+
+Light and dark mode follow the system-wide **freedesktop `color-scheme`**
+setting through libadwaita, so the shell, GTK apps, Qt apps and websites all
+switch together. Colors use libadwaita's named colors (`@window_bg_color`,
+`@accent_color`, …), so a theme change recolors everything.
+
+### Effects and animations
+
+GTK CSS supports `transition` and `@keyframes` animations, which is how Noor does
+effects. Turning effects off is just CSS:
+
+```css
+/* ~/.config/noor/style.css — example: slower, softer workspace highlight */
+.workspace.active {
+  transition: background-color 250ms ease-out;
+}
+```
+
+`[shell] animations = false` (or the minimum hardware tier) loads an extra
+stylesheet that sets every transition and animation duration to `0`.
+
+## Running alongside an existing desktop
+
+During development the bar runs **next to** your current bar, so you
+don't lose anything. See [development.md](development.md#running-the-shell-safely).
+
+```sh
+noor-shell                      # bar at the top
+noor-shell --position bottom    # bar at the bottom (avoids overlapping another top bar)
+```
+
+## Later milestones
+
+- Launcher (app search), notification center, OSDs for volume and brightness.
+- Settings app (GTK4 + libadwaita) that edits the same TOML config.
+- Wallpaper service with light and dark variants and a crossfade.

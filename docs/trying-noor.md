@@ -1,0 +1,73 @@
+# Trying Noor
+
+There are three ways to try Noor, from lightest to most complete.
+
+| Way | What you get | Touches your desktop? |
+|---|---|---|
+| **Nested session** (recommended) | The Noor bar, OCR hotkey and model service, inside a window | No: everything runs in its own window. Only the user install in `~/.local` is shared |
+| Side by side | `noor-shell --position bottom` next to your current bar, plus `noorctl ocr` on a hotkey | Adds a second bar until you close it |
+| Full session | Log out and pick a Noor session at the login screen | Planned for Milestone 6 |
+
+## Nested session
+
+```sh
+./scripts/dev-session.sh            # build, update ~/.local install, launch
+./scripts/dev-session.sh --no-build # launch what's already built
+```
+
+This opens a second Hyprland **inside a window** on your current desktop, with
+its own config (`data/dev-session/hyprland.lua`), its own workspaces and its own
+clipboard. Inside it, the Noor bar starts automatically, along with a terminal
+showing a cheat sheet (`data/dev-session/welcome.txt`).
+
+**Keys inside the session use ALT**, because your real desktop keeps SUPER:
+
+| Keys | Action |
+|---|---|
+| Alt+Shift+T | Copy text from screen (drag a box) |
+| Alt+Return | Terminal (foot) |
+| Alt+1…5 / Alt+Shift+1…5 | Switch workspace / move window |
+| Alt+Q | Close window |
+| Alt+Shift+B | Restart the bar (after editing `noor.toml`) |
+| Alt+Shift+E | End the session (closing the window also works) |
+
+Things to try inside:
+
+```sh
+noorctl ocr --file "$NOOR_DEV_FIXTURE"   # sample dialog; prints the text
+noorctl status                           # what the model service has loaded
+noor-hwprobe                             # your hardware tier
+$EDITOR ~/.config/noor/style.css         # restyle the bar; applies on save
+```
+
+Watch the dot next to **OCR** on the bar: grey = nothing loaded, amber =
+loading, green = ready. After 5 minutes idle it goes grey again, and 10 minutes
+later `noor-assistd` exits completely.
+
+### What's shared with your real desktop
+
+- The user install in `~/.local/bin`, `~/.config/noor` and the downloaded
+  models. The script refreshes the install so D-Bus starts the build you're
+  testing.
+- `noor-assistd` runs once per login (on the session D-Bus), so the nested
+  session and your real desktop share it. That's intentional: it's how the
+  real OS works too.
+
+Undo everything with `./scripts/uninstall-user.sh`.
+
+## Why not Docker?
+
+Noor is a **desktop**, so it needs things containers deliberately hide: the
+Wayland compositor, the user D-Bus session, systemd user services, UPower
+(battery), the screen (`grim`) and the clipboard. Getting them into a container
+means mounting the Wayland socket, the D-Bus socket and `/run/user/…` anyway,
+so the container stops isolating anything while making debugging harder. A
+nested compositor gives the same "doesn't touch my desktop" result with none of
+that.
+
+Containers do make sense for two other jobs, planned later:
+
+- **CI builds** (build, test, clippy, fmt in a clean Arch image).
+- **Testing the full OS**: once the installer exists (Milestone 6), the right
+  tool is a **virtual machine** (QEMU/virt-manager) booting the Noor ISO, not a
+  container.

@@ -1,0 +1,6 @@
+/* Loaded when [shell] animations = false (and on the essential tier). */
+* {
+  transition-duration: 0;
+  animation-duration: 0;
+  animation-iteration-count: 1;
+}

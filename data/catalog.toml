@@ -1,0 +1,34 @@
+# Noor model catalog. See docs/models.md.
+#
+# Every file is pinned by exact name, size and SHA-256. Checksums were taken
+# from the files as published at the URLs below on 2026-11-23. The ocrs
+# authors note these URLs aren't guaranteed long-term, so Noor should mirror
+# them before release.
+
+[[model]]
+id         = "ocrs-detection"
+feature    = "ocr"
+engine     = "ocrs"
+role       = "detection"
+url        = "https://ocrs-models.s3-accelerate.amazonaws.com/text-detection.onnx"
+file       = "text-detection.onnx"
+sha256     = "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"
+size_bytes = 2499479
+ram_mb     = 40
+license    = "MIT OR Apache-2.0"
+gated      = false
+min_tier   = "essential"
+
+[[model]]
+id         = "ocrs-recognition"
+feature    = "ocr"
+engine     = "ocrs"
+role       = "recognition"
+url        = "https://ocrs-models.s3-accelerate.amazonaws.com/text-recognition.onnx"
+file       = "text-recognition.onnx"
+sha256     = "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"
+size_bytes = 9713177
+ram_mb     = 60
+license    = "MIT OR Apache-2.0"
+gated      = false
+min_tier   = "essential"

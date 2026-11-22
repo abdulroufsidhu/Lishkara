@@ -1,0 +1,113 @@
+/* Noor shell — built-in stylesheet.
+ *
+ * Colors use libadwaita's named colors, so light/dark mode and accent changes
+ * apply automatically. Override anything in ~/.config/noor/style.css
+ * (reloaded live). Reference: docs/shell.md
+ */
+
+window.noor-bar {
+  background-color: alpha(@window_bg_color, 0.92);
+  color: @window_fg_color;
+  font-size: 13px;
+}
+
+.noor-bar .section {
+  padding: 0 10px;
+}
+
+.noor-bar .module {
+  padding: 0 8px;
+  border-radius: 8px;
+}
+
+/* Workspaces ------------------------------------------------------------ */
+
+.noor-bar .workspace {
+  min-width: 22px;
+  min-height: 22px;
+  margin: 0 2px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: none;
+  box-shadow: none;
+  color: alpha(@window_fg_color, 0.55);
+  transition: background-color 200ms ease-out, color 200ms ease-out,
+              min-width 200ms ease-out;
+}
+
+.noor-bar .workspace.occupied {
+  color: @window_fg_color;
+}
+
+.noor-bar .workspace.active {
+  min-width: 34px;
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}
+
+.noor-bar .workspace:hover:not(.active) {
+  background-color: alpha(@window_fg_color, 0.08);
+}
+
+/* Clock ----------------------------------------------------------------- */
+
+.noor-bar .clock {
+  font-weight: 600;
+  font-feature-settings: "tnum";
+}
+
+/* Intelligence ---------------------------------------------------------- */
+
+.noor-bar .intelligence {
+  background: none;
+  box-shadow: none;
+  padding: 0 8px;
+  border-radius: 11px;
+  transition: background-color 200ms ease-out;
+}
+
+.noor-bar .intelligence:hover {
+  background-color: alpha(@window_fg_color, 0.08);
+}
+
+.noor-bar .status-dot {
+  min-width: 8px;
+  min-height: 8px;
+  border-radius: 4px;
+  margin-right: 6px;
+  background-color: alpha(@window_fg_color, 0.35); /* unloaded */
+  transition: background-color 300ms ease-out;
+}
+
+.noor-bar .status-dot.loading {
+  background-color: @warning_color;
+  animation: noor-pulse 900ms ease-in-out infinite alternate;
+}
+
+.noor-bar .status-dot.ready {
+  background-color: @success_color;
+}
+
+.noor-bar .status-dot.error {
+  background-color: @error_color;
+}
+
+@keyframes noor-pulse {
+  from { opacity: 1; }
+  to   { opacity: 0.35; }
+}
+
+/* Battery --------------------------------------------------------------- */
+
+.noor-bar .battery {
+  font-feature-settings: "tnum";
+}
+
+.noor-bar .battery.charging {
+  color: @success_color;
+}
+
+.noor-bar .battery.low {
+  color: @error_color;
+  font-weight: 600;
+}

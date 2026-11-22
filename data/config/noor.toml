@@ -1,0 +1,31 @@
+# Noor configuration — ~/.config/noor/noor.toml
+#
+# Every key is optional: delete anything you don't want to change and the
+# built-in default (shown here) is used. Reference: docs/configuration.md
+
+[intelligence]
+enabled = true            # master switch: false = assistd never loads a model
+
+[features]                # one switch per feature
+ocr      = true
+explain  = false          # Milestone 2
+describe = false          # Milestone 4
+speak    = false          # Milestone 3
+
+[assist]
+threads = 0               # 0 = number of physical cores
+engine_idle_seconds = 300 # unload an engine after this much idle time
+exit_idle_seconds   = 600 # exit assistd when nothing is loaded for this long
+
+[ocr]
+notify = true             # desktop notification after copying
+
+[shell]
+position   = "top"        # "top" or "bottom"
+height     = 32
+animations = true         # false = all CSS transitions and animations off
+modules    = ["workspaces", "clock", "intelligence", "battery"]
+clock_format = "%a %d %b  %H:%M"
+
+[hardware]
+tier = "auto"             # "auto" | "essential" | "lite" | "full" | "accelerated"
