@@ -1,7 +1,8 @@
 # noor-shell: the desktop shell
 
-The shell is everything you see around your windows: the bar, and later the
-launcher, notifications and on-screen displays. It's a GTK4 + libadwaita app
+The shell is everything you see around your windows: the bar, the
+[dock](dock.md), the [launcher](launcher.md), and later notifications and
+on-screen displays. It's a GTK4 + libadwaita app
 that uses **gtk4-layer-shell** to place itself on the Wayland desktop. It's
 not a compositor; window management stays with the compositor (Hyprland
 today, see [ADR 0003](decisions/0003-gtk4-shell.md)).
@@ -12,14 +13,22 @@ today, see [ADR 0003](decisions/0003-gtk4-shell.md)).
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ [1] [2] 3  4                  Sun 23 Nov  14:05                ◉ OCR  ▮ 82% │
 └──────────────────────────────────────────────────────────────────────────┘
-  ⠿ 1 2 3  ▣ Files  ▣ Notes.txt     Mon 23 Nov  01:50       ● Assist   ⚡ 75%
-  launcher, workspaces, taskbar     clock                    intelligence, battery
+  1 2 3                             Mon 23 Nov  01:50       ● Assist   ⚡ 75%
+  workspaces                        clock                    intelligence, battery
+```
+
+Running apps are on the [dock](dock.md) at the bottom of the screen, which
+`noor-shell` shows too (`[dock] enabled`). Two more bar modules are
+available but off by default, since the dock covers them: `launcher` and
+`taskbar`.
+
+```
 ```
 
 | Module | Source of truth | Updates |
 |---|---|---|
-| `launcher` | — | Apps button; opens `noor-launcher` ([launcher](launcher.md)) |
-| `taskbar` | Hyprland IPC: `j/clients` + window events | On events, rebuilt only when something shown changed. Click = focus / minimize / restore, middle-click = close, right-click = menu ([launcher](launcher.md#taskbar-bar-module-taskbar)) |
+| `launcher` (optional) | — | Apps button; opens `noor-launcher` ([launcher](launcher.md)) |
+| `taskbar` (optional) | Hyprland IPC: `j/clients` + window events | On events, rebuilt only when something shown changed. Click = focus / minimize / restore, middle-click = close, right-click = menu ([launcher](launcher.md#taskbar-bar-module-taskbar)) |
 | `workspaces` | Hyprland IPC: `j/workspaces`, `j/activeworkspace`, event socket 2 | On events (bursts coalesced), no polling. Click = switch workspace. Hidden outside Hyprland |
 | `clock` | System time, `[shell] clock_format` (strftime) | One timer per minute, aligned to the minute boundary (per second only if the format shows seconds) |
 | `battery` | UPower `DisplayDevice` (system D-Bus) | On `PropertiesChanged` signals. `.charging` and `.low` (≤ 15%) CSS classes. Hidden without a battery |
@@ -45,7 +54,8 @@ libraries shared with other apps (see [benchmarks](benchmarks.md#memory-of-noors
 | `.task`, `.task.active`, `.task.minimized` | Taskbar window buttons |
 | `.battery`, `.battery.charging`, `.battery.low` | Battery label |
 | `.intelligence > button`, `.status-dot.loading` / `.ready` / `.error` | Assist menu button and its dot |
-| `popover.noor-menu` | The Assist menu |
+| `popover.noor-menu` | The Assist menu and the right-click menus |
+| `.noor-dock …` | The dock, see [dock.md](dock.md#styling) |
 
 Use `GTK_DEBUG=interactive noor-shell` to inspect and live-edit CSS.
 
@@ -91,8 +101,11 @@ noor-shell                      # bar at the top
 noor-shell --position bottom    # bar at the bottom (avoids overlapping another top bar)
 ```
 
+The dock reserves space at the bottom of the screen. Next to another desktop's
+dock or bottom bar, set `[dock] autohide = true` or `enabled = false`.
+
 ## Later milestones
 
-- Launcher (app search), notification center, OSDs for volume and brightness.
+- Notification center, OSDs for volume and brightness.
 - Settings app (GTK4 + libadwaita) that edits the same TOML config.
 - Wallpaper service with light and dark variants and a crossfade.

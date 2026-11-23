@@ -34,6 +34,7 @@ pub struct Config {
     pub ocr: Ocr,
     pub llm: Llm,
     pub shell: Shell,
+    pub dock: Dock,
     pub hardware: Hardware,
 }
 
@@ -163,22 +164,38 @@ pub struct Shell {
     pub clock_format: String,
 }
 
+/// The dock at the bottom of the screen: pinned and running apps.
+/// Pinned apps are kept in `~/.config/noor/dock.json`. See `docs/dock.md`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Dock {
+    pub enabled: bool,
+    /// App icon size in pixels.
+    pub icon_size: i32,
+    /// Hide the dock until the pointer touches the bottom edge. When false,
+    /// windows are kept clear of it.
+    pub autohide: bool,
+}
+
+impl Default for Dock {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            icon_size: 44,
+            autohide: false,
+        }
+    }
+}
+
 impl Default for Shell {
     fn default() -> Self {
         Self {
             position: Position::Top,
             height: 32,
             animations: true,
-            modules: [
-                "launcher",
-                "workspaces",
-                "taskbar",
-                "clock",
-                "intelligence",
-                "battery",
-            ]
-            .map(String::from)
-            .to_vec(),
+            modules: ["workspaces", "clock", "intelligence", "battery"]
+                .map(String::from)
+                .to_vec(),
             clock_format: "%a %d %b  %H:%M".into(),
         }
     }

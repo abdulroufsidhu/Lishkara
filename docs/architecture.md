@@ -35,7 +35,7 @@ client that asks it for help over D-Bus.
 | `noor-client` | library | Client side shared by all programs: D-Bus proxy, streamed answers, screen capture, clipboard |
 | `noorctl` | CLI | Client for hotkeys and scripts: `ocr`, `explain`, `summarize`, `translate`, `ask`, `status`, `models …` |
 | `noor-assist` | GTK4 app | The assistant popup (explain / summarize / translate / ask), see [explain](explain.md) |
-| `noor-shell` | GTK4 app | Layer-shell bar: apps button, workspaces, taskbar with minimize, clock, battery, Assist menu |
+| `noor-shell` | GTK4 app | Layer-shell bar (workspaces, clock, battery, Assist menu) and [dock](dock.md) (pinned and running apps, minimize) |
 | `noor-launcher` | GTK4 app | App launcher: search installed apps, most-used first ([launcher](launcher.md)) |
 
 Helper program: `llama-server` from PrismML's llama.cpp fork, built by

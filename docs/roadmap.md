@@ -24,6 +24,10 @@ Each milestone is usable on its own and proves out the next one.
         restore from the taskbar)
   - [x] Workspace buttons were broken on Hyprland Lua configs; the bar now
         speaks both dispatch syntaxes
+  - [x] GNOME-style [dock](dock.md) at the bottom instead of window buttons
+        on the top bar (user feedback, 2026-11-23)
+  - [ ] Dock: drag to reorder pins, window previews, intellihide, one dock
+        per monitor
   - [x] Mouse in the nested session: cursor was invisible; fixed with a
         software cursor (seen working in a screenshot)
 - [ ] Shell: multi-monitor (one bar per monitor), tray, volume and network modules

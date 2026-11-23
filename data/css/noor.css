@@ -170,3 +170,83 @@ popover.noor-menu button {
   color: @error_color;
   font-weight: 600;
 }
+
+/* Dock ------------------------------------------------------------------ */
+
+window.noor-dock {
+  background: transparent;
+}
+
+.noor-dock .dock {
+  margin: 0 12px 8px 12px;
+  padding: 6px;
+  border-radius: 20px;
+  background-color: alpha(@window_bg_color, 0.85);
+  border: 1px solid alpha(@window_fg_color, 0.08);
+  box-shadow: 0 4px 16px alpha(black, 0.30);
+}
+
+.noor-dock .dock-item {
+  padding: 5px 5px 3px 5px;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+  transition: background-color 150ms ease-out;
+}
+
+.noor-dock .dock-item:hover {
+  background-color: alpha(@window_fg_color, 0.10);
+}
+
+.noor-dock .dock-item:active {
+  background-color: alpha(@window_fg_color, 0.18);
+}
+
+.noor-dock .dock-item.focused {
+  background-color: alpha(@window_fg_color, 0.14);
+}
+
+.noor-dock .dock-item.minimized image {
+  opacity: 0.6;
+}
+
+/* Window dots: always reserve their height so icons don't shift. */
+.noor-dock .dots {
+  min-height: 4px;
+}
+
+.noor-dock .dot {
+  min-width: 4px;
+  min-height: 4px;
+  border-radius: 2px;
+  background-color: alpha(@window_fg_color, 0.75);
+}
+
+.noor-dock .dock-item.focused .dot {
+  min-width: 10px;
+  background-color: @accent_bg_color;
+}
+
+.noor-dock .dock-separator {
+  margin: 8px 4px;
+  min-width: 1px;
+  background-color: alpha(@window_fg_color, 0.15);
+}
+
+.noor-dock .show-apps image {
+  color: @window_fg_color;
+}
+
+@keyframes noor-dock-starting {
+  from { opacity: 1; }
+  to   { opacity: 0.35; }
+}
+
+.noor-dock .dock-item.starting image {
+  animation: noor-dock-starting 600ms ease-in-out infinite alternate;
+}
+
+/* Autohide: the invisible strip at the bottom edge that brings it back. */
+.noor-dock .dock-edge {
+  background: transparent;
+}

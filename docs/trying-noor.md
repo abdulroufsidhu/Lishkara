@@ -4,8 +4,8 @@ There are three ways to try Noor, from lightest to most complete.
 
 | Way | What you get | Touches your desktop? |
 |---|---|---|
-| **Nested session** (recommended) | The Noor bar, OCR hotkey and model service, inside a window | No: everything runs in its own window. Only the user install in `~/.local` is shared |
-| Side by side | `noor-shell --position bottom` next to your current bar, plus `noorctl ocr` on a hotkey | Adds a second bar until you close it |
+| **Nested session** (recommended) | The Noor bar and dock, hotkeys and model service, inside a window | No: everything runs in its own window. Only the user install in `~/.local` is shared |
+| Side by side | `noor-shell --position bottom` next to your current bar, plus `noorctl ocr` on a hotkey | Adds a second bar and the dock until you close it (`[dock] enabled = false` to skip the dock) |
 | Full session | Log out and pick a Noor session at the login screen | Planned for Milestone 6 |
 
 ## Nested session
@@ -17,7 +17,7 @@ There are three ways to try Noor, from lightest to most complete.
 
 This opens a second Hyprland **inside a window** on your current desktop, with
 its own config (`data/dev-session/hyprland.lua`), its own workspaces and its own
-clipboard. Inside it, the Noor bar starts automatically, along with a terminal
+clipboard. Inside it, the Noor bar and [dock](dock.md) start automatically, along with a terminal
 showing a cheat sheet (`data/dev-session/welcome.txt`).
 
 **Keys inside the session use ALT**, because your real desktop keeps SUPER:
@@ -32,7 +32,7 @@ showing a cheat sheet (`data/dev-session/welcome.txt`).
 | Alt+Return | Terminal (foot) |
 | Alt+1…5 / Alt+Shift+1…5 | Switch workspace / move window |
 | Alt+Q | Close window |
-| Alt+Shift+B | Restart the bar (after editing `noor.toml`) |
+| Alt+Shift+B | Restart the bar and dock (after editing `noor.toml` or `dock.json`) |
 | Alt+Shift+E | End the session (closing the window also works) |
 
 Things to try inside:

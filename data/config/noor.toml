@@ -34,8 +34,14 @@ kv_cache = "q8_0"         # "q8_0" saves ~230 MB vs "f16" at the same speed
 position   = "top"        # "top" or "bottom"
 height     = 32
 animations = true         # false = all CSS transitions and animations off
-modules    = ["launcher", "workspaces", "taskbar", "clock", "intelligence", "battery"]
+modules    = ["workspaces", "clock", "intelligence", "battery"]
 clock_format = "%a %d %b  %H:%M"
+# Optional extra modules: "launcher" (Apps button), "taskbar" (open windows).
+
+[dock]                    # pinned apps live in ~/.config/noor/dock.json
+enabled   = true
+icon_size = 44
+autohide  = false         # true = hidden until the pointer touches the bottom edge
 
 [hardware]
 tier = "auto"             # "auto" | "essential" | "lite" | "full" | "accelerated"

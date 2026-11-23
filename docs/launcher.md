@@ -16,7 +16,7 @@ session (2026-11-23) and were added right after Milestone 2.
 └────────────────────────────────────────────────┘
 ```
 
-- Opens from the **Apps** button (⠿) at the left of the bar, or a hotkey.
+- Opens from **Show Apps** (⠿) on the [dock](dock.md), or a hotkey.
 - **Type to search.** Matches the app name first, then generic names,
   keywords, descriptions and the program name. "browser" finds Chromium,
   and "chrm" finds it too (letters in order).
@@ -32,7 +32,9 @@ session (2026-11-23) and were added right after Milestone 2.
 
 ## Taskbar (bar module `taskbar`)
 
-Your open windows, after the workspace buttons:
+Off by default since the [dock](dock.md) arrived; add `"taskbar"` (and
+`"launcher"` for an Apps button) to `[shell] modules` to get them back. Your
+open windows, after the workspace buttons:
 
 | Action | Result |
 |---|---|

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! noor-shell: the Noor desktop bar (GTK4 + libadwaita + gtk4-layer-shell).
+//! noor-shell: the Noor desktop bar and dock (GTK4 + libadwaita + gtk4-layer-shell).
 //! See docs/shell.md.
 
+mod apps;
+mod dock;
 mod hyprland;
 mod modules;
 mod style;
@@ -39,7 +41,12 @@ fn main() -> glib::ExitCode {
         // Allow a dev build to run next to an installed one.
         .flags(gtk::gio::ApplicationFlags::NON_UNIQUE)
         .build();
-    app.connect_activate(move |app| build_bar(app, &config));
+    app.connect_activate(move |app| {
+        build_bar(app, &config);
+        if config.dock.enabled {
+            dock::build(app, &config);
+        }
+    });
     // clap already parsed our arguments; don't let GTK parse them again.
     app.run_with_args::<&str>(&[])
 }

@@ -8,11 +8,10 @@
 //! Updates come from Hyprland events; nothing polls.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
 
 use crate::hyprland::{self, Window};
 
@@ -72,11 +71,11 @@ fn refresh(row: &gtk::Box, shown: &Rc<RefCell<Vec<Window>>>) {
 
 fn button(w: &Window) -> gtk::Button {
     let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    let icon = gtk::Image::from_gicon(&icon_for(&w.class));
+    let icon = gtk::Image::from_gicon(&crate::apps::icon_for_class(&w.class));
     icon.set_pixel_size(16);
     content.append(&icon);
     let label = gtk::Label::builder()
-        .label(short_title(w))
+        .label(w.short_title())
         .max_width_chars(16)
         .ellipsize(gtk::pango::EllipsizeMode::End)
         .build();
@@ -165,73 +164,4 @@ fn menu(button: &gtk::Button, addr: &str, minimized: bool) {
         glib::idle_add_local_once(move || p.unparent());
     });
     popover.popup();
-}
-
-/// "Document.txt — Text Editor" → "Document.txt". Terminals put the
-/// directory in the title; the first part is still the most specific.
-fn short_title(w: &Window) -> String {
-    let t = w.title.trim();
-    let main = t
-        .split(" — ")
-        .next()
-        .and_then(|s| s.split(" - ").next())
-        .unwrap_or(t)
-        .trim();
-    match (main.is_empty(), w.class.is_empty()) {
-        (false, _) => main.to_string(),
-        (true, false) => w.class.clone(),
-        (true, true) => "Window".into(),
-    }
-}
-
-thread_local! {
-    static ICONS: RefCell<HashMap<String, gio::Icon>> = RefCell::default();
-}
-
-/// The app icon for a window class, via the app's `.desktop` file.
-pub fn icon_for(class: &str) -> gio::Icon {
-    ICONS.with(|cache| {
-        if let Some(icon) = cache.borrow().get(class) {
-            return icon.clone();
-        }
-        let icon = lookup_icon(class)
-            .unwrap_or_else(|| gio::ThemedIcon::new("application-x-executable").upcast());
-        cache.borrow_mut().insert(class.to_string(), icon.clone());
-        icon
-    })
-}
-
-fn lookup_icon(class: &str) -> Option<gio::Icon> {
-    if class.is_empty() {
-        return None;
-    }
-    // 1. A desktop file named after the class (org.gnome.Nautilus, foot, …).
-    for id in [
-        format!("{class}.desktop"),
-        format!("{}.desktop", class.to_lowercase()),
-    ] {
-        if let Some(app) = gio_unix::DesktopAppInfo::new(&id)
-            && let Some(icon) = app.icon()
-        {
-            return Some(icon);
-        }
-    }
-    // 2. A desktop file that declares this class (StartupWMClass).
-    for app in gio::AppInfo::all() {
-        let Ok(app) = app.downcast::<gio_unix::DesktopAppInfo>() else {
-            continue;
-        };
-        let matches = app
-            .startup_wm_class()
-            .is_some_and(|c| c.eq_ignore_ascii_case(class));
-        if matches && let Some(icon) = app.icon() {
-            return Some(icon);
-        }
-    }
-    // 3. An icon named like the class.
-    let name = class.to_lowercase();
-    let theme = gtk::IconTheme::for_display(&gtk::gdk::Display::default()?);
-    theme
-        .has_icon(&name)
-        .then(|| gio::ThemedIcon::new(&name).upcast())
 }

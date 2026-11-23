@@ -122,11 +122,30 @@ pub struct Window {
     pub workspace_id: i64,
     pub workspace_name: String,
     pub focused: bool,
+    /// 0 = focused now, 1 = the one before, …; never focused = i64::MAX.
+    pub focus_order: i64,
 }
 
 impl Window {
     pub fn minimized(&self) -> bool {
         self.workspace_name == MINIMIZED
+    }
+
+    /// "Document.txt — Text Editor" → "Document.txt". Terminals put the
+    /// directory in the title; the first part is still the most specific.
+    pub fn short_title(&self) -> String {
+        let t = self.title.trim();
+        let main = t
+            .split(" — ")
+            .next()
+            .and_then(|s| s.split(" - ").next())
+            .unwrap_or(t)
+            .trim();
+        match (main.is_empty(), self.class.is_empty()) {
+            (false, _) => main.to_string(),
+            (true, false) => self.class.clone(),
+            (true, true) => "Window".into(),
+        }
     }
 }
 
@@ -149,6 +168,10 @@ pub fn windows() -> Option<Vec<Window>> {
                     .unwrap_or_default()
                     .to_string(),
                 focused: c["focusHistoryID"].as_i64() == Some(0),
+                focus_order: c["focusHistoryID"]
+                    .as_i64()
+                    .filter(|&n| n >= 0)
+                    .unwrap_or(i64::MAX),
             };
             // Other special workspaces (scratchpads) are deliberately hidden.
             if w.workspace_id < 0 && !w.minimized() {
