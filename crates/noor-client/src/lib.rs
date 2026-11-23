@@ -18,12 +18,18 @@ use noor_config::dbus;
 )]
 pub trait Assist {
     fn ocr(&self, png: &[u8]) -> zbus::Result<(String, Vec<(String, i32, i32, i32, i32)>)>;
+    /// Text plus a box per word: (text, x, y, width, height, line).
+    fn ocr_words(&self, png: &[u8]) -> zbus::Result<(String, Vec<Word>)>;
     fn prepare(&self, feature: &str) -> zbus::Result<()>;
     fn unload(&self, feature: &str) -> zbus::Result<bool>;
     fn status(&self) -> zbus::Result<String>;
     fn cancel(&self, job: &str) -> zbus::Result<bool>;
     fn calibrate(&self) -> zbus::Result<String>;
 }
+
+/// A recognized word: text, x, y, width, height (image pixels), and the
+/// index of its line in reading order.
+pub type Word = (String, i32, i32, i32, i32, u32);
 
 /// Text actions understood by `Ask`.
 pub mod action {

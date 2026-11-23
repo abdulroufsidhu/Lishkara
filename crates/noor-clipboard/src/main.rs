@@ -10,6 +10,7 @@
 
 mod history;
 mod ui;
+mod viewer;
 
 use std::io::Read;
 use std::process::{Command, ExitCode, Stdio};
@@ -153,12 +154,23 @@ fn ocr(id: u64) -> Result<()> {
     let png = std::fs::read(store.image_path(id))?;
     let result = zbus::block_on(async {
         let conn = noor_client::connect().await?;
-        let lines = noor_client::proxy(&conn)
-            .await?
-            .ocr(&png)
-            .await
-            .map_err(noor_client::explain_error)?;
-        anyhow::Ok(lines)
+        let proxy = noor_client::proxy(&conn).await?;
+        match proxy.ocr_words(&png).await {
+            Ok(found) => anyhow::Ok(found),
+            // An older noor-assistd without OcrWords: one box per line.
+            Err(zbus::Error::MethodError(name, ..))
+                if name.as_str() == "org.freedesktop.DBus.Error.UnknownMethod" =>
+            {
+                let (text, lines) = proxy.ocr(&png).await.map_err(noor_client::explain_error)?;
+                let words = lines
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, (t, x, y, w, h))| (t, x, y, w, h, i as u32))
+                    .collect();
+                Ok((text, words))
+            }
+            Err(e) => Err(noor_client::explain_error(e)),
+        }
     });
     match result {
         Ok(found) => store.set_ocr(id, Ok(found)),

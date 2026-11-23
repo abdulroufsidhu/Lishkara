@@ -11,6 +11,7 @@ members = [
     "crates/noor-assist",
     "crates/noor-launcher",
     "crates/noor-clipboard",
+    "crates/noor-livetext",
 ]
 
 [workspace.package]

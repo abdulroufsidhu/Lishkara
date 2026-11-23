@@ -38,6 +38,7 @@ client that asks it for help over D-Bus.
 | `noor-shell` | GTK4 app | Layer-shell bar (workspaces, clock, battery, Assist menu) and [dock](dock.md) (pinned and running apps, minimize) |
 | `noor-launcher` | GTK4 app | App launcher: search installed apps, most-used first ([launcher](launcher.md)) |
 | `noor-clipboard` | libcosmic app + recorder | Clipboard history with text recognition in copied images ([clipboard](clipboard.md)) |
+| `noor-livetext` | library (libcosmic) | Live Text: select and copy text directly on an image; selection logic and widget ([clipboard](clipboard.md#live-text-select-text-on-the-image)) |
 
 Helper program: `llama-server` from PrismML's llama.cpp fork, built by
 `scripts/build-llama.sh` ([ADR 0009](decisions/0009-llm-server-child-process.md)).
@@ -60,6 +61,7 @@ Helper program: `llama-server` from PrismML's llama.cpp fork, built by
 | Member | Signature | Description |
 |---|---|---|
 | `Ocr(png: ay) → (text: s, lines: a(siiii))` | method | Recognize text in a PNG image. `lines` = `(text, x, y, width, height)` per line, in image pixels |
+| `OcrWords(png: ay) → (text: s, words: a(siiiiu))` | method | Same, with a box per word: `(text, x, y, width, height, line)`, `line` = index of its line in reading order. Used by Live Text |
 | `Ask(action: s, text: s, options: a{ss}) → (job: s)` | method | Start `explain`, `summarize`, `translate` or `ask` on `text`. Returns a job id at once; the answer arrives as the three signals below. Options: `to` (target language for `translate`), `question` (required for `ask`) |
 | `Cancel(job: s) → b` | method | Stop a running job; `false` if it had already ended |
 | `Calibrate() → s` | method | Measure each text model's reading and writing speed (JSON). Used for routing |

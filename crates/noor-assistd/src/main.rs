@@ -58,6 +58,21 @@ impl Assist {
         result
     }
 
+    /// Recognize text in a PNG image, with a box for every word (for Live
+    /// Text: selecting text on the image). Each word is (text, x, y, width,
+    /// height, line), where `line` numbers the lines in reading order.
+    #[zbus(out_args("text", "words"))]
+    async fn ocr_words(&self, png: Vec<u8>) -> fdo::Result<(String, Vec<ocr::Word>)> {
+        self.require(feature::OCR)?;
+        let engine = self.engines.ocr().await.map_err(failed)?;
+        let result = tokio::task::spawn_blocking(move || engine.recognize_words(&png))
+            .await
+            .map_err(|e| fdo::Error::Failed(format!("OCR task crashed: {e}")))?
+            .map_err(failed);
+        self.engines.touch();
+        result
+    }
+
     /// Explain, summarize, translate or ask about `text`. Returns a job id at
     /// once; the answer arrives as `Output` signals, then `Finished` (stats
     /// JSON) or `Failed` (message), sent only to the caller.

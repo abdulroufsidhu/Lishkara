@@ -10,7 +10,7 @@ you can search screenshots by the words in them and copy their text.
 │ │ Text · now  ☆│ │ Text · 2 min ☆│ │ Image · 5 min☆│ │ Text · 1 h   ★│                      │
 │ │ sudo pacman  │ │ https://wiki…│ │   [picture]  │ │ Meeting moved│                      │
 │ │  -Syu        │ │              │ │ Text: Total… │ │ to Thursday… │                      │
-│ │     Ask Noor │ │     Ask Noor │ │ Copy text  … │ │     Ask Noor │                      │
+│ │     Ask Noor │ │     Ask Noor │ │ Select text… │ │     Ask Noor │                      │
 │ └──────────────┘ └──────────────┘ └──────────────┘ └──────────────┘                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────╯
 ```
@@ -25,7 +25,8 @@ Super+V again or Esc to close it.
 | Type | Search the text, and the text found in images. Every word must appear, in any order |
 | ← → | Choose a card |
 | Enter, or click a card | Put it back on the clipboard and close; then paste with Ctrl+V |
-| Shift+Enter, or **Copy text** | For an image: copy the text found in it |
+| Shift+Enter | For an image: copy all the text found in it |
+| Space, or **Select text** | For an image: open **Live Text**, below |
 | **Ask Noor** | Open the [assistant](explain.md) on that text (explain, summarize, translate, ask) |
 | ☆ | Pin it: pinned items are kept forever and survive **Clear** |
 | 🗑 or Delete | Remove it (Delete works while the search field is empty) |
@@ -40,14 +41,31 @@ When you copy an image (a screenshot, an image from a web page or a chat),
 Noor's OCR model reads it in the background. The card says *Reading text…*,
 then shows what it found. This takes about a second and happens only once per
 image; the model is unloaded again when idle ([assistd](assistd.md)). The
-text is saved with the item, so search and *Copy text* are instant
+text is saved with the item, so search, Shift+Enter and Live Text are instant
 afterwards.
 
 Turn it off with `ocr = false` (below), or with the OCR feature switch.
 
-Coming next: **Live Text**, selecting text directly on the picture. The OCR
-results already include where each line is on the image; the
-[roadmap](roadmap.md) has the plan.
+## Live Text: select text on the image
+
+Choose an image card and press **Space** (or click **Select text**). The
+image fills the screen, and you select text **right on it**, like on a phone:
+
+- Move the pointer over the image: the text is faintly tinted, so you can see
+  what can be selected, and the pointer turns into a text cursor over words.
+- **Press on a word and drag** to select; the selection is highlighted in
+  your accent color, one band per line. Press outside the text to clear it.
+- **Ctrl+C** or **Copy** copies the selection (lines keep their line
+  breaks). **Ctrl+A** or **Select all** selects everything.
+- **Copy all text** copies everything and closes; **Ask Noor** sends the
+  selection (or all of it) to the [assistant](explain.md).
+- **Esc** goes back to the cards.
+
+Selection works word by word: `noor-assistd` returns a box for every word
+(`OcrWords`, see [architecture](architecture.md#d-bus-api-v1)). The widget
+is its own crate, `noor-livetext`, so the screenshot tool and the image
+viewer can use it too. Images read by an older `noor-assistd` (before Live
+Text) get one box per line instead, so a whole line is selected at a time.
 
 ## Settings
 
@@ -79,8 +97,8 @@ ocr       = true   # read the text in copied images
   Taking the content from `wl-paste` (not asking the clipboard again) means
   quick successive copies are all saved correctly.
 - **Images:** saved as PNG; `noor-clipboard ocr <id>` then asks
-  `noor-assistd` to read it and stores the text and the position of each
-  line.
+  `noor-assistd` to read it and stores the text and the box of each word
+  (`items/<id>.words.json`).
 - **Storage:** `index.json` (newest first) plus one file per image or long
   text. Every change takes a file lock and writes the index atomically, so
   the recorder, OCR and the window never get in each other's way.
@@ -113,6 +131,13 @@ input sent by `wtype`:
   copied its text; search, ←, and Enter on text worked.
 - Storage: 5 unit tests (order, duplicates, pruning, pinning, long text, OCR
   results, search).
+- Live Text: a copied invoice image was read into 23 words with boxes in
+  under a second; Space opened it full-screen, Ctrl+A highlighted every line
+  in the accent color, Ctrl+C copied the text with its line breaks, and Esc
+  went back to the cards with the search field focused. Selection logic:
+  3 unit tests (hit-testing, dragging across lines, backwards drags).
 
-Not checked yet: clicking (the buttons and cards), Super+V from COSMIC's
-shortcut settings, and the autostart at a real COSMIC login.
+Not checked yet: anything with the mouse (dragging to select, clicking cards
+and buttons), because COSMIC has no virtual-pointer protocol for scripts;
+Super+V from COSMIC's shortcut settings; and the autostart at a real COSMIC
+login.

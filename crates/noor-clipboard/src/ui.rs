@@ -3,7 +3,8 @@
 //! GNOME's Pano. Built with libcosmic so it follows the COSMIC theme.
 //!
 //! Keys: type to search, ← → to choose, Enter to copy (Shift+Enter copies
-//! the text found in an image), Delete to remove, Esc to close.
+//! the text found in an image), Space on an image for Live Text (select text
+//! right on it), Delete to remove, Esc to close.
 
 use std::path::PathBuf;
 use std::process::{Command, ExitCode, Stdio};
@@ -26,6 +27,7 @@ use cosmic::widget::{self, segmented_button, segmented_control};
 use cosmic::{Element, theme};
 
 use crate::history::{self, Item, Kind, Ocr, Store};
+use crate::viewer::{self, Viewer};
 
 const HEIGHT: u32 = 340;
 const CARD_WIDTH: f32 = 250.0;
@@ -114,6 +116,8 @@ struct App {
     /// When the index was last read, to notice changes (new OCR text).
     stamp: Option<SystemTime>,
     now: u64,
+    /// Live Text for an image, when open.
+    viewer: Option<Viewer>,
 }
 
 #[derive(Clone, Debug)]
@@ -121,7 +125,9 @@ enum Msg {
     Query(String),
     Filter(segmented_button::Entity),
     Copy(usize),
-    CopyText(usize),
+    /// Open Live Text for an image card.
+    Look(usize),
+    Viewer(viewer::Msg),
     Ask(usize),
     Pin(usize),
     Delete(usize),
@@ -168,6 +174,7 @@ impl cosmic::Application for App {
             scroll_id: widget::Id::unique(),
             stamp: None,
             now: now(),
+            viewer: None,
         };
         app.reload();
         let open = cosmic::surface::surface_task(simple_layer_shell(
@@ -219,6 +226,15 @@ impl cosmic::Application for App {
 
     fn update(&mut self, message: Msg) -> Task<Msg> {
         match message {
+            // Space in an empty search field opens Live Text for an image.
+            Msg::Query(q)
+                if q == " "
+                    && self
+                        .item(self.selected)
+                        .is_some_and(|i| i.kind == Kind::Image) =>
+            {
+                return self.look(self.selected);
+            }
             Msg::Query(q) => {
                 self.query = q;
                 self.selected = 0;
@@ -237,7 +253,8 @@ impl cosmic::Application for App {
                 return self.scroll_to_selected();
             }
             Msg::Copy(pos) => return self.copy(pos, false),
-            Msg::CopyText(pos) => return self.copy(pos, true),
+            Msg::Look(pos) => return self.look(pos),
+            Msg::Viewer(msg) => return self.viewer_msg(msg),
             Msg::Ask(pos) => {
                 if let Some(item) = self.item(pos) {
                     let text = match item.kind {
@@ -286,6 +303,8 @@ impl cosmic::Application for App {
     fn view_window(&self, id: SurfaceId) -> Element<'_, Msg> {
         if id == self.surface {
             self.panel()
+        } else if let Some(v) = self.viewer.as_ref().filter(|v| v.surface == id) {
+            v.view(Msg::Viewer)
         } else {
             widget::text("").into()
         }
@@ -334,6 +353,15 @@ impl App {
     }
 
     fn key(&mut self, key: Key, modifiers: Modifiers) -> Task<Msg> {
+        if self.viewer.is_some() {
+            let msg = match key.as_ref() {
+                Key::Named(Named::Escape) => viewer::Msg::Close,
+                Key::Character("c") if modifiers.control() => viewer::Msg::Copy,
+                Key::Character("a") if modifiers.control() => viewer::Msg::SelectAll,
+                _ => return Task::none(),
+            };
+            return self.viewer_msg(msg);
+        }
         match key {
             Key::Named(Named::Escape) => return iced::exit(),
             Key::Named(Named::ArrowRight) if self.selected + 1 < self.shown.len() => {
@@ -347,6 +375,49 @@ impl App {
             Key::Named(Named::Enter) => return self.copy(self.selected, modifiers.shift()),
             Key::Named(Named::Delete) if self.query.is_empty() => {
                 return self.update(Msg::Delete(self.selected));
+            }
+            _ => {}
+        }
+        Task::none()
+    }
+
+    /// Open Live Text for an image card.
+    fn look(&mut self, pos: usize) -> Task<Msg> {
+        let Some(item) = self.item(pos).filter(|i| i.kind == Kind::Image).cloned() else {
+            return Task::none();
+        };
+        let close_old = self.viewer.take().map_or_else(Task::none, |v| v.close());
+        match Viewer::open(&self.store, &item) {
+            Some((v, open)) => {
+                self.viewer = Some(v);
+                Task::batch([close_old, open])
+            }
+            None => close_old,
+        }
+    }
+
+    fn viewer_msg(&mut self, msg: viewer::Msg) -> Task<Msg> {
+        let Some(v) = self.viewer.as_mut() else {
+            return Task::none();
+        };
+        v.update(&msg);
+        match msg {
+            viewer::Msg::Copy if v.has_selection() => {
+                let _ = noor_client::copy_to_clipboard(&v.text(false));
+            }
+            viewer::Msg::CopyAll => {
+                if noor_client::copy_to_clipboard(&v.text(true)).is_ok() {
+                    return iced::exit();
+                }
+            }
+            viewer::Msg::Ask => {
+                let text = v.text(!v.has_selection());
+                spawn_sibling("noor-assist", &["--text", &text]);
+                return iced::exit();
+            }
+            viewer::Msg::Close => {
+                let v = self.viewer.take().expect("checked above");
+                return Task::batch([v.close(), widget::text_input::focus(self.search_id.clone())]);
             }
             _ => {}
         }
@@ -528,7 +599,11 @@ impl App {
             .spacing(space.space_xxs)
             .align_y(Alignment::Center);
         if item.kind == Kind::Image && !item.ocr_text.is_empty() {
-            actions = actions.push(widget::button::text("Copy text").on_press(Msg::CopyText(pos)));
+            actions = actions.push(widget::tooltip(
+                widget::button::text("Select text").on_press(Msg::Look(pos)),
+                widget::text::body("Select text on the image (Space)"),
+                widget::tooltip::Position::Top,
+            ));
         }
         if !item.text().trim().is_empty() {
             actions = actions.push(widget::button::text("Ask Noor").on_press(Msg::Ask(pos)));

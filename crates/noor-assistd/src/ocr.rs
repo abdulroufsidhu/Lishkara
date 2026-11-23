@@ -11,6 +11,17 @@ use rten::Model;
 /// One recognized line: text and its bounding box in image pixels.
 pub type Line = (String, i32, i32, i32, i32);
 
+/// One recognized word: text, bounding box in image pixels, and the index
+/// of its line (lines in reading order). For Live Text: selecting text on
+/// the image.
+pub type Word = (String, i32, i32, i32, i32, u32);
+
+/// A line with its words.
+struct Found {
+    line: Line,
+    words: Vec<(String, i32, i32, i32, i32)>,
+}
+
 /// Refuse absurd inputs before decoding (a 1080p screenshot PNG is ~1–4 MB).
 const MAX_PNG_BYTES: usize = 64 * 1024 * 1024;
 const MAX_PIXELS: u64 = 8192 * 8192;
@@ -37,7 +48,29 @@ impl Ocr {
 
     /// Recognize text in a PNG. Returns the full text (lines joined with
     /// newlines, in reading order) and per-line boxes.
+    /// The text of a PNG image, and each line's box.
     pub fn recognize_png(&self, png: &[u8]) -> Result<(String, Vec<Line>)> {
+        let found = self.recognize(png)?;
+        Ok((join(&found), found.into_iter().map(|f| f.line).collect()))
+    }
+
+    /// The text of a PNG image, and each word's box and line.
+    pub fn recognize_words(&self, png: &[u8]) -> Result<(String, Vec<Word>)> {
+        let found = self.recognize(png)?;
+        let text = join(&found);
+        let words = found
+            .into_iter()
+            .enumerate()
+            .flat_map(|(i, f)| {
+                f.words
+                    .into_iter()
+                    .map(move |(t, x, y, w, h)| (t, x, y, w, h, i as u32))
+            })
+            .collect();
+        Ok((text, words))
+    }
+
+    fn recognize(&self, png: &[u8]) -> Result<Vec<Found>> {
         if png.len() > MAX_PNG_BYTES {
             bail!("image too large ({} bytes)", png.len());
         }
@@ -54,7 +87,7 @@ impl Ocr {
         let line_rects = self.engine.find_text_lines(&input, &words);
         let recognized = self.engine.recognize_text(&input, &line_rects)?;
 
-        let mut lines: Vec<Line> = recognized
+        let mut found: Vec<Found> = recognized
             .iter()
             .flatten()
             .filter_map(|line| {
@@ -64,42 +97,58 @@ impl Ocr {
                     return None;
                 }
                 let r = line.bounding_rect();
-                Some((text, r.left(), r.top(), r.width(), r.height()))
+                let words = line
+                    .words()
+                    .map(|w| {
+                        let r = w.bounding_rect();
+                        (w.to_string(), r.left(), r.top(), r.width(), r.height())
+                    })
+                    .collect();
+                Some(Found {
+                    line: (text, r.left(), r.top(), r.width(), r.height()),
+                    words,
+                })
             })
             .collect();
-        sort_reading_order(&mut lines);
-        let text = lines
-            .iter()
-            .map(|l| l.0.as_str())
-            .collect::<Vec<_>>()
-            .join("\n");
+        sort_reading_order(&mut found, |f| &f.line);
         tracing::info!(
             ms = t.elapsed().as_millis() as u64,
-            lines = lines.len(),
+            lines = found.len(),
             width = rgb.width(),
             height = rgb.height(),
             "OCR done"
         );
-        Ok((text, lines))
+        Ok(found)
     }
+}
+
+fn join(found: &[Found]) -> String {
+    found
+        .iter()
+        .map(|f| f.line.0.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Screen regions are read top-to-bottom, left-to-right. ocrs orders lines
 /// for multi-column documents, which scrambles dialogs whose lines have
 /// different widths. Lines whose vertical centers are within half a line
 /// height of each other form one row (e.g. "Cancel" and "Retry" buttons).
-fn sort_reading_order(lines: &mut [Line]) {
-    let center = |l: &Line| l.2 + l.4 / 2;
+fn sort_reading_order<T>(lines: &mut [T], line: impl Fn(&T) -> &Line) {
+    let center = |t: &T| {
+        let l = line(t);
+        l.2 + l.4 / 2
+    };
     lines.sort_by_key(center);
     let mut start = 0;
     while start < lines.len() {
         let row_center = center(&lines[start]);
-        let tolerance = (lines[start].4 / 2).max(1);
+        let tolerance = (line(&lines[start]).4 / 2).max(1);
         let mut end = start + 1;
         while end < lines.len() && center(&lines[end]) - row_center <= tolerance {
             end += 1;
         }
-        lines[start..end].sort_by_key(|l| l.1);
+        lines[start..end].sort_by_key(|t| line(t).1);
         start = end;
     }
 }
@@ -122,7 +171,7 @@ mod tests {
             line("Retry", 827, 476, 57, 24),
             line("Cancel", 613, 478, 72, 22),
         ];
-        sort_reading_order(&mut lines);
+        sort_reading_order(&mut lines, |l| l);
         let order: Vec<&str> = lines.iter().map(|l| l.0.as_str()).collect();
         assert_eq!(
             order,

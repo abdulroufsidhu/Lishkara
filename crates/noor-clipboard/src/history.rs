@@ -7,7 +7,7 @@
 //!   lock              taken while the index is changed
 //!   items/<id>.txt    full text of a text item
 //!   items/<id>.png    an image item
-//!   items/<id>.lines.json  OCR lines of an image: [text, x, y, w, h]
+//!   items/<id>.words.json  OCR words of an image: [text, x, y, w, h, line]
 //! ```
 //!
 //! Every change takes the lock, reads the index, changes it and writes it
@@ -127,8 +127,8 @@ impl Store {
         self.dir.join("items").join(format!("{id}.png"))
     }
 
-    pub fn lines_path(&self, id: u64) -> PathBuf {
-        self.dir.join("items").join(format!("{id}.lines.json"))
+    pub fn words_path(&self, id: u64) -> PathBuf {
+        self.dir.join("items").join(format!("{id}.words.json"))
     }
 
     /// The current index (no lock needed: writes are atomic).
@@ -214,9 +214,9 @@ impl Store {
     }
 
     /// Save what OCR read in an image.
-    pub fn set_ocr(&self, id: u64, result: Result<(String, Vec<Line>), ()>) -> Result<()> {
-        let lines = match &result {
-            Ok((_, lines)) => Some(serde_json::to_vec(lines)?),
+    pub fn set_ocr(&self, id: u64, result: Result<(String, Vec<Word>), ()>) -> Result<()> {
+        let words = match &result {
+            Ok((_, words)) => Some(serde_json::to_vec(words)?),
             Err(()) => None,
         };
         self.change(|index, store| {
@@ -227,8 +227,8 @@ impl Store {
                 Ok((text, _)) => {
                     item.ocr = Ocr::Done;
                     item.ocr_text = text.trim().to_string();
-                    if let Some(lines) = lines {
-                        fs::write(store.lines_path(id), lines)?;
+                    if let Some(words) = words {
+                        fs::write(store.words_path(id), words)?;
                     }
                 }
                 Err(()) => item.ocr = Ocr::Failed,
@@ -247,10 +247,9 @@ impl Store {
         item.preview.clone()
     }
 
-    /// OCR lines of an image item, for Live Text (the next step).
-    #[allow(dead_code)]
-    pub fn lines(&self, id: u64) -> Vec<Line> {
-        fs::read(self.lines_path(id))
+    /// OCR words of an image item, for Live Text.
+    pub fn words(&self, id: u64) -> Vec<Word> {
+        fs::read(self.words_path(id))
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default()
@@ -282,8 +281,8 @@ impl Store {
     }
 }
 
-/// An OCR line: text, x, y, width, height (image pixels).
-pub type Line = (String, i32, i32, i32, i32);
+/// An OCR word: text, x, y, width, height (image pixels), line number.
+pub type Word = noor_client::Word;
 
 fn hash(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
@@ -333,7 +332,7 @@ fn delete_files(store: &Store, id: u64) {
     for path in [
         store.text_path(id),
         store.image_path(id),
-        store.lines_path(id),
+        store.words_path(id),
     ] {
         let _ = fs::remove_file(path);
     }
@@ -424,15 +423,15 @@ mod tests {
         let png = b"\x89PNG fake";
         assert_eq!(s.add_image(png, 10, true).unwrap(), Added::New(1));
         assert_eq!(s.load().items[0].ocr, Ocr::Pending);
-        s.set_ocr(
-            1,
-            Ok(("Total: 42\n".into(), vec![("Total: 42".into(), 1, 2, 3, 4)])),
-        )
-        .unwrap();
+        let words = vec![
+            ("Total:".into(), 1, 2, 3, 4, 0),
+            ("42".into(), 5, 2, 3, 4, 0),
+        ];
+        s.set_ocr(1, Ok(("Total: 42\n".into(), words))).unwrap();
         let item = s.load().items[0].clone();
         assert_eq!((item.ocr, item.ocr_text.as_str()), (Ocr::Done, "Total: 42"));
         assert!(matches(&item, "total 42"));
-        assert_eq!(s.lines(1).len(), 1);
+        assert_eq!(s.words(1).len(), 2);
         s.remove(1).unwrap();
         assert!(!s.image_path(1).exists());
         fs::remove_dir_all(dir).unwrap();

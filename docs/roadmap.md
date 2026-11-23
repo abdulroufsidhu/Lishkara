@@ -68,8 +68,9 @@ features. The intelligence button becomes a COSMIC panel applet.
 - [x] `noor-assist` popup rebuilt with libcosmic: follows the COSMIC theme
 - [x] Clipboard history with OCR of copied images ([clipboard](clipboard.md));
       COSMIC lets a background app watch the clipboard with no setup
-- [ ] Live Text: select text directly on an image (clipboard, then the
-      screenshot tool and the image viewer)
+- [x] Live Text in the clipboard: select text right on a copied image
+      (`OcrWords` with word boxes, `noor-livetext` widget)
+- [ ] Live Text in the screenshot tool and the image viewer
 - [ ] COSMIC panel applet for Noor, hotkeys in COSMIC's shortcuts
 
 ## Milestone 1: foundation (in progress)
