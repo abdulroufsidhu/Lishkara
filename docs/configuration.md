@@ -54,6 +54,11 @@ enabled   = true
 icon_size = 44
 autohide  = false         # true = hidden until the pointer touches the bottom edge
 
+[clipboard]               # history: Super+V; see clipboard.md
+enabled   = true
+max_items = 200           # not counting pinned items
+ocr       = true          # read the text in copied images, on this machine
+
 [hardware]
 tier = "auto"             # "auto" | "essential" | "lite" | "full" | "accelerated"
 ```

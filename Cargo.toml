@@ -10,6 +10,7 @@ members = [
     "crates/noor-shell",
     "crates/noor-assist",
     "crates/noor-launcher",
+    "crates/noor-clipboard",
 ]
 
 [workspace.package]

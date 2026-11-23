@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Noor clipboard recorder
+Comment=Saves what you copy, for the clipboard history (Super+V)
+Exec=@BINDIR@/noor-clipboard watch
+# COSMIC only: other desktops (like Omarchy) have their own clipboard history.
+OnlyShowIn=COSMIC;
+NoDisplay=true

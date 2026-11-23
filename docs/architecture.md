@@ -37,6 +37,7 @@ client that asks it for help over D-Bus.
 | `noor-assist` | libcosmic app | The assistant popup (explain / summarize / translate / ask) in COSMIC's own toolkit, so it follows the system theme; see [explain](explain.md) |
 | `noor-shell` | GTK4 app | Layer-shell bar (workspaces, clock, battery, Assist menu) and [dock](dock.md) (pinned and running apps, minimize) |
 | `noor-launcher` | GTK4 app | App launcher: search installed apps, most-used first ([launcher](launcher.md)) |
+| `noor-clipboard` | libcosmic app + recorder | Clipboard history with text recognition in copied images ([clipboard](clipboard.md)) |
 
 Helper program: `llama-server` from PrismML's llama.cpp fork, built by
 `scripts/build-llama.sh` ([ADR 0009](decisions/0009-llm-server-child-process.md)).

@@ -8,6 +8,26 @@ There are three ways to try Noor, from lightest to most complete.
 | Side by side | `noor-shell --position bottom` next to your current bar, plus `noorctl ocr` on a hotkey | Adds a second bar and the dock until you close it (`[dock] enabled = false` to skip the dock) |
 | Full session | Log out and pick a Noor session at the login screen | Planned for Milestone 6 |
 
+## COSMIC in a window
+
+Noor now builds on COSMIC ([roadmap](roadmap.md)). To try its COSMIC tools
+without logging out (needs `sudo pacman -S cosmic` once):
+
+```sh
+./scripts/dev-cosmic.sh        # a COSMIC desktop in a window; close it to stop
+ss -xlp | grep cosmic-comp     # its socket, e.g. /run/user/1000/wayland-2
+WAYLAND_DISPLAY=wayland-2 noor-clipboard watch &   # record copies made inside it
+WAYLAND_DISPLAY=wayland-2 noor-clipboard           # open the history inside it
+```
+
+It runs on a private D-Bus bus with a do-nothing `systemctl`, so COSMIC can't
+change your real session's environment, and it leaves your theme settings
+alone; it does create `~/.config/cosmic/`. Whole desktop: about 590 MB.
+Keyboard input can be scripted inside it with `wtype` (unlike nested
+Hyprland), but the first key `wtype` sends to a newly focused window can
+arrive as Escape. When your screen is asleep the window doesn't draw, and
+screenshots and `wtype` hang.
+
 ## Nested session
 
 ```sh

@@ -5,6 +5,8 @@
 #   systemd unit  → ~/.config/systemd/user/noor-assistd.service
 #   D-Bus file    → ~/.local/share/dbus-1/services/
 #   default config→ ~/.config/noor/noor.toml (only if it doesn't exist)
+#   clipboard     → app entry, COSMIC-only autostart of the recorder, and a
+#                   Super+V COSMIC shortcut (only if you have no custom ones)
 # Undo with scripts/uninstall-user.sh
 set -eu
 cd "$(dirname "$0")/.."
@@ -13,10 +15,13 @@ BINDIR="${HOME}/.local/bin"
 UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 DBUSDIR="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
 CONFDIR="${XDG_CONFIG_HOME:-$HOME/.config}/noor"
+APPDIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+AUTODIR="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+COSMIC_KEYS="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom"
 
 cargo build --release --bins
 
-for bin in noor-assistd noorctl noor-hwprobe noor-shell noor-assist noor-launcher; do
+for bin in noor-assistd noorctl noor-hwprobe noor-shell noor-assist noor-launcher noor-clipboard; do
     install -Dm755 "target/release/$bin" "$BINDIR/$bin"
 done
 mkdir -p "$UNITDIR" "$DBUSDIR"
@@ -27,6 +32,18 @@ sed "s|@BINDIR@|$BINDIR|g" data/dbus/io.github.abdulroufsidhu.Noor.Assist.servic
     > "$DBUSDIR/io.github.abdulroufsidhu.Noor.Assist.service"
 if [ ! -e "$CONFDIR/noor.toml" ]; then
     install -Dm644 data/config/noor.toml "$CONFDIR/noor.toml"
+fi
+mkdir -p "$APPDIR" "$AUTODIR"
+sed "s|@BINDIR@|$BINDIR|g" data/applications/io.github.abdulroufsidhu.Noor.Clipboard.desktop.in \
+    > "$APPDIR/io.github.abdulroufsidhu.Noor.Clipboard.desktop"
+sed "s|@BINDIR@|$BINDIR|g" data/autostart/noor-clipboard-watch.desktop.in \
+    > "$AUTODIR/noor-clipboard-watch.desktop"
+# COSMIC keeps custom shortcuts in one file; never overwrite the user's own.
+if [ ! -s "$COSMIC_KEYS" ]; then
+    mkdir -p "$(dirname "$COSMIC_KEYS")"
+    sed "s|@BINDIR@|$BINDIR|g" data/cosmic/shortcuts-custom.ron.in > "$COSMIC_KEYS"
+elif ! grep -q noor-clipboard "$COSMIC_KEYS"; then
+    echo "Add Super+V → noor-clipboard in COSMIC Settings → Keyboard → Custom shortcuts."
 fi
 
 systemctl --user daemon-reload

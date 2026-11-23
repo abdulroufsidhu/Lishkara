@@ -1,0 +1,7 @@
+{
+    (
+        modifiers: [Super],
+        key: "v",
+        description: Some("Clipboard history"),
+    ): Spawn("@BINDIR@/noor-clipboard"),
+}

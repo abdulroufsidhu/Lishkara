@@ -3936,6 +3936,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "noor-clipboard"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "libc",
+ "libcosmic",
+ "noor-client",
+ "noor-config",
+ "serde",
+ "serde_json",
+ "sha2",
+ "zbus 6.5.0",
+]
+
+[[package]]
 name = "noor-config"
 version = "0.1.0"
 dependencies = [

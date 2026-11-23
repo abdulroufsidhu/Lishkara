@@ -35,6 +35,7 @@ pub struct Config {
     pub llm: Llm,
     pub shell: Shell,
     pub dock: Dock,
+    pub clipboard: Clipboard,
     pub hardware: Hardware,
 }
 
@@ -183,6 +184,28 @@ impl Default for Dock {
             enabled: true,
             icon_size: 44,
             autohide: false,
+        }
+    }
+}
+
+/// Clipboard history (`noor-clipboard`). See `docs/clipboard.md`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Clipboard {
+    /// Record what you copy. When false, nothing new is saved.
+    pub enabled: bool,
+    /// How many items to keep, not counting pinned ones.
+    pub max_items: usize,
+    /// Read the text in copied images (OCR, on this machine).
+    pub ocr: bool,
+}
+
+impl Default for Clipboard {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            max_items: 200,
+            ocr: true,
         }
     }
 }
