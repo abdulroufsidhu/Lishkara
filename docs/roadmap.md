@@ -2,6 +2,74 @@
 
 Each milestone is usable on its own and proves out the next one.
 
+## Direction (2026-11-23): Arch + a minimal COSMIC + Noor's own tools
+
+After the first hands-on test, Noor stops building its own desktop shell.
+Clicking the Wi-Fi icon opened a terminal tool, and every basic like that
+would have needed rebuilding by hand. COSMIC (Rust, Wayland, in Arch's
+repos) already does the basics well: panel, dock, launcher, settings, Wi-Fi,
+sound, Bluetooth. Noor becomes:
+
+- **Arch Linux**, made safe for everyday users: an automatic btrfs snapshot
+  before every update with "boot the previous snapshot" at startup, and later
+  a held-back, tested update channel (as Manjaro does).
+- **A minimal COSMIC**: no on-screen keyboard or media player by default. The
+  COSMIC Store stays, because "how do I install this?" is the most common
+  new-user question and Flatpak installs need no password.
+- **Noor's own tools on top**, all in libcosmic so they match the system
+  theme, all running on the local models:
+
+| Order | Tool | What it does |
+|---|---|---|
+| 1 | Clipboard history (Pano-style, Super+V) | Cards for everything copied. Image cards are OCR'd automatically: select and copy text right from the image (Live Text), search images by their words, Ask Noor about any card |
+| 2 | Screenshot tool | Capture → draw (pen, highlighter, arrow, box, blur) → Copy, Save, Copy text, or Ask |
+| 3 | Noor Guide + Welcome + help assistant | See below |
+| 4 | Image viewer | Opens images with Live Text built in |
+| 5 | Update safety nets and an installer image | Snapshots, held-back updates, an archiso image |
+
+Live Text is built once and used by all of them: `noor-assistd`'s OCR
+already returns where every word sits on the image.
+
+**Help assistant: retrieval, not training.** We decided against training a
+model on "how do I…" questions. A trained model can't keep up with changes,
+small models make up plausible but wrong commands (dangerous on Arch), and
+retraining is costly. Instead the existing small model answers **only from
+local documents**: the Noor Guide and an offline Arch Wiki
+(`arch-wiki-lite`, 21 MB of plain text). It cites the page it used and says
+"I don't know" when the documents don't cover it. Updating the Guide updates
+the answers.
+
+**Install anything by asking.** "I want to install Android Studio": the
+assistant looks it up and prepares a plan of steps, shown as one **Install**
+button with the exact commands behind a "Show details" toggle. Rules:
+
+- Prefer **per-user installs**: a Flatpak from Flathub with `--user`, an
+  AppImage in `~/Applications`. No password, and nothing system-wide changes.
+- System packages (`pacman`) only when needed, through polkit, so the
+  password is asked in COSMIC's own dialog, as the Store does. Take a
+  snapshot first.
+- The plan is built from a fixed set of step types (Flatpak install, pacman
+  install, enable a service, add a user to a group, …), each checked before
+  it runs. It's never a free-form shell script written by the model.
+- Never `curl | sh`, never the AUR without asking, and every step shows
+  what it will change.
+
+Training a model may come later, to improve phrasing, once there is a set
+of real questions to test it against.
+
+**What this retires.** `noor-shell` (bar, dock, network, volume) and
+`noor-launcher` are frozen: they still work on Hyprland but get no new
+features. The intelligence button becomes a COSMIC panel applet.
+
+### Done for the new direction
+
+- [x] COSMIC tried in a nested session: works, about 590 MB for the whole
+      desktop, didn't touch the host session (2026-11-23)
+- [x] `noor-assist` popup rebuilt with libcosmic: follows the COSMIC theme
+- [ ] Clipboard history with Live Text (first: check COSMIC's clipboard
+      access rules for background apps)
+- [ ] COSMIC panel applet for Noor, hotkeys in COSMIC's shortcuts
+
 ## Milestone 1: foundation (in progress)
 
 - [x] Documentation structure and design docs

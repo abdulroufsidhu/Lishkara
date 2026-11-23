@@ -32,6 +32,7 @@ maintained by hand.
 |---|---|---|
 | gtk4-rs, libadwaita-rs | MIT | noor-shell |
 | GTK 4, libadwaita, gtk4-layer-shell | LGPL-2.1+ / LGPL-2.1+ / MIT | noor-shell |
+| libcosmic, iced (COSMIC fork) | MPL-2.0 / MIT | noor-assist |
 | zbus | MIT | all D-Bus code |
 | tokio | MIT | noor-assistd, noorctl |
 | ocrs, rten | MIT OR Apache-2.0 | noor-assistd |

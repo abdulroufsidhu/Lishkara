@@ -7,6 +7,7 @@ accessibility. Everything runs locally on the CPU, and only when you ask.
 
 > **Status:** early development. Milestone 1 (assistd, OCR, GTK4 bar) and
 > Milestone 2 (explain, summarize, translate, ask with local models) work.
+> Noor now builds on a minimal COSMIC desktop; see the [roadmap](docs/roadmap.md).
 > "Noor" is a working name.
 
 ## Principles
@@ -30,9 +31,9 @@ crates/
   noor-assistd/    the on-demand model service (D-Bus): OCR + LLM engines
   noor-client/     client library shared by the programs below
   noorctl/         command-line client (ocr, explain, summarize, translate, ask, models)
-  noor-assist/     GTK4 assistant popup (explain / summarize / translate / ask)
-  noor-shell/      GTK4 + layer-shell desktop shell (bar, dock, minimize)
-  noor-launcher/   GTK4 app launcher
+  noor-assist/     assistant popup in libcosmic (explain / summarize / translate / ask)
+  noor-shell/      GTK4 bar and dock for Hyprland (frozen)
+  noor-launcher/   GTK4 app launcher (frozen)
 tests/fixtures/    sample images for testing
 data/              dev-session config, systemd unit, D-Bus activation file, default config, CSS, model catalog
 scripts/           install-user.sh, uninstall-user.sh, dev-session.sh (nested test session),

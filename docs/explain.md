@@ -39,6 +39,13 @@ The **assistant popup** (`noor-assist`) floats at the top of the screen:
 - **Esc** closes the popup and stops the model mid-answer.
 - Translate offers a few common languages. The first one is `[llm] translate_to`.
 
+**Looks.** The popup is built with libcosmic, COSMIC's own toolkit (since
+2026-11-23; it was GTK before). Its colors, accent, light or dark mode, corner
+style and fonts come from the COSMIC theme and change with it, so it looks
+like part of the desktop rather than a GTK window. Outside COSMIC it uses
+COSMIC's default theme. It uses about 21 MB of memory while open, and none
+once closed.
+
 From a terminal or script:
 
 ```sh
