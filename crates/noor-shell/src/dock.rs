@@ -72,13 +72,18 @@ struct Dock {
     hovered: Cell<bool>,
 }
 
-pub fn build(app: &adw::Application, config: &Config) {
+pub fn build(
+    app: &adw::Application,
+    config: &Config,
+    monitor: &gtk::gdk::Monitor,
+) -> gtk::ApplicationWindow {
     let window = gtk::ApplicationWindow::builder()
         .application(app)
         .title("Noor dock")
         .css_classes(["noor-dock"])
         .build();
     window.init_layer_shell();
+    window.set_monitor(Some(monitor));
     window.set_namespace(Some("noor-dock"));
     window.set_layer(Layer::Top);
     // Anchored to the bottom edge only: centered, as wide as its icons.
@@ -172,6 +177,7 @@ pub fn build(app: &adw::Application, config: &Config) {
         });
     }
     window.present();
+    window
 }
 
 impl Dock {

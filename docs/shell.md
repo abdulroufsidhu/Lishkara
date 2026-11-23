@@ -13,8 +13,8 @@ today, see [ADR 0003](decisions/0003-gtk4-shell.md)).
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ [1] [2] 3  4                  Sun 23 Nov  14:05                ◉ OCR  ▮ 82% │
 └──────────────────────────────────────────────────────────────────────────┘
-  1 2 3                             Mon 23 Nov  01:50       ● Assist   ⚡ 75%
-  workspaces                        clock                    intelligence, battery
+  1 2 3                         Mon 23 Nov  01:50     ● Assist  ᯤ  🔈  ⚡ 75%
+  workspaces                    clock                 intelligence, network, volume, battery
 ```
 
 Running apps are on the [dock](dock.md) at the bottom of the screen, which
@@ -29,7 +29,9 @@ available but off by default, since the dock covers them: `launcher` and
 |---|---|---|
 | `launcher` (optional) | — | Apps button; opens `noor-launcher` ([launcher](launcher.md)) |
 | `taskbar` (optional) | Hyprland IPC: `j/clients` + window events | On events, rebuilt only when something shown changed. Click = focus / minimize / restore, middle-click = close, right-click = menu ([launcher](launcher.md#taskbar-bar-module-taskbar)) |
-| `workspaces` | Hyprland IPC: `j/workspaces`, `j/activeworkspace`, event socket 2 | On events (bursts coalesced), no polling. Click = switch workspace. Hidden outside Hyprland |
+| `workspaces` | Hyprland IPC: `j/workspaces`, `j/monitors`, event socket 2 | On events (bursts coalesced), no polling. Each bar shows its own monitor's workspaces. Click = switch workspace. Hidden outside Hyprland |
+| `network` | NetworkManager (system D-Bus): primary connection, state, connectivity, access point strength | On `PropertiesChanged` signals. Icon only: Wi-Fi strength, wired, VPN, connecting, offline, "no internet" variants. Tooltip: name, strength, "No internet access". Click = network settings (GNOME Settings, `nm-connection-editor`, or `nmtui` in a terminal, whichever is installed). Hidden until NetworkManager answers |
+| `volume` | PipeWire: `wpctl get-volume @DEFAULT_AUDIO_SINK@` | On `pactl subscribe` events (one listener for all bars; restarted if the audio server restarts). Scroll = ±5% (never above 100%), middle-click = mute, click = slider + mute button. Hidden without PipeWire |
 | `clock` | System time, `[shell] clock_format` (strftime) | One timer per minute, aligned to the minute boundary (per second only if the format shows seconds) |
 | `battery` | UPower `DisplayDevice` (system D-Bus) | On `PropertiesChanged` signals. `.charging` and `.low` (≤ 15%) CSS classes. Hidden without a battery |
 | `intelligence` | `assistd`'s `EngineStateChanged` signal plus `NameOwnerChanged` | On signals. Shown as **Assist** with a status dot for all models together: grey = nothing loaded, pulsing amber = loading, green = ready, red = error (error wins, then loading, then ready). The tooltip lists each model. Click = menu: *Copy text from screen*, *Explain part of the screen*, *Explain selected text*, *Explain clipboard*. Hidden if OCR and Explain are both off |
@@ -53,6 +55,7 @@ libraries shared with other apps (see [benchmarks](benchmarks.md#memory-of-noors
 | `.launcher` | Apps button |
 | `.task`, `.task.active`, `.task.minimized` | Taskbar window buttons |
 | `.battery`, `.battery.charging`, `.battery.low` | Battery label |
+| `.volume > button`, `button.network`, `button.network.offline` | Volume and network buttons |
 | `.intelligence > button`, `.status-dot.loading` / `.ready` / `.error` | Assist menu button and its dot |
 | `popover.noor-menu` | The Assist menu and the right-click menus |
 | `.noor-dock …` | The dock, see [dock.md](dock.md#styling) |
@@ -91,6 +94,25 @@ effects. Turning effects off is just CSS:
 `[shell] animations = false` (or the minimum hardware tier) loads an extra
 stylesheet that sets every transition and animation duration to `0`.
 
+## Several monitors
+
+Every monitor gets its own bar and dock, and they follow monitors as they're
+plugged in and out (no restart). Each bar's workspace buttons show that
+monitor's workspaces. A new monitor's bar appears a moment after the monitor:
+GTK learns the monitor's name ("HDMI-A-1") slightly later, and the bar waits
+for it so the workspace buttons are right from the start.
+
+Measured: two monitors (two bars, two docks) 66 MB RSS / **28 MB PSS**.
+
+To try it without a second screen, add a virtual one to the
+[test session](trying-noor.md):
+
+```sh
+hyprctl -i 1 output create headless NOOR-TEST     # plug in
+WAYLAND_DISPLAY=wayland-2 grim -o NOOR-TEST shot.png
+hyprctl -i 1 output remove NOOR-TEST               # unplug
+```
+
 ## Running alongside an existing desktop
 
 During development the bar runs **next to** your current bar, so you
@@ -106,6 +128,6 @@ dock or bottom bar, set `[dock] autohide = true` or `enabled = false`.
 
 ## Later milestones
 
-- Notification center, OSDs for volume and brightness.
+- Notification center, OSDs for volume and brightness, system tray.
 - Settings app (GTK4 + libadwaita) that edits the same TOML config.
 - Wallpaper service with light and dark variants and a crossfade.

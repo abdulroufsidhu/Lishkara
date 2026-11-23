@@ -21,7 +21,7 @@ and the Ubuntu Dock. It replaced the window buttons on the top bar
   highlighted and its dots turn the accent color. If all of an app's windows
   are minimized, its icon is dimmed.
 - A just-started app's icon pulses until its window appears (12 s at most).
-- It's part of `noor-shell`: no extra process.
+- It's part of `noor-shell`: no extra process. Every monitor has one.
 
 ## Clicking
 
@@ -107,7 +107,6 @@ In `~/.config/noor/style.css` (reloaded live):
 - Drag icons to reorder pins, or drag an app from the launcher to pin it.
 - Window previews on hover.
 - "Intellihide": hide only when a window would overlap the dock.
-- A dock per monitor; today it appears on one monitor.
 
 ## Testing notes
 

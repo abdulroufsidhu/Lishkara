@@ -104,7 +104,9 @@ window.noor-bar {
 /* Intelligence ---------------------------------------------------------- */
 
 /* A menu button: the clickable part is its inner `button`. */
-.noor-bar .intelligence > button {
+.noor-bar .intelligence > button,
+.noor-bar .volume > button,
+.noor-bar button.network {
   background: none;
   box-shadow: none;
   min-height: 0;
@@ -114,11 +116,18 @@ window.noor-bar {
 }
 
 .noor-bar .intelligence > button:hover,
-.noor-bar .intelligence > button:checked {
+.noor-bar .intelligence > button:checked,
+.noor-bar .volume > button:hover,
+.noor-bar .volume > button:checked,
+.noor-bar button.network:hover {
   background-color: alpha(@window_fg_color, 0.08);
 }
 
-/* The Assist menu */
+.noor-bar button.network.offline image {
+  opacity: 0.55;
+}
+
+/* The Assist menu, the volume slider and right-click menus */
 popover.noor-menu > contents {
   padding: 6px;
   border-radius: 14px;

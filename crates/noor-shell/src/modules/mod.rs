@@ -6,13 +6,22 @@ pub mod battery;
 pub mod clock;
 pub mod intelligence;
 pub mod launcher;
+pub mod network;
 pub mod taskbar;
+pub mod volume;
 pub mod workspaces;
 
-pub fn build(name: &str, config: &noor_config::Config) -> Option<gtk::Widget> {
+/// `monitor`: the connector name ("eDP-1") of the bar's monitor, if known.
+pub fn build(
+    name: &str,
+    config: &noor_config::Config,
+    monitor: Option<&str>,
+) -> Option<gtk::Widget> {
     match name {
         "launcher" => Some(launcher::build()),
-        "workspaces" => workspaces::build(),
+        "workspaces" => workspaces::build(monitor),
+        "network" => network::build(),
+        "volume" => volume::build(),
         "taskbar" => taskbar::build(),
         "clock" => Some(clock::build(&config.shell.clock_format)),
         "battery" => battery::build(),

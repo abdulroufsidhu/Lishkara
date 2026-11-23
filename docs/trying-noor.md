@@ -65,6 +65,11 @@ Undo everything with `./scripts/uninstall-user.sh`.
 
 - Hotkeys can't be tested with `wtype`: Hyprland ignores keyboard shortcuts
   from virtual keyboards, so only real key presses trigger them.
+- When the session's window is resized, Hyprland doesn't re-place the bar and
+  dock; press Alt+Shift+B. Real monitors aren't affected.
+- A hidden session (another workspace, or the screen asleep) doesn't draw, so
+  screenshots of it hang. A virtual monitor draws on its own: see
+  [shell.md](shell.md#several-monitors).
 
 - **Invisible mouse pointer:** fixed. The first version used the host's
   hardware cursor, which nested sessions can't show. The session config now

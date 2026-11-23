@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Hyprland workspaces: event-driven, no polling.
+//! Hyprland workspaces: event-driven, no polling. Each bar shows the
+//! workspaces of its own monitor.
 
 use gtk::glib;
 use gtk::prelude::*;
@@ -7,7 +8,7 @@ use serde_json::Value;
 
 use crate::hyprland;
 
-pub fn build() -> Option<gtk::Widget> {
+pub fn build(monitor: Option<&str>) -> Option<gtk::Widget> {
     if !hyprland::available() {
         return None;
     }
@@ -15,7 +16,8 @@ pub fn build() -> Option<gtk::Widget> {
         .orientation(gtk::Orientation::Horizontal)
         .css_classes(["module", "workspaces"])
         .build();
-    refresh(&row);
+    let monitor = monitor.map(String::from);
+    refresh(&row, monitor.as_deref());
 
     let rx = hyprland::subscribe();
     let weak = row.downgrade();
@@ -35,6 +37,10 @@ pub fn build() -> Option<gtk::Widget> {
                     | "movewindow"
                     | "movewindowv2"
                     | "renameworkspace"
+                    | "moveworkspace"
+                    | "moveworkspacev2"
+                    | "monitoradded"
+                    | "monitorremoved"
             );
             if !relevant {
                 continue;
@@ -42,7 +48,7 @@ pub fn build() -> Option<gtk::Widget> {
             // Coalesce bursts (e.g. switching emits several events).
             while rx.try_recv().is_ok() {}
             let Some(row) = weak.upgrade() else { break };
-            refresh(&row);
+            refresh(&row, monitor.as_deref());
         }
     });
     Some(row.upcast())
@@ -54,12 +60,23 @@ struct Ws {
     windows: i64,
 }
 
-fn query() -> Option<(Vec<Ws>, i64)> {
+/// Workspaces on `monitor` (all, if None) and the one it shows.
+fn query(monitor: Option<&str>) -> Option<(Vec<Ws>, i64)> {
     let list: Value = hyprland::json("j/workspaces")?;
-    let active: Value = hyprland::json("j/activeworkspace")?;
+    let active = match monitor {
+        Some(m) => hyprland::json("j/monitors")?
+            .as_array()?
+            .iter()
+            .find(|mon| mon["name"].as_str() == Some(m))
+            .and_then(|mon| mon["activeWorkspace"]["id"].as_i64()),
+        None => hyprland::json("j/activeworkspace")?["id"].as_i64(),
+    };
+    // A monitor Hyprland doesn't know (yet): show everything.
+    let monitor = monitor.filter(|_| active.is_some());
     let mut ws: Vec<Ws> = list
         .as_array()?
         .iter()
+        .filter(|w| monitor.is_none() || w["monitor"].as_str() == monitor)
         .filter_map(|w| {
             let id = w["id"].as_i64()?;
             // Negative ids are special workspaces (scratchpads).
@@ -71,11 +88,11 @@ fn query() -> Option<(Vec<Ws>, i64)> {
         })
         .collect();
     ws.sort_by_key(|w| w.id);
-    Some((ws, active["id"].as_i64().unwrap_or(0)))
+    Some((ws, active.unwrap_or(0)))
 }
 
-fn refresh(row: &gtk::Box) {
-    let Some((workspaces, active)) = query() else {
+fn refresh(row: &gtk::Box, monitor: Option<&str>) {
+    let Some((workspaces, active)) = query(monitor) else {
         return;
     };
     while let Some(child) = row.first_child() {

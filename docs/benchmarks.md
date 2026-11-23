@@ -148,6 +148,7 @@ German was fine (minor grammar errors) with both 1.7B models.
 | `noor-shell` | Bar running (4 modules) | 59 MB RSS / **23 MB PSS** (most of RSS is GTK libraries shared with other apps) |
 | `noor-shell` | 6 modules incl. launcher button + taskbar, 3 windows (2026-11-23) | 64 MB RSS / **31 MB PSS** (app icons and the app list) |
 | `noor-shell` | Bar (4 modules) + dock with 4 pinned apps, 7 windows (2026-11-23) | 63 MB RSS / **27 MB PSS** |
+| `noor-shell` | Two monitors: 2 bars (6 modules incl. network, volume) + 2 docks | 66 MB RSS / **28 MB PSS** |
 
 ## Not yet measured
 

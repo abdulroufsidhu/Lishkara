@@ -26,11 +26,12 @@ Each milestone is usable on its own and proves out the next one.
         speaks both dispatch syntaxes
   - [x] GNOME-style [dock](dock.md) at the bottom instead of window buttons
         on the top bar (user feedback, 2026-11-23)
-  - [ ] Dock: drag to reorder pins, window previews, intellihide, one dock
-        per monitor
+  - [ ] Dock: drag to reorder pins, window previews, intellihide
   - [x] Mouse in the nested session: cursor was invisible; fixed with a
         software cursor (seen working in a screenshot)
-- [ ] Shell: multi-monitor (one bar per monitor), tray, volume and network modules
+- [x] Shell: multi-monitor (bar and dock per monitor, hot-plug), volume and
+      network modules
+- [ ] Shell: system tray (StatusNotifierItem)
 - [ ] CI: build, test, clippy and fmt on every push
 
 ## Milestone 2: explain and chat (done)
