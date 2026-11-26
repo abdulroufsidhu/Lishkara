@@ -86,7 +86,7 @@ Pocket outputs 24 kHz mono.
 
 ## OCR
 
-- **Engine:** ocrs 0.14 (RTen 0.28), Noor release build, 4 threads, AC power.
+- **Engine:** ocrs 0.14 (RTen 0.28), Lishkara release build, 4 threads, AC power.
   Date: 2026-11-23.
 - **Input:** the synthetic "Update failed" dialog (6 lines including two
   buttons), as a full 1280×720 frame and a 720×400 crop.
@@ -101,17 +101,17 @@ Pocket outputs 24 kHz mono.
 
 ## Explain
 
-- **Setup:** Noor release build, `llama-server` from the same fork (static),
+- **Setup:** Lishkara release build, `llama-server` from the same fork (static),
   `--ctx-size 4096`, `q8_0` attention cache, 4 threads, AC power,
   performance profile. Date: 2026-11-23.
 - **Input:** the "Update failed" dialog screenshot (OCR → 119 prompt tokens).
 
 | Measurement | Result |
 |---|---|
-| `noorctl explain --file dialog.png`, **cold** (D-Bus activation + OCR load + server start + answer) | **5.5 s** |
+| `lishkaractl explain --file dialog.png`, **cold** (D-Bus activation + OCR load + server start + answer) | **5.5 s** |
 | Same, **warm** | **3.0 s** (OCR 0.32 s, answer 2.7 s) |
-| `noorctl models calibrate`, Bonsai 1.7B | reads 58 tok/s, writes 25.8 tok/s, loads in 0.57 s |
-| `noorctl models calibrate`, Qwen3 1.7B | reads 82 tok/s, writes 19.1 tok/s, loads in 0.98 s |
+| `lishkaractl models calibrate`, Bonsai 1.7B | reads 58 tok/s, writes 25.8 tok/s, loads in 0.57 s |
+| `lishkaractl models calibrate`, Qwen3 1.7B | reads 82 tok/s, writes 19.1 tok/s, loads in 0.98 s |
 | 1,422-token summary (routed to Qwen3 by learned speeds) | 35 s |
 
 Server speeds are higher than the `llama-bench` table above because that was
@@ -136,22 +136,22 @@ on battery. These ran on AC with the performance profile.
 
 German was fine (minor grammar errors) with both 1.7B models.
 
-## Memory of Noor's own processes
+## Memory of Lishkara's own processes
 
 | Process | State | Memory |
 |---|---|---|
-| `noor-assistd` | Just started, nothing loaded | 5.3 MB RSS |
-| `noor-assistd` | OCR loaded | ~78–82 MB RSS (peak ~170 MB while recognizing) |
-| `noor-assistd` | After unloading OCR, without `malloc_trim` | 67 MB RSS |
-| `noor-assistd` | After unloading OCR, with `malloc_trim` | 35 MB RSS |
-| `noor-assistd` | Idle past `exit_idle_seconds` | 0 (process exits) |
-| `noor-shell` | Bar running (4 modules) | 59 MB RSS / **23 MB PSS** (most of RSS is GTK libraries shared with other apps) |
-| `noor-shell` | 6 modules incl. launcher button + taskbar, 3 windows (2026-11-23) | 64 MB RSS / **31 MB PSS** (app icons and the app list) |
-| `noor-shell` | Bar (4 modules) + dock with 4 pinned apps, 7 windows (2026-11-23) | 63 MB RSS / **27 MB PSS** |
-| `noor-shell` | Two monitors: 2 bars (6 modules incl. network, volume) + 2 docks | 66 MB RSS / **28 MB PSS** |
+| `lishkara-assistd` | Just started, nothing loaded | 5.3 MB RSS |
+| `lishkara-assistd` | OCR loaded | ~78–82 MB RSS (peak ~170 MB while recognizing) |
+| `lishkara-assistd` | After unloading OCR, without `malloc_trim` | 67 MB RSS |
+| `lishkara-assistd` | After unloading OCR, with `malloc_trim` | 35 MB RSS |
+| `lishkara-assistd` | Idle past `exit_idle_seconds` | 0 (process exits) |
+| `lishkara-shell` | Bar running (4 modules) | 59 MB RSS / **23 MB PSS** (most of RSS is GTK libraries shared with other apps) |
+| `lishkara-shell` | 6 modules incl. launcher button + taskbar, 3 windows (2026-11-23) | 64 MB RSS / **31 MB PSS** (app icons and the app list) |
+| `lishkara-shell` | Bar (4 modules) + dock with 4 pinned apps, 7 windows (2026-11-23) | 63 MB RSS / **27 MB PSS** |
+| `lishkara-shell` | Two monitors: 2 bars (6 modules incl. network, volume) + 2 docks | 66 MB RSS / **28 MB PSS** |
 
 ## Not yet measured
 
 - SmolVLM 256M / 500M (fast image description candidate).
-- `noor-assist` popup memory.
+- `lishkara-assist` popup memory.
 - Whole-desktop idle RAM and power draw.

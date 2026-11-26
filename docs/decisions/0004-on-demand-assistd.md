@@ -11,7 +11,7 @@ processes.
 
 ## Decision
 
-A single service, **`noor-assistd`**, owns all models:
+A single service, **`lishkara-assistd`**, owns all models:
 
 - It's started by **D-Bus activation** on first use and exits when idle.
 - Engines load lazily and unload after per-engine idle timeouts.

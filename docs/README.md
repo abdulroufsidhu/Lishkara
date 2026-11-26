@@ -1,4 +1,4 @@
-# Noor documentation
+# Lishkara documentation
 
 Start here. Each document covers one topic; design decisions and the reasons
 behind them are recorded separately in [`decisions/`](decisions/).
@@ -7,8 +7,8 @@ behind them are recorded separately in [`decisions/`](decisions/).
 
 | Document | What it covers |
 |---|---|
-| [Trying Noor](trying-noor.md) | Nested test session, and why not Docker |
-| [vision.md](vision.md) | Goals, principles and what Noor is *not* |
+| [Trying Lishkara](trying-lishkara.md) | Nested test session, and why not Docker |
+| [vision.md](vision.md) | Goals, principles and what Lishkara is *not* |
 | [architecture.md](architecture.md) | Components, how they talk, the request lifecycle |
 | [roadmap.md](roadmap.md) | Milestones and what's in each |
 
@@ -20,6 +20,9 @@ behind them are recorded separately in [`decisions/`](decisions/).
 | [ocr.md](ocr.md) | Copy text from screen: pipeline, engine, hotkey |
 | [dock.md](dock.md) | The dock: pinned and running apps, click behavior, pins file, autohide |
 | [launcher.md](launcher.md) | App launcher, taskbar and minimize; Hyprland Lua vs classic syntax |
+| [clipboard.md](clipboard.md) | Clipboard history (Super+V), text in copied images, Live Text |
+| [agents.md](agents.md) | AI coding agents (Claude Code, Codex, DeepSeek, …) in COSMIC: panel menu, Super+Shift+A, plan limits, crash help |
+| [livetext.md](livetext.md) | Live Text app: open any image and select its text (Open With → Live Text) |
 | [explain.md](explain.md) | Explain, summarize, translate, ask: popup, LLM server, model routing, limits |
 | [shell.md](shell.md) | The GTK4 desktop shell: bar, theming, CSS effects, light/dark |
 | [models.md](models.md) | Model catalog, automatic selection, scheduled downloads, licenses |
@@ -30,10 +33,11 @@ behind them are recorded separately in [`decisions/`](decisions/).
 
 | Document | What it covers |
 |---|---|
+| [ai-settings.md](ai-settings.md) | Settings (⚙ in the clipboard history): turn AI on or off, features, text model, downloads |
 | [configuration.md](configuration.md) | Every config file and option, feature switches |
 | [memory-and-swap.md](memory-and-swap.md) | zram and swap file, live resizing, low-memory mode |
 | [browser.md](browser.md) | Chrome with sync, tuned for memory and battery |
-| [display-and-eye-comfort.md](display-and-eye-comfort.md) | Warm white point schedule, light/dark, palette rules, wallpapers |
+| [display-and-eye-comfort.md](display-and-eye-comfort.md) | Brightness slider that reaches zero, warm white point schedule, light/dark, palette rules, wallpapers |
 
 ## Reference
 
@@ -49,7 +53,7 @@ behind them are recorded separately in [`decisions/`](decisions/).
 - **Reference machine:** Lenovo ThinkPad T480s: Intel i5-8250U (4 cores /
   8 threads, AVX2, 15 W), 16 GB RAM, Intel UHD 620, no NPU, 1920×1080 at 60 Hz,
   57 Wh battery.
-- **Names:** D-Bus names use `io.github.abdulroufsidhu.Noor.*`; config lives
-  in `~/.config/noor/`, data in `~/.local/share/noor/`, runtime files in
-  `$XDG_RUNTIME_DIR/noor/`.
+- **Names:** D-Bus names use `io.github.abdulroufsidhu.Lishkara.*`; config lives
+  in `~/.config/lishkara/`, data in `~/.local/share/lishkara/`, runtime files in
+  `$XDG_RUNTIME_DIR/lishkara/`.
 - Numbers in these docs are **measured** unless marked *estimate*.

@@ -1,0 +1,12 @@
+[Unit]
+Description=Download missing Lishkara models when convenient
+
+[Timer]
+# A while after login, then every 6 hours. Downloads resume where they
+# stopped, so short sessions still make progress.
+OnStartupSec=15min
+OnUnitInactiveSec=6h
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

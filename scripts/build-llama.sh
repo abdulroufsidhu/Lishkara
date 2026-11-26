@@ -1,10 +1,10 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Build the LLM server Noor uses (llama-server from PrismML's llama.cpp fork,
+# Build the LLM server Lishkara uses (llama-server from PrismML's llama.cpp fork,
 # which adds the ternary PQ2_0 format Bonsai models need) and install it as
-#   ~/.local/libexec/noor/llama-server
-# where noor-assistd finds it. One static binary, no web UI, no network code.
+#   ~/.local/libexec/lishkara/llama-server
+# where lishkara-assistd finds it. One static binary, no web UI, no network code.
 #
 #   scripts/build-llama.sh                 clone the pinned commit and build
 #   LLAMA_SRC=/path/to/llama.cpp scripts/build-llama.sh
@@ -16,8 +16,8 @@ set -eu
 
 REPO_URL="https://github.com/PrismML-Eng/llama.cpp"
 COMMIT="d12ca13"
-DEST="${HOME}/.local/libexec/noor"
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/noor"
+DEST="${HOME}/.local/libexec/lishkara"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/lishkara"
 
 if [ -n "${LLAMA_SRC:-}" ]; then
     SRC="$LLAMA_SRC"
@@ -37,7 +37,7 @@ CMAKE="$(command -v cmake || true)"
 NATIVE=ON
 [ "${PORTABLE:-0}" = 1 ] && NATIVE=OFF
 
-BUILD="$SRC/build-noor"
+BUILD="$SRC/build-lishkara"
 "$CMAKE" -S "$SRC" -B "$BUILD" \
     -DCMAKE_BUILD_TYPE=Release \
     -DBUILD_SHARED_LIBS=OFF \

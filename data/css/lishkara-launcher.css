@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Lishkara app launcher. Override in ~/.config/lishkara/style.css (selectors start
+ * with .lishkara-launcher). libadwaita named colors → light and dark mode. */
+
+window.lishkara-launcher.floating {
+  background: transparent;
+}
+
+.lishkara-launcher .panel {
+  background: @window_bg_color;
+  color: @window_fg_color;
+  padding: 12px;
+}
+
+.lishkara-launcher.floating .panel {
+  margin: 18px;
+  border-radius: 18px;
+  border: 1px solid alpha(currentColor, 0.10);
+  box-shadow: 0 10px 36px alpha(black, 0.35);
+}
+
+.lishkara-launcher entry.search {
+  min-height: 40px;
+  font-size: 1.15em;
+  border-radius: 12px;
+}
+
+.lishkara-launcher list {
+  background: transparent;
+}
+
+.lishkara-launcher row.app {
+  padding: 6px 8px;
+  border-radius: 10px;
+  transition: background-color 120ms ease-out;
+}
+
+.lishkara-launcher row.app:selected {
+  background-color: alpha(@accent_bg_color, 0.85);
+  color: @accent_fg_color;
+}
+
+.lishkara-launcher .app-name {
+  font-weight: 600;
+}
+
+.lishkara-launcher .app-description {
+  opacity: 0.65;
+  font-size: 0.9em;
+}
+
+.lishkara-launcher .empty {
+  opacity: 0.6;
+  padding: 24px;
+}

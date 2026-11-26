@@ -21,8 +21,8 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-Binaries land in `target/release/`: `noor-assistd`, `noorctl`, `noor-hwprobe`,
-`noor-shell`, `noor-assist`.
+Binaries land in `target/release/`: `lishkara-assistd`, `lishkaractl`, `lishkara-hwprobe`,
+`lishkara-shell`, `lishkara-assist`.
 
 The text model server is built separately (needs `cmake` and a C++ compiler,
 ~5 minutes):
@@ -50,16 +50,16 @@ to try it.
 
 ```sh
 # Terminal 1: the model service in the foreground, with logs
-RUST_LOG=debug ./target/release/noor-assistd
+RUST_LOG=debug ./target/release/lishkara-assistd
 
 # Terminal 2: clients
-./target/release/noorctl models install ocr   # one-time model download
-./target/release/noorctl ocr                  # select a region → clipboard
-./target/release/noorctl status
-./target/release/noor-hwprobe
+./target/release/lishkaractl models install ocr   # one-time model download
+./target/release/lishkaractl ocr                  # select a region → clipboard
+./target/release/lishkaractl status
+./target/release/lishkara-hwprobe
 ```
 
-When `noor-assistd` is already on the bus (started by hand), clients use it.
+When `lishkara-assistd` is already on the bus (started by hand), clients use it.
 Otherwise, if it's installed (below), D-Bus starts it automatically.
 
 ## Installing for your user (D-Bus activation + systemd)
@@ -67,7 +67,7 @@ Otherwise, if it's installed (below), D-Bus starts it automatically.
 ```sh
 ./scripts/install-user.sh     # builds, copies binaries to ~/.local/bin, installs
                               # the systemd user unit, the D-Bus activation file,
-                              # and ~/.config/noor/noor.toml (only if missing)
+                              # and ~/.config/lishkara/lishkara.toml (only if missing)
 ./scripts/uninstall-user.sh   # removes all of the above (keeps config + models)
 ./scripts/uninstall-user.sh --purge   # also deletes config and models
 ```
@@ -75,32 +75,32 @@ Otherwise, if it's installed (below), D-Bus starts it automatically.
 After installing, any D-Bus call starts the service:
 
 ```sh
-noorctl status                               # starts noor-assistd if needed
-systemctl --user status noor-assistd         # see it running
-journalctl --user -u noor-assistd -f         # follow its logs
+lishkaractl status                               # starts lishkara-assistd if needed
+systemctl --user status lishkara-assistd         # see it running
+journalctl --user -u lishkara-assistd -f         # follow its logs
 ```
 
 ## Testing the idle lifecycle quickly
 
 ```sh
 printf '[assist]\nengine_idle_seconds = 20\nexit_idle_seconds = 40\n' > /tmp/idle.toml
-NOOR_CONFIG=/tmp/idle.toml RUST_LOG=noor_assistd=debug noor-assistd &
-noorctl ocr --file some.png
+LISHKARA_CONFIG=/tmp/idle.toml RUST_LOG=lishkara_assistd=debug lishkara-assistd &
+lishkaractl ocr --file some.png
 # expect: loading → ready → (≈20–35 s) unloaded → (≈40–55 s) "idle; exiting"
 ```
 
 ## Running the shell safely
 
-`noor-shell` is a separate layer-shell bar. It does **not** replace or stop
+`lishkara-shell` is a separate layer-shell bar. It does **not** replace or stop
 your current bar (e.g. Omarchy's), and closing it brings nothing down.
 
 ```sh
-./target/release/noor-shell --position bottom   # avoids overlapping a top bar
+./target/release/lishkara-shell --position bottom   # avoids overlapping a top bar
 ```
 
-Stop it with `Ctrl+C` in its terminal, or `pkill noor-shell`.
+Stop it with `Ctrl+C` in its terminal, or `pkill lishkara-shell`.
 
-GTK inspector (live CSS editing): `GTK_DEBUG=interactive ./target/release/noor-shell`.
+GTK inspector (live CSS editing): `GTK_DEBUG=interactive ./target/release/lishkara-shell`.
 
 ## Repository conventions
 

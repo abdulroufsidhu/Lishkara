@@ -1,4 +1,4 @@
-# noor-shell: the desktop shell
+# lishkara-shell: the desktop shell
 
 The shell is everything you see around your windows: the bar, the
 [dock](dock.md), the [launcher](launcher.md), and later notifications and
@@ -18,7 +18,7 @@ today, see [ADR 0003](decisions/0003-gtk4-shell.md)).
 ```
 
 Running apps are on the [dock](dock.md) at the bottom of the screen, which
-`noor-shell` shows too (`[dock] enabled`). Two more bar modules are
+`lishkara-shell` shows too (`[dock] enabled`). Two more bar modules are
 available but off by default, since the dock covers them: `launcher` and
 `taskbar`.
 
@@ -27,7 +27,7 @@ available but off by default, since the dock covers them: `launcher` and
 
 | Module | Source of truth | Updates |
 |---|---|---|
-| `launcher` (optional) | — | Apps button; opens `noor-launcher` ([launcher](launcher.md)) |
+| `launcher` (optional) | — | Apps button; opens `lishkara-launcher` ([launcher](launcher.md)) |
 | `taskbar` (optional) | Hyprland IPC: `j/clients` + window events | On events, rebuilt only when something shown changed. Click = focus / minimize / restore, middle-click = close, right-click = menu ([launcher](launcher.md#taskbar-bar-module-taskbar)) |
 | `workspaces` | Hyprland IPC: `j/workspaces`, `j/monitors`, event socket 2 | On events (bursts coalesced), no polling. Each bar shows its own monitor's workspaces. Click = switch workspace. Hidden outside Hyprland |
 | `network` | NetworkManager (system D-Bus): primary connection, state, connectivity, access point strength | On `PropertiesChanged` signals. Icon only: Wi-Fi strength, wired, VPN, connecting, offline, "no internet" variants. Tooltip: name, strength, "No internet access". Click = network settings (GNOME Settings, `nm-connection-editor`, or `nmtui` in a terminal, whichever is installed). Hidden until NetworkManager answers |
@@ -41,13 +41,13 @@ signals doesn't trigger D-Bus activation, and the initial status is only
 queried if `assistd` is already running.
 
 Measured memory: 59 MB RSS, but only **23 MB PSS**, since most of it is GTK
-libraries shared with other apps (see [benchmarks](benchmarks.md#memory-of-noors-own-processes)).
+libraries shared with other apps (see [benchmarks](benchmarks.md#memory-of-lishkaras-own-processes)).
 
 ### CSS classes
 
 | Selector | Element |
 |---|---|
-| `window.noor-bar` | The bar window |
+| `window.lishkara-bar` | The bar window |
 | `.section` | Left, center and right groups |
 | `.module` | Every module |
 | `.workspace`, `.workspace.active`, `.workspace.occupied` | Workspace buttons |
@@ -57,10 +57,10 @@ libraries shared with other apps (see [benchmarks](benchmarks.md#memory-of-noors
 | `.battery`, `.battery.charging`, `.battery.low` | Battery label |
 | `.volume > button`, `button.network`, `button.network.offline` | Volume and network buttons |
 | `.intelligence > button`, `.status-dot.loading` / `.ready` / `.error` | Assist menu button and its dot |
-| `popover.noor-menu` | The Assist menu and the right-click menus |
-| `.noor-dock …` | The dock, see [dock.md](dock.md#styling) |
+| `popover.lishkara-menu` | The Assist menu and the right-click menus |
+| `.lishkara-dock …` | The dock, see [dock.md](dock.md#styling) |
 
-Use `GTK_DEBUG=interactive noor-shell` to inspect and live-edit CSS.
+Use `GTK_DEBUG=interactive lishkara-shell` to inspect and live-edit CSS.
 
 Each module can be turned off in `[shell]` (see [configuration.md](configuration.md)),
 and disabled modules aren't even created.
@@ -70,8 +70,8 @@ and disabled modules aren't even created.
 The shell is styled with **plain GTK CSS**, the same CSS dialect GTK apps use.
 Loading order (later wins):
 
-1. Built-in default stylesheet (`data/css/noor.css`, compiled into the binary).
-2. `~/.config/noor/style.css`, your overrides. Changes are picked up live
+1. Built-in default stylesheet (`data/css/lishkara.css`, compiled into the binary).
+2. `~/.config/lishkara/style.css`, your overrides. Changes are picked up live
    (file monitor), with no restart needed.
 
 Light and dark mode follow the system-wide **freedesktop `color-scheme`**
@@ -81,11 +81,11 @@ switch together. Colors use libadwaita's named colors (`@window_bg_color`,
 
 ### Effects and animations
 
-GTK CSS supports `transition` and `@keyframes` animations, which is how Noor does
+GTK CSS supports `transition` and `@keyframes` animations, which is how Lishkara does
 effects. Turning effects off is just CSS:
 
 ```css
-/* ~/.config/noor/style.css — example: slower, softer workspace highlight */
+/* ~/.config/lishkara/style.css — example: slower, softer workspace highlight */
 .workspace.active {
   transition: background-color 250ms ease-out;
 }
@@ -105,12 +105,12 @@ for it so the workspace buttons are right from the start.
 Measured: two monitors (two bars, two docks) 66 MB RSS / **28 MB PSS**.
 
 To try it without a second screen, add a virtual one to the
-[test session](trying-noor.md):
+[test session](trying-lishkara.md):
 
 ```sh
-hyprctl -i 1 output create headless NOOR-TEST     # plug in
-WAYLAND_DISPLAY=wayland-2 grim -o NOOR-TEST shot.png
-hyprctl -i 1 output remove NOOR-TEST               # unplug
+hyprctl -i 1 output create headless LISHKARA-TEST     # plug in
+WAYLAND_DISPLAY=wayland-2 grim -o LISHKARA-TEST shot.png
+hyprctl -i 1 output remove LISHKARA-TEST               # unplug
 ```
 
 ## Running alongside an existing desktop
@@ -119,8 +119,8 @@ During development the bar runs **next to** your current bar, so you
 don't lose anything. See [development.md](development.md#running-the-shell-safely).
 
 ```sh
-noor-shell                      # bar at the top
-noor-shell --position bottom    # bar at the bottom (avoids overlapping another top bar)
+lishkara-shell                      # bar at the top
+lishkara-shell --position bottom    # bar at the bottom (avoids overlapping another top bar)
 ```
 
 The dock reserves space at the bottom of the screen. Next to another desktop's

@@ -28,6 +28,6 @@ Loupe) run fine without GNOME Shell.
 
 - GNOME's look and GTK CSS theming, with GTK's `transition` and `@keyframes` for
   effects. This matches the "CSS files for effects and animations" goal.
-- The final compositor for the Noor session is still open (Hyprland / niri /
+- The final compositor for the Lishkara session is still open (Hyprland / niri /
   labwc), so the shell must not depend on Hyprland-only features beyond
   optional modules (e.g. the workspaces module uses Hyprland IPC).

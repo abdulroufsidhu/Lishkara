@@ -7,9 +7,9 @@ It's the equivalent of macOS Live Text.
 ## Usage
 
 ```sh
-noorctl ocr                 # select a region with the mouse → text copied
-noorctl ocr --print         # also print the text to stdout
-noorctl ocr --file img.png  # OCR an existing image (no selection, no clipboard)
+lishkaractl ocr                 # select a region with the mouse → text copied
+lishkaractl ocr --print         # also print the text to stdout
+lishkaractl ocr --file img.png  # OCR an existing image (no selection, no clipboard)
 ```
 
 ### Hotkey (Hyprland)
@@ -17,16 +17,16 @@ noorctl ocr --file img.png  # OCR an existing image (no selection, no clipboard)
 Add a bind to your Hyprland config, for example **Super+Shift+T**:
 
 ```
-bind = SUPER SHIFT, T, exec, noorctl ocr
+bind = SUPER SHIFT, T, exec, lishkaractl ocr
 ```
 
-On Omarchy, put it in `~/.config/hypr/bindings.conf`. Noor's own session will
+On Omarchy, put it in `~/.config/hypr/bindings.conf`. Lishkara's own session will
 ship this bind by default.
 
 ## Pipeline
 
 ```
-1. noorctl calls Prepare("ocr")  → assistd starts loading models (≈ in parallel)
+1. lishkaractl calls Prepare("ocr")  → assistd starts loading models (≈ in parallel)
 2. slurp                          → user selects a region (Esc cancels, nothing happens)
 3. grim -g <region> -             → PNG bytes (never written to disk)
 4. Ocr(png)                       → assistd:
@@ -49,7 +49,7 @@ pure-Rust OCR engine. Its two ONNX models (detection 2.5 MB plus recognition
 needed. See [ADR 0005](decisions/0005-ocrs-first.md).
 
 **Line order:** ocrs orders lines for multi-column documents, which scrambled
-dialogs in testing (a short last line came out first). Noor re-sorts lines
+dialogs in testing (a short last line came out first). Lishkara re-sorts lines
 top-to-bottom, and left-to-right within a row (e.g. `Cancel` before `Retry`).
 
 **Known limitation:** trailing punctuation right after a closing quote is
@@ -67,11 +67,11 @@ engine, not a rewrite.
 ## Models
 
 ```sh
-noorctl models install ocr
+lishkaractl models install ocr
 ```
 
 This downloads `text-detection.onnx` and `text-recognition.onnx` into
-`~/.local/share/noor/models/ocrs/`.
+`~/.local/share/lishkara/models/ocrs/`.
 Downloads resume after interruption, retry when stalled, and are verified
 against the SHA-256 checksums in the model catalog
 (see [models.md](models.md)).

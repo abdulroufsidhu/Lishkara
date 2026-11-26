@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Run a COSMIC desktop in a window inside your current Wayland desktop, to try
-# Noor's COSMIC tools without logging out. Close the window to end it.
+# Lishkara's COSMIC tools without logging out. Close the window to end it.
 #
 #   scripts/dev-cosmic.sh
 #
@@ -14,9 +14,9 @@
 #
 # Find its Wayland socket to run programs inside it:
 #   ss -xlp | grep cosmic-comp      → /run/user/1000/wayland-N
-#   WAYLAND_DISPLAY=wayland-N noor-clipboard
+#   WAYLAND_DISPLAY=wayland-N lishkara-clipboard
 #
-# Docs: docs/trying-noor.md
+# Docs: docs/trying-lishkara.md
 set -eu
 
 if [ -z "${WAYLAND_DISPLAY:-}" ]; then
@@ -28,7 +28,7 @@ command -v cosmic-session >/dev/null || {
     exit 1
 }
 
-shim="${XDG_RUNTIME_DIR:-/tmp}/noor-dev-cosmic"
+shim="${XDG_RUNTIME_DIR:-/tmp}/lishkara-dev-cosmic"
 mkdir -p "$shim"
 printf '#!/bin/sh\nexit 0\n' > "$shim/systemctl"
 chmod +x "$shim/systemctl"

@@ -1,8 +1,8 @@
-# Noor model catalog. See docs/models.md.
+# Lishkara model catalog. See docs/models.md.
 #
 # Every file is pinned by exact name, size and SHA-256. Checksums were taken
 # from the files as published at the URLs below on 2026-11-23. The ocrs
-# authors note these URLs aren't guaranteed long-term, so Noor should mirror
+# authors note these URLs aren't guaranteed long-term, so Lishkara should mirror
 # them before release.
 
 [[model]]

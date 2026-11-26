@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Live Text
+GenericName=Select text in an image
+Comment=Open an image and select or copy the text in it
+Keywords=ocr;text;image;screenshot;copy;
+Exec=@BINDIR@/lishkara-livetext %f
+Icon=image-x-generic
+Categories=Utility;Graphics;Viewer;
+MimeType=image/png;image/jpeg;image/webp;image/bmp;
+StartupNotify=false

@@ -1,0 +1,27 @@
+[package]
+name = "lishkara-clipboard"
+description = "Clipboard history with text recognition in copied images"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1.0.104"
+clap = { version = "4.6.9", features = ["derive"] }
+libc = "0.2"
+lishkara-client = { version = "0.1.0", path = "../lishkara-client" }
+lishkara-livetext = { version = "0.1.0", path = "../lishkara-livetext" }
+lishkara-config = { version = "0.1.0", path = "../lishkara-config" }
+lishkara-settings = { version = "0.1.0", path = "../lishkara-settings" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+zbus = "6.5.0"
+
+[dependencies.libcosmic]
+git = "https://github.com/pop-os/libcosmic"
+rev = "be7937d5c2495d002311709d0e68c3f8f845265a"
+default-features = false
+features = ["wayland", "tokio", "winit", "multi-window"]

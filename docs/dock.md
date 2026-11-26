@@ -21,7 +21,7 @@ and the Ubuntu Dock. It replaced the window buttons on the top bar
   highlighted and its dots turn the accent color. If all of an app's windows
   are minimized, its icon is dimmed.
 - A just-started app's icon pulses until its window appears (12 s at most).
-- It's part of `noor-shell`: no extra process. Every monitor has one.
+- It's part of `lishkara-shell`: no extra process. Every monitor has one.
 
 ## Clicking
 
@@ -35,13 +35,13 @@ and the Ubuntu Dock. It replaced the window buttons on the top bar
 | Middle-click | New window |
 | Right-click | Menu: its windows, the app's own actions (e.g. *New Private Window*), *New Window*, *Pin to Dock* / *Unpin from Dock*, *Quit* (or *Close N Windows*) |
 
-Minimize works the same as everywhere else in Noor: the window moves to the
+Minimize works the same as everywhere else in Lishkara: the window moves to the
 hidden `special:minimized` workspace ([launcher.md](launcher.md#minimize)).
 
 ## Pinned apps
 
 Pin and unpin from the right-click menu. The list is saved to
-`~/.config/noor/dock.json`, which you can also edit by hand (restart the
+`~/.config/lishkara/dock.json`, which you can also edit by hand (restart the
 shell afterwards):
 
 ```json
@@ -55,7 +55,7 @@ shell afterwards):
 ```
 
 Entries are desktop file ids (see `ls /usr/share/applications
-~/.local/share/applications`). On first run, Noor pins this machine's default
+~/.local/share/applications`). On first run, Lishkara pins this machine's default
 browser, file manager, a terminal and the default text editor.
 
 ## Settings
@@ -85,18 +85,18 @@ autohide  = false
   something it shows has changed. Outside Hyprland, the dock shows pinned
   apps only.
 - The click logic is a pure function with unit tests
-  (`crates/noor-shell/src/dock.rs`, `on_click`).
+  (`crates/lishkara-shell/src/dock.rs`, `on_click`).
 - It's a layer-shell surface anchored to the bottom edge (namespace
-  `noor-dock`), centered, as wide as its icons.
+  `lishkara-dock`), centered, as wide as its icons.
 
 ## Styling
 
-In `~/.config/noor/style.css` (reloaded live):
+In `~/.config/lishkara/style.css` (reloaded live):
 
 | Selector | What |
 |---|---|
-| `window.noor-dock` | The (transparent) dock window |
-| `.noor-dock .dock` | The panel: background, corners, shadow |
+| `window.lishkara-dock` | The (transparent) dock window |
+| `.lishkara-dock .dock` | The panel: background, corners, shadow |
 | `.dock-item`, `.dock-item.running`, `.focused`, `.minimized`, `.starting` | App icons and their states |
 | `.dot`, `.dock-item.focused .dot` | Window dots |
 | `.dock-separator` | Separators |
@@ -110,7 +110,7 @@ In `~/.config/noor/style.css` (reloaded live):
 
 ## Testing notes
 
-Checked in the nested [test session](trying-noor.md): pinned apps, the
+Checked in the nested [test session](trying-lishkara.md): pinned apps, the
 running-app dots, the focused highlight, windows kept clear of the dock, the
 click logic (unit tests) and the pins file. Mouse clicks and autohide weren't
 exercised by script (Hyprland ignores scripted input, and no virtual-pointer

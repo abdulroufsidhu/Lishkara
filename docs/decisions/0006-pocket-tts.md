@@ -31,4 +31,4 @@ Measured on the reference laptop ([benchmarks](../benchmarks.md#text-to-speech))
 - CC-BY-4.0 requires attribution to Kyutai (credits page, and recommended in video
   descriptions).
 - Kyutai's acceptable-use terms: own or consented voices only; never pass
-  generated audio off as genuine. Noor's consent step states this.
+  generated audio off as genuine. Lishkara's consent step states this.

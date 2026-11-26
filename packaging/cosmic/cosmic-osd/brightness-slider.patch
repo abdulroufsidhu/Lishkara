@@ -1,0 +1,162 @@
+diff --git i/src/brightness_curve.rs w/src/brightness_curve.rs
+new file mode 100644
+index 0000000..10f5984
+--- /dev/null
++++ w/src/brightness_curve.rs
+@@ -0,0 +1,83 @@
++// SPDX-License-Identifier: GPL-3.0-only
++//! The slider's curve. The left half of the slider covers the dark range
++//! (0–30% light) and the right half the rest (30–100%), along one smooth
++//! curve, so the dimmest values get the most room.
++//!
++//! The same file is in cosmic-applets, cosmic-osd and cosmic-settings-daemon
++//! (Lishkara's patches); not every one uses every function.
++#![allow(dead_code)]
++
++/// The curve's power: half-way on the slider (0.5) gives 0.5^GAMMA = 30%.
++const GAMMA: f64 = 1.736_965_594_166_206; // ln 0.3 / ln 0.5
++
++/// Slider level (0–100) → share of full light (0–1).
++pub fn light(level: f64) -> f64 {
++    (level.clamp(0.0, 100.0) / 100.0).powf(GAMMA)
++}
++
++/// Share of full light (0–1) → slider level (0–100).
++pub fn level(light: f64) -> f64 {
++    100.0 * light.clamp(0.0, 1.0).powf(1.0 / GAMMA)
++}
++
++/// Panels with this few steps keep a straight slider: every step is
++/// already far apart.
++const COARSE: i32 = 20;
++
++/// Slider level → raw backlight value.
++pub fn raw(level: f64, max: i32) -> i32 {
++    let max = max.max(0);
++    if max <= COARSE {
++        return (level.clamp(0.0, 100.0) / 100.0 * f64::from(max)).round() as i32;
++    }
++    (light(level) * f64::from(max)).round() as i32
++}
++
++/// Raw backlight value → slider level.
++pub fn level_of_raw(raw: i32, max: i32) -> f64 {
++    let (raw, max) = (f64::from(raw.max(0)), f64::from(max.max(1)));
++    if max <= f64::from(COARSE) {
++        return (raw / max * 100.0).clamp(0.0, 100.0);
++    }
++    level(raw / max)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn ends_are_zero_and_full() {
++        assert_eq!(raw(0.0, 1515), 0);
++        assert_eq!(raw(100.0, 1515), 1515);
++    }
++
++    #[test]
++    fn half_way_is_thirty_percent_light() {
++        assert!((light(50.0) - 0.30).abs() < 1e-9);
++        assert!((light(10.0) - 0.018).abs() < 0.001);
++        assert!((light(75.0) - 0.607).abs() < 0.001);
++    }
++
++    #[test]
++    fn every_dim_step_is_reachable() {
++        // With 0.1 slider steps, each of the 20 dimmest raw values has a spot.
++        let max = 1515;
++        let reached: std::collections::BTreeSet<i32> =
++            (0..=1000).map(|i| raw(f64::from(i) / 10.0, max)).collect();
++        assert!((0..=20).all(|r| reached.contains(&r)));
++    }
++
++    #[test]
++    fn coarse_panels_stay_straight() {
++        assert_eq!(raw(50.0, 10), 5);
++        assert_eq!(level_of_raw(5, 10), 50.0);
++    }
++
++    #[test]
++    fn round_trips() {
++        for r in [0, 1, 8, 76, 500, 1515] {
++            assert_eq!(raw(level_of_raw(r, 1515), 1515), r);
++        }
++    }
++}
+diff --git i/src/components/app.rs w/src/components/app.rs
+index edc50c7..77b1c27 100644
+--- i/src/components/app.rs
++++ w/src/components/app.rs
+@@ -781,10 +781,12 @@ impl cosmic::Application for App {
+                                 rung_ratio,
+                             ))
+                         } else {
+-                            // Fine displays: exact integer percent from raw/max
+-                            let ratio = (brightness as f64) / (max as f64);
++                            // Fine displays: the same spot as the brightness
++                            // slider in the panel, which follows a curve.
++                            let level =
++                                crate::brightness_curve::level_of_raw(brightness, max) / 100.0;
+                             self.create_indicator(osd_indicator::Params::DisplayBrightnessExact(
+-                                ratio,
++                                level,
+                             ))
+                         }
+                     } else {
+diff --git i/src/components/osd_indicator.rs w/src/components/osd_indicator.rs
+index 47a9233..21ec3c4 100644
+--- i/src/components/osd_indicator.rs
++++ w/src/components/osd_indicator.rs
+@@ -25,7 +25,7 @@ pub static OSD_INDICATOR_ID: LazyLock<widget::Id> =
+ #[derive(Debug)]
+ pub enum Params {
+     DisplayBrightness(f64),      // Rung ratio k/20.0 (hotkeys)
+-    DisplayBrightnessExact(f64), // Exact raw ratio raw/max (slider/arbitrary)
++    DisplayBrightnessExact(f64), // Spot on the brightness slider, 0–1 (see brightness_curve)
+     DisplayToggle(DisplayMode),
+     DisplayNumber(u32),
+     KeyboardBrightness(f64),
+@@ -332,7 +332,17 @@ impl State {
+         let osd_contents = if let Some(value) = self.params.value() {
+             radius = cosmic::theme::active().cosmic().radius_l();
+             let max_value = self.max_value();
+-            let progress = value as f32 / max_value;
++            let progress = match self.params {
++                // Exactly where the panel's brightness slider is.
++                Params::DisplayBrightnessExact(level) => level.clamp(0.0, 1.0) as f32,
++                _ => value as f32 / max_value,
++            };
++            // Brightness shows only the bar, like the panel's slider: its
++            // spot isn't the same as the percentage of light.
++            let label = match self.params {
++                Params::DisplayBrightness(_) | Params::DisplayBrightnessExact(_) => String::new(),
++                _ => format!("{}%", value),
++            };
+ 
+             let osd_bar = if max_value > 100.0 {
+                 widget::determinate_linear(progress).markers([1.0 / 1.5])
+@@ -344,7 +354,7 @@ impl State {
+ 
+             iced::widget::row![
+                 widget::container(icon.size(20)).center_x(Length::Fixed(32.0)),
+-                widget::text::body(format!("{}%", value))
++                widget::text::body(label)
+                     .width(Length::Fixed(32.0))
+                     .center(),
+                 widget::space::horizontal().width(Length::Fixed(8.0)),
+diff --git i/src/main.rs w/src/main.rs
+index 1453ef5..a249d4b 100644
+--- i/src/main.rs
++++ w/src/main.rs
+@@ -3,6 +3,7 @@ use i18n_embed::fluent::{FluentLanguageLoader, fluent_language_loader};
+ use rust_embed::RustEmbed;
+ use std::sync::LazyLock;
+ 
++mod brightness_curve;
+ mod components;
+ mod config;
+ pub mod cosmic_session;

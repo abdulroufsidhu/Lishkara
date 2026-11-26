@@ -1,6 +1,6 @@
 # Explain, Summarize, Translate, Ask
 
-Select text, or a part of the screen, and Noor explains it in plain words. It
+Select text, or a part of the screen, and Lishkara explains it in plain words. It
 can also summarize it, translate it, or answer a question about it. It all runs
 on your CPU, with a small local language model, and nothing leaves the machine.
 
@@ -14,14 +14,14 @@ models and the `llama-server` program. Both are described below.
 | Bar → **Assist** → *Explain part of the screen* | Drag a box; the text in it is read (OCR) and explained |
 | Bar → **Assist** → *Explain selected text* | Explains the text you highlighted in any app |
 | Bar → **Assist** → *Explain clipboard* | Explains what you copied |
-| Hotkey `noor-assist --region` | Same as the first item (suggested: Super+Shift+X) |
-| Hotkey `noor-assist --selection` | Same as the second (suggested: Super+Shift+A) |
+| Hotkey `lishkara-assist --region` | Same as the first item (suggested: Super+Shift+X) |
+| Hotkey `lishkara-assist --selection` | Same as the second (suggested: Super+Shift+A) |
 
-The **assistant popup** (`noor-assist`) floats at the top of the screen:
+The **assistant popup** (`lishkara-assist`) floats at the top of the screen:
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ ✦ Noor  [Explain] [Summarize] [Translate] [English ▾]      ✕ │
+│ ✦ Lishkara  [Explain] [Summarize] [Translate] [English ▾]      ✕ │
 │ › Update failed  (+3 more lines)                               │
 │ ────────────────────────────────────────────────────────────── │
 │ The error means there isn't enough free space in /boot, so    │
@@ -49,18 +49,18 @@ once closed.
 From a terminal or script:
 
 ```sh
-noorctl explain --file screenshot.png      # PNG → OCR → explanation
-noorctl explain --selection                # highlighted text
-noorctl summarize < notes.txt              # anything on stdin
-noorctl translate --to German --clipboard
-noorctl ask "Which package failed?" --region
-noorctl explain -v --text "ENOSPC"         # -v: model, tokens, speed on stderr
+lishkaractl explain --file screenshot.png      # PNG → OCR → explanation
+lishkaractl explain --selection                # highlighted text
+lishkaractl summarize < notes.txt              # anything on stdin
+lishkaractl translate --to German --clipboard
+lishkaractl ask "Which package failed?" --region
+lishkaractl explain -v --text "ENOSPC"         # -v: model, tokens, speed on stderr
 ```
 
 ## How it works
 
 ```
-noor-assist / noorctl ──D-Bus──▶ noor-assistd ──HTTP over a private Unix socket──▶ llama-server
+lishkara-assist / lishkaractl ──D-Bus──▶ lishkara-assistd ──HTTP over a private Unix socket──▶ llama-server
       ▲                               │                                            (child process,
       └──── Output / Finished ────────┘                                             one model)
             (signals sent only to the caller)
@@ -84,28 +84,28 @@ use. See [ADR 0009](decisions/0009-llm-server-child-process.md) for why it
 runs as a child process.
 
 ```sh
-scripts/build-llama.sh        # static binary → ~/.local/libexec/noor/llama-server
+scripts/build-llama.sh        # static binary → ~/.local/libexec/lishkara/llama-server
 ```
 
 `assistd` looks for it in this order:
 1. `[llm] server`
-2. `$NOOR_LLAMA_SERVER`
-3. `~/.local/libexec/noor/`
-4. `/usr/lib/noor/`
+2. `$LISHKARA_LLAMA_SERVER`
+3. `~/.local/libexec/lishkara/`
+4. `/usr/lib/lishkara/`
 5. `PATH`
 
 It runs with:
 
 | Flag | Why |
 |---|---|
-| `--host <runtime dir>/noor/llm-<pid>.sock` | Unix socket in a `0700` directory: no TCP port, so other users and web pages can't reach it |
+| `--host <runtime dir>/lishkara/llm-<pid>.sock` | Unix socket in a `0700` directory: no TCP port, so other users and web pages can't reach it |
 | `--parallel 1`, `--cache-ram 0` | One request at a time; no extra prompt cache growing in RAM |
 | `--cache-type-k/v q8_0`, `--flash-attn on` | Attention cache at half the memory of `f16` (measured: 782 vs 1008 MB) at the same speed |
 | `--reasoning off` | Qwen3-style models answer directly instead of "thinking" first |
 | `--threads N` | Physical cores, from the hardware probe |
 | Parent-death signal | If `assistd` is killed, the kernel stops `llama-server` too (tested) |
 
-Server output goes to `~/.local/state/noor/llama-server.log`.
+Server output goes to `~/.local/state/lishkara/llama-server.log`.
 
 ### Picking a model per request
 
@@ -123,8 +123,8 @@ How the slot is chosen:
   load (if it isn't the one running), plus reading the input, plus writing a
   typical answer for that action. The faster prediction wins.
 - **Speeds are learned from every request** and kept as a moving average in
-  `~/.local/state/noor/speeds.json`.
-- `noorctl models calibrate` measures both models in ~15 s, so routing is right
+  `~/.local/state/lishkara/speeds.json`.
+- `lishkaractl models calibrate` measures both models in ~15 s, so routing is right
   from the first request.
 - If only one of the two models is installed, it's used for everything.
 
@@ -164,7 +164,7 @@ Details and older numbers: [benchmarks](benchmarks.md#explain).
 | Message | Fix |
 |---|---|
 | `llama-server not found` | `scripts/build-llama.sh`, or set `[llm] server` |
-| `Ternary Bonsai 1.7B is not installed` | `noorctl models install explain` (or `models import` if you have the files) |
-| `feature 'explain' is disabled` | `[features] explain = true` in `~/.config/noor/noor.toml` |
-| Model fails to load | `~/.local/state/noor/llama-server.log` |
-| Anything else | `journalctl --user -u noor-assistd` |
+| `Ternary Bonsai 1.7B is not installed` | `lishkaractl models install explain` (or `models import` if you have the files) |
+| `feature 'explain' is disabled` | `[features] explain = true` in `~/.config/lishkara/lishkara.toml` |
+| Model fails to load | `~/.local/state/lishkara/llama-server.log` |
+| Anything else | `journalctl --user -u lishkara-assistd` |

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Clipboard
+Comment=Open the clipboard history
+Exec=@BINDIR@/lishkara-clipboard-applet
+Icon=edit-paste-symbolic
+Categories=COSMIC;
+Keywords=COSMIC;Applet;Clipboard;History;Copy;Paste;
+NoDisplay=true
+StartupNotify=false
+X-CosmicApplet=true
+X-CosmicShrinkable=true
+X-OverflowPriority=10

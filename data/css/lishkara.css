@@ -1,0 +1,261 @@
+/* Lishkara shell — built-in stylesheet.
+ *
+ * Colors use libadwaita's named colors, so light/dark mode and accent changes
+ * apply automatically. Override anything in ~/.config/lishkara/style.css
+ * (reloaded live). Reference: docs/shell.md
+ */
+
+window.lishkara-bar {
+  background-color: alpha(@window_bg_color, 0.92);
+  color: @window_fg_color;
+  font-size: 13px;
+}
+
+.lishkara-bar .section {
+  padding: 0 10px;
+}
+
+.lishkara-bar .module {
+  padding: 0 8px;
+  border-radius: 8px;
+}
+
+/* Workspaces ------------------------------------------------------------ */
+
+.lishkara-bar .workspace {
+  min-width: 22px;
+  min-height: 22px;
+  margin: 0 2px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: none;
+  box-shadow: none;
+  color: alpha(@window_fg_color, 0.55);
+  transition: background-color 200ms ease-out, color 200ms ease-out,
+              min-width 200ms ease-out;
+}
+
+.lishkara-bar .workspace.occupied {
+  color: @window_fg_color;
+}
+
+.lishkara-bar .workspace.active {
+  min-width: 34px;
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}
+
+.lishkara-bar .workspace:hover:not(.active) {
+  background-color: alpha(@window_fg_color, 0.08);
+}
+
+/* Apps button ----------------------------------------------------------- */
+
+.lishkara-bar .launcher {
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: none;
+  box-shadow: none;
+  transition: background-color 200ms ease-out;
+}
+
+.lishkara-bar .launcher:hover {
+  background-color: alpha(@window_fg_color, 0.08);
+}
+
+/* Taskbar (running windows) --------------------------------------------- */
+
+.lishkara-bar .taskbar {
+  padding: 0 4px;
+}
+
+.lishkara-bar .task {
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: alpha(@window_fg_color, 0.75);
+  transition: background-color 200ms ease-out, color 200ms ease-out;
+}
+
+.lishkara-bar .task:hover {
+  background-color: alpha(@window_fg_color, 0.08);
+}
+
+.lishkara-bar .task.active {
+  background-color: alpha(@accent_bg_color, 0.22);
+  color: @window_fg_color;
+}
+
+.lishkara-bar .task.minimized {
+  opacity: 0.5;
+  font-style: italic;
+}
+
+/* Clock ----------------------------------------------------------------- */
+
+.lishkara-bar .clock {
+  font-weight: 600;
+  font-feature-settings: "tnum";
+}
+
+/* Intelligence ---------------------------------------------------------- */
+
+/* A menu button: the clickable part is its inner `button`. */
+.lishkara-bar .intelligence > button,
+.lishkara-bar .volume > button,
+.lishkara-bar button.network {
+  background: none;
+  box-shadow: none;
+  min-height: 0;
+  padding: 0 8px;
+  border-radius: 11px;
+  transition: background-color 200ms ease-out;
+}
+
+.lishkara-bar .intelligence > button:hover,
+.lishkara-bar .intelligence > button:checked,
+.lishkara-bar .volume > button:hover,
+.lishkara-bar .volume > button:checked,
+.lishkara-bar button.network:hover {
+  background-color: alpha(@window_fg_color, 0.08);
+}
+
+.lishkara-bar button.network.offline image {
+  opacity: 0.55;
+}
+
+/* The Assist menu, the volume slider and right-click menus */
+popover.lishkara-menu > contents {
+  padding: 6px;
+  border-radius: 14px;
+}
+
+popover.lishkara-menu button {
+  padding: 6px 12px;
+  border-radius: 9px;
+}
+
+.lishkara-bar .status-dot {
+  min-width: 8px;
+  min-height: 8px;
+  border-radius: 4px;
+  margin-right: 6px;
+  background-color: alpha(@window_fg_color, 0.35); /* unloaded */
+  transition: background-color 300ms ease-out;
+}
+
+.lishkara-bar .status-dot.loading {
+  background-color: @warning_color;
+  animation: lishkara-pulse 900ms ease-in-out infinite alternate;
+}
+
+.lishkara-bar .status-dot.ready {
+  background-color: @success_color;
+}
+
+.lishkara-bar .status-dot.error {
+  background-color: @error_color;
+}
+
+@keyframes lishkara-pulse {
+  from { opacity: 1; }
+  to   { opacity: 0.35; }
+}
+
+/* Battery --------------------------------------------------------------- */
+
+.lishkara-bar .battery {
+  font-feature-settings: "tnum";
+}
+
+.lishkara-bar .battery.charging {
+  color: @success_color;
+}
+
+.lishkara-bar .battery.low {
+  color: @error_color;
+  font-weight: 600;
+}
+
+/* Dock ------------------------------------------------------------------ */
+
+window.lishkara-dock {
+  background: transparent;
+}
+
+.lishkara-dock .dock {
+  margin: 0 12px 8px 12px;
+  padding: 6px;
+  border-radius: 20px;
+  background-color: alpha(@window_bg_color, 0.85);
+  border: 1px solid alpha(@window_fg_color, 0.08);
+  box-shadow: 0 4px 16px alpha(black, 0.30);
+}
+
+.lishkara-dock .dock-item {
+  padding: 5px 5px 3px 5px;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+  transition: background-color 150ms ease-out;
+}
+
+.lishkara-dock .dock-item:hover {
+  background-color: alpha(@window_fg_color, 0.10);
+}
+
+.lishkara-dock .dock-item:active {
+  background-color: alpha(@window_fg_color, 0.18);
+}
+
+.lishkara-dock .dock-item.focused {
+  background-color: alpha(@window_fg_color, 0.14);
+}
+
+.lishkara-dock .dock-item.minimized image {
+  opacity: 0.6;
+}
+
+/* Window dots: always reserve their height so icons don't shift. */
+.lishkara-dock .dots {
+  min-height: 4px;
+}
+
+.lishkara-dock .dot {
+  min-width: 4px;
+  min-height: 4px;
+  border-radius: 2px;
+  background-color: alpha(@window_fg_color, 0.75);
+}
+
+.lishkara-dock .dock-item.focused .dot {
+  min-width: 10px;
+  background-color: @accent_bg_color;
+}
+
+.lishkara-dock .dock-separator {
+  margin: 8px 4px;
+  min-width: 1px;
+  background-color: alpha(@window_fg_color, 0.15);
+}
+
+.lishkara-dock .show-apps image {
+  color: @window_fg_color;
+}
+
+@keyframes lishkara-dock-starting {
+  from { opacity: 1; }
+  to   { opacity: 0.35; }
+}
+
+.lishkara-dock .dock-item.starting image {
+  animation: lishkara-dock-starting 600ms ease-in-out infinite alternate;
+}
+
+/* Autohide: the invisible strip at the bottom edge that brings it back. */
+.lishkara-dock .dock-edge {
+  background: transparent;
+}

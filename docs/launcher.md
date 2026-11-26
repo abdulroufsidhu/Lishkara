@@ -3,7 +3,7 @@
 The basics every desktop needs. All three were missing in the first test
 session (2026-11-23) and were added right after Milestone 2.
 
-## App launcher (`noor-launcher`)
+## App launcher (`lishkara-launcher`)
 
 ```
 ┌────────────────────────────────────────────────┐
@@ -23,7 +23,7 @@ session (2026-11-23) and were added right after Milestone 2.
 - **↑ ↓** move the selection, **Enter** or a click starts the app, **Esc**
   closes.
 - **Your most-used apps come first**, both before you type and among equal
-  matches. Counts are kept in `~/.local/state/noor/launcher.json`.
+  matches. Counts are kept in `~/.local/state/lishkara/launcher.json`.
 - Running it again while it's open closes it, so one hotkey toggles it.
 - Apps come from the standard `.desktop` files through GIO. Hidden entries
   (`NoDisplay`, `OnlyShowIn` for other desktops) are respected.
@@ -56,14 +56,14 @@ open windows, after the workspace buttons:
 
 ## Minimize
 
-Hyprland has no minimize. Noor moves the window to a hidden special workspace,
+Hyprland has no minimize. Lishkara moves the window to a hidden special workspace,
 **`special:minimized`**, and back. Any tool can use this, so minimize from the
 taskbar, a hotkey or a script all behave the same.
 
 Hotkeys, Hyprland **Lua** config (Hyprland 0.55+, like Omarchy's current one):
 
 ```lua
-hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("noor-launcher"))
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("lishkara-launcher"))
 hl.bind("SUPER + M", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
 hl.bind("SUPER + SHIFT + M", hl.dsp.workspace.toggle_special("minimized"))  -- peek at minimized windows
 ```
@@ -71,13 +71,13 @@ hl.bind("SUPER + SHIFT + M", hl.dsp.workspace.toggle_special("minimized"))  -- p
 Classic **hyprlang** config:
 
 ```
-bind = SUPER, SPACE, exec, noor-launcher
+bind = SUPER, SPACE, exec, lishkara-launcher
 bind = SUPER, M, movetoworkspacesilent, special:minimized
 bind = SUPER SHIFT, M, togglespecialworkspace, minimized
 ```
 
 Pick keys your desktop doesn't use already. Omarchy, for example, uses
-Super+Space for its own launcher. In the [test session](trying-noor.md) they
+Super+Space for its own launcher. In the [test session](trying-lishkara.md) they
 are Alt+Space, Alt+M and Alt+Shift+M.
 
 ## Hyprland compatibility
@@ -86,12 +86,12 @@ With a Lua config, Hyprland 0.55+ treats `dispatch` arguments as Lua
 (`hl.dsp.focus({ workspace = 2 })`), and the classic `dispatch workspace 2`
 fails. That's how the first version of the workspace buttons broke. The bar
 now sends each action in the Lua form first, falls back to the classic form,
-and remembers which one works (`crates/noor-shell/src/hyprland.rs`). Both forms
+and remembers which one works (`crates/lishkara-shell/src/hyprland.rs`). Both forms
 were tested against Hyprland 0.56.2.
 
 ## Measured
 
 | | |
 |---|---|
-| `noor-shell` with launcher button + taskbar (6 modules, 3 windows) | 64 MB RSS / **31 MB PSS** (was 59 / 23 with 4 modules) |
-| `noor-launcher` while closed | 0 (not running) |
+| `lishkara-shell` with launcher button + taskbar (6 modules, 3 windows) | 64 MB RSS / **31 MB PSS** (was 59 / 23 with 4 modules) |
+| `lishkara-launcher` while closed | 0 (not running) |

@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=io.github.abdulroufsidhu.Lishkara.Assist
+Exec=@BINDIR@/lishkara-assistd
+SystemdService=lishkara-assistd.service

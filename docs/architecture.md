@@ -1,6 +1,6 @@
 # Architecture
 
-Noor is a set of small programs on top of Arch Linux and a Wayland compositor.
+Lishkara is a set of small programs on top of Arch Linux and a Wayland compositor.
 The key idea is **one model service** (`assistd`) that owns every AI model.
 Every feature — the OCR hotkey, the shell, plugins, accessibility — is a thin
 client that asks it for help over D-Bus.
@@ -9,12 +9,12 @@ client that asks it for help over D-Bus.
 
 ```
  ┌──────────────── Clients ─────────────────────────────────────────┐
- │ noorctl (CLI) │ noor-assist (popup) │ noor-shell (bar) │ plugins   │
+ │ lishkaractl (CLI) │ lishkara-assist (popup) │ lishkara-shell (bar) │ plugins   │
  └─────────────────────────────┬────────────────────────────────────┘
                                │ D-Bus (session bus)
-                               │ io.github.abdulroufsidhu.Noor.Assist1
+                               │ io.github.abdulroufsidhu.Lishkara.Assist1
  ┌─────────────────────────────▼────────────────────────────────────┐
- │ noor-assistd                                                      │
+ │ lishkara-assistd                                                      │
  │  • started on demand by D-Bus activation (systemd user service)   │
  │  • routes each request to the cheapest capable engine             │
  │  • loads engines lazily, unloads after idle, exits when unused    │
@@ -28,20 +28,29 @@ client that asks it for help over D-Bus.
 
 | Crate | Kind | Role |
 |---|---|---|
-| `noor-config` | library | Typed config (`~/.config/noor/*.toml`), defaults, paths |
-| `noor-hwprobe` | library + CLI | Detects RAM, CPU features, GPU, disk → hardware tier |
-| `noor-models` | library | Model catalog (`data/catalog.toml`) + resumable, SHA-256-verified downloader |
-| `noor-assistd` | daemon | The model service (D-Bus server): OCR engine, LLM engine and routing |
-| `noor-client` | library | Client side shared by all programs: D-Bus proxy, streamed answers, screen capture, clipboard |
-| `noorctl` | CLI | Client for hotkeys and scripts: `ocr`, `explain`, `summarize`, `translate`, `ask`, `status`, `models …` |
-| `noor-assist` | libcosmic app | The assistant popup (explain / summarize / translate / ask) in COSMIC's own toolkit, so it follows the system theme; see [explain](explain.md) |
-| `noor-shell` | GTK4 app | Layer-shell bar (workspaces, clock, battery, Assist menu) and [dock](dock.md) (pinned and running apps, minimize) |
-| `noor-launcher` | GTK4 app | App launcher: search installed apps, most-used first ([launcher](launcher.md)) |
-| `noor-clipboard` | libcosmic app + recorder | Clipboard history with text recognition in copied images ([clipboard](clipboard.md)) |
-| `noor-livetext` | library (libcosmic) | Live Text: select and copy text directly on an image; selection logic and widget ([clipboard](clipboard.md#live-text-select-text-on-the-image)) |
+| `lishkara-config` | library | Typed config (`~/.config/lishkara/*.toml`), defaults, paths |
+| `lishkara-hwprobe` | library + CLI | Detects RAM, CPU features, GPU, disk → hardware tier |
+| `lishkara-models` | library | Model catalog (`data/catalog.toml`) + resumable, SHA-256-verified downloader |
+| `lishkara-assistd` | daemon | The model service (D-Bus server): OCR engine, LLM engine and routing |
+| `lishkara-client` | library | Client side shared by all programs: D-Bus proxy, streamed answers, screen capture, clipboard |
+| `lishkaractl` | CLI | Client for hotkeys and scripts: `ocr`, `explain`, `summarize`, `translate`, `ask`, `status`, `models …` |
+| `lishkara-assist` | libcosmic app | The assistant popup (explain / summarize / translate / ask) in COSMIC's own toolkit, so it follows the system theme; see [explain](explain.md) |
+| `lishkara-shell` | GTK4 app | Layer-shell bar (workspaces, clock, battery, Assist menu) and [dock](dock.md) (pinned and running apps, minimize) |
+| `lishkara-launcher` | GTK4 app | App launcher: search installed apps, most-used first ([launcher](launcher.md)) |
+| `lishkara-clipboard` | libcosmic app + recorder | Clipboard history with text recognition in copied images ([clipboard](clipboard.md)) |
+| `lishkara-livetext` | app + library (libcosmic) | Live Text: select and copy text directly on an image. The app opens image files (Open With → Live Text); the library has the selection logic and widget, shared with the [clipboard](clipboard.md#live-text-select-text-on-the-image) ([livetext](livetext.md)) |
+| `lishkara-settings` | library (libcosmic) | The settings page (AI master switch, features, text model, download / remove models, clipboard history on/off), shown by `lishkara-clipboard`'s ⚙; edits `lishkara.toml` and restarts `lishkara-assistd` ([settings](ai-settings.md)) |
+| `lishkara-clipboard-applet` | COSMIC panel applet | Clipboard button in the top panel (left); opens or closes the history ([clipboard](clipboard.md)) |
+| `lishkara-agents` | library + CLI (`lishkara-agent`) | Cloud coding agents (Claude Code, Codex, OpenCode, DeepSeek, …): start one in COSMIC Terminal in `~/Work`, the default agent, plan limits, crash help ([agents](agents.md)) |
+| `lishkara-agents-applet` | COSMIC panel applet | ✦ menu in the top panel: start an agent, choose the default, see limits ([agents](agents.md)) |
 
 Helper program: `llama-server` from PrismML's llama.cpp fork, built by
 `scripts/build-llama.sh` ([ADR 0009](decisions/0009-llm-server-child-process.md)).
+
+Patched COSMIC packages: small changes to COSMIC itself live in
+`packaging/cosmic/<package>/*.patch`, and `scripts/cosmic-patches.sh` rebuilds
+the installed version from Arch's packaging with them (for example the
+[brightness slider](display-and-eye-comfort.md#brightness)).
 
 ## Why D-Bus
 
@@ -54,9 +63,9 @@ Helper program: `llama-server` from PrismML's llama.cpp fork, built by
 
 ## D-Bus API (v1)
 
-- **Bus name:** `io.github.abdulroufsidhu.Noor.Assist`
-- **Object path:** `/io/github/abdulroufsidhu/Noor/Assist`
-- **Interface:** `io.github.abdulroufsidhu.Noor.Assist1`
+- **Bus name:** `io.github.abdulroufsidhu.Lishkara.Assist`
+- **Object path:** `/io/github/abdulroufsidhu/Lishkara/Assist`
+- **Interface:** `io.github.abdulroufsidhu.Lishkara.Assist1`
 
 | Member | Signature | Description |
 |---|---|---|
@@ -76,7 +85,7 @@ Helper program: `llama-server` from PrismML's llama.cpp fork, built by
 `Output`, `Finished` and `Failed` are **unicast**: they go only to the
 connection that called `Ask`, so other programs can't read the answers.
 Clients subscribe before calling `Ask` (so no early piece is missed) and only
-accept events from the unique bus name that replied to it (`noor-client` does
+accept events from the unique bus name that replied to it (`lishkara-client` does
 both).
 
 Errors are standard D-Bus errors: `AccessDenied` (feature switched off),
@@ -89,7 +98,7 @@ The API is versioned in the interface name (`Assist1`). Breaking changes create
 ## Request lifecycle: "copy text from screen"
 
 ```
-hotkey ─► noorctl ocr
+hotkey ─► lishkaractl ocr
             ├─ Prepare("ocr")  ───────────────► assistd starts loading the OCR model
             ├─ slurp (user drags a region)        (in parallel with the selection)
             ├─ grim -g <region> -  → PNG bytes
@@ -103,7 +112,7 @@ assistd: idle timer → unload OCR model after 5 min → exit after 10 min idle
 ## Request lifecycle: "explain part of the screen"
 
 ```
-hotkey ─► noor-assist --region
+hotkey ─► lishkara-assist --region
             ├─ Prepare("explain") ────────────► assistd starts llama-server (short model)
             ├─ slurp + grim → PNG                 (in parallel with the selection)
             ├─ popup opens: "Reading text…"
@@ -133,8 +142,8 @@ assistd: idle timer → stop llama-server after 5 min (0 MB) → exit after 10 m
 
 | Path | Contents |
 |---|---|
-| `~/.config/noor/noor.toml` | User configuration (see [configuration.md](configuration.md)) |
-| `~/.config/noor/style.css` | User CSS overrides for the shell |
-| `~/.local/share/noor/models/` | Downloaded models, one folder per model id |
-| `$XDG_RUNTIME_DIR/noor/` | Runtime files (sockets, temporary images) |
-| `/usr/share/noor/` | Packaged defaults: default config, CSS, model catalog |
+| `~/.config/lishkara/lishkara.toml` | User configuration (see [configuration.md](configuration.md)) |
+| `~/.config/lishkara/style.css` | User CSS overrides for the shell |
+| `~/.local/share/lishkara/models/` | Downloaded models, one folder per model id |
+| `$XDG_RUNTIME_DIR/lishkara/` | Runtime files (sockets, temporary images) |
+| `/usr/share/lishkara/` | Packaged defaults: default config, CSS, model catalog |

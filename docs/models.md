@@ -2,7 +2,7 @@
 
 ## Goals
 
-- The user never has to know model names. Noor **picks models for the machine**,
+- The user never has to know model names. Lishkara **picks models for the machine**,
   and the user can change any of them in Settings.
 - **No downloads during install.** Models download afterwards, when it's cheap:
   plugged in, on an unmetered network, while idle.
@@ -11,7 +11,7 @@
 
 ## The catalog
 
-One file, [`data/catalog.toml`](../data/catalog.toml), lists every model Noor
+One file, [`data/catalog.toml`](../data/catalog.toml), lists every model Lishkara
 knows about. It's compiled into the binaries, and will be fetchable and
 updatable later.
 
@@ -31,12 +31,12 @@ gated      = false
 min_tier   = "essential"
 ```
 
-Installed models live in `~/.local/share/noor/models/<engine>/<file>`.
+Installed models live in `~/.local/share/lishkara/models/<engine>/<file>`.
 
 ```sh
-noorctl models list              # catalog, sizes, install state, licenses
-noorctl models install ocr       # by feature, or by model id
-noorctl models remove ocr
+lishkaractl models list              # catalog, sizes, install state, licenses
+lishkaractl models install ocr       # by feature, or by model id
+lishkaractl models remove ocr
 ```
 
 | Field | Why it exists (lesson from testing) |
@@ -62,15 +62,15 @@ noorctl models remove ocr
 
 ## Automatic selection
 
-1. **Hardware probe** at install (`noor-hwprobe`, about 1 s): RAM, physical cores,
+1. **Hardware probe** at install (`lishkara-hwprobe`, about 1 s): RAM, physical cores,
    CPU features (AVX2, AVX-512, VNNI), GPU, NPU, disk → tier.
    See [hardware-tiers.md](hardware-tiers.md).
-2. **Default model set** for the tier: `noorctl models install <feature>`
+2. **Default model set** for the tier: `lishkaractl models install <feature>`
    installs every non-optional model of the feature that suits the tier
    (`Catalog::recommended`). `[llm] short_model = "auto"` resolves the same way.
-3. **Calibration:** `noorctl models calibrate` measures each text model's
+3. **Calibration:** `lishkaractl models calibrate` measures each text model's
    reading and writing speed in ~15 s. After that, **every real request updates
-   the measurements** (a moving average in `~/.local/state/noor/speeds.json`).
+   the measurements** (a moving average in `~/.local/state/lishkara/speeds.json`).
    Routing uses them to predict which model answers first.
 
 Why calibrate instead of using a table: on the reference laptop, Ternary Bonsai
@@ -80,24 +80,24 @@ has no AVX2 kernels for its weight format yet. Spec sheets would have chosen bad
 ## Downloads
 
 ```sh
-noorctl models install explain       # what this machine needs for a feature
-noorctl models install bonsai-4b     # one model by id
-noorctl models import ~/Downloads/Qwen3-1.7B-Q4_K_M.gguf   # from a local file
-noorctl models sync                  # everything missing for enabled features
+lishkaractl models install explain       # what this machine needs for a feature
+lishkaractl models install bonsai-4b     # one model by id
+lishkaractl models import ~/Downloads/Qwen3-1.7B-Q4_K_M.gguf   # from a local file
+lishkaractl models sync                  # everything missing for enabled features
 ```
 
 `import` finds the catalog entry from the file name (or size), verifies the
 SHA-256 and copies the file in. On btrfs and XFS the copy shares disk blocks,
 so it costs no extra space. It never uses the network.
 
-**Scheduled downloads:** the `noor-models-sync.timer` user timer runs
-`noorctl models sync` 15 minutes after login and then every 6 hours:
+**Scheduled downloads:** the `lishkara-models-sync.timer` user timer runs
+`lishkaractl models sync` 15 minutes after login and then every 6 hours:
 - **only on AC power** (`ConditionACPower`),
 - **not on metered connections** (NetworkManager's `Metered` property; `--force`
   overrides),
 - at the lowest CPU and I/O priority.
 Interrupted downloads resume on the next run. Enable it with
-`systemctl --user enable --now noor-models-sync.timer` (the Noor installer will
+`systemctl --user enable --now lishkara-models-sync.timer` (the Lishkara installer will
 do this).
 
 | Rule | Implementation |
@@ -106,8 +106,8 @@ do this).
 | Stall detection | Abort and retry if under 20 KB/s for 30 s, or no data at all for 30 s (stalls happened repeatedly in testing) |
 | Retries | Up to 10, with backoff |
 | Verify | SHA-256 before renaming `.part` → final name; a mismatching `.part` is deleted so it isn't resumed forever |
-| Implemented in | `crates/noor-models` (used by `noorctl models install`) |
-| Scheduling | `noor-models-sync.timer`: AC power and unmetered network only, lowest priority |
+| Implemented in | `crates/lishkara-models` (used by `lishkaractl models install`) |
+| Scheduling | `lishkara-models-sync.timer`: AC power and unmetered network only, lowest priority |
 | Bandwidth limit (planned) | Configurable cap so downloads don't slow down browsing |
 
 ## Settings (planned UI)

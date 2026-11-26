@@ -1,0 +1,19 @@
+[package]
+name = "lishkara-agents-applet"
+description = "COSMIC panel menu for AI coding agents: start one, choose the default, see plan limits"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+lishkara-agents = { path = "../lishkara-agents" }
+lishkara-config = { path = "../lishkara-config" }
+tokio = { version = "1.54.1", features = ["rt"] }
+
+[dependencies.libcosmic]
+git = "https://github.com/pop-os/libcosmic"
+rev = "be7937d5c2495d002311709d0e68c3f8f845265a"
+default-features = false
+features = ["applet", "wayland", "tokio", "winit"]

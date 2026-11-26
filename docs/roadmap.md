@@ -2,13 +2,13 @@
 
 Each milestone is usable on its own and proves out the next one.
 
-## Direction (2026-11-23): Arch + a minimal COSMIC + Noor's own tools
+## Direction (2026-11-23): Arch + a minimal COSMIC + Lishkara's own tools
 
-After the first hands-on test, Noor stops building its own desktop shell.
+After the first hands-on test, Lishkara stops building its own desktop shell.
 Clicking the Wi-Fi icon opened a terminal tool, and every basic like that
 would have needed rebuilding by hand. COSMIC (Rust, Wayland, in Arch's
 repos) already does the basics well: panel, dock, launcher, settings, Wi-Fi,
-sound, Bluetooth. Noor becomes:
+sound, Bluetooth. Lishkara becomes:
 
 - **Arch Linux**, made safe for everyday users: an automatic btrfs snapshot
   before every update with "boot the previous snapshot" at startup, and later
@@ -16,25 +16,25 @@ sound, Bluetooth. Noor becomes:
 - **A minimal COSMIC**: no on-screen keyboard or media player by default. The
   COSMIC Store stays, because "how do I install this?" is the most common
   new-user question and Flatpak installs need no password.
-- **Noor's own tools on top**, all in libcosmic so they match the system
+- **Lishkara's own tools on top**, all in libcosmic so they match the system
   theme, all running on the local models:
 
 | Order | Tool | What it does |
 |---|---|---|
-| 1 | Clipboard history (Pano-style, Super+V) | Cards for everything copied. Image cards are OCR'd automatically: select and copy text right from the image (Live Text), search images by their words, Ask Noor about any card |
+| 1 | Clipboard history (Pano-style, Super+V) | Cards for everything copied. Image cards are OCR'd automatically: select and copy text right from the image (Live Text), search images by their words, Ask Lishkara about any card |
 | 2 | Screenshot tool | Capture → draw (pen, highlighter, arrow, box, blur) → Copy, Save, Copy text, or Ask |
-| 3 | Noor Guide + Welcome + help assistant | See below |
+| 3 | Lishkara Guide + Welcome + help assistant | See below |
 | 4 | Image viewer | Opens images with Live Text built in |
 | 5 | Update safety nets and an installer image | Snapshots, held-back updates, an archiso image |
 
-Live Text is built once and used by all of them: `noor-assistd`'s OCR
+Live Text is built once and used by all of them: `lishkara-assistd`'s OCR
 already returns where every word sits on the image.
 
 **Help assistant: retrieval, not training.** We decided against training a
 model on "how do I…" questions. A trained model can't keep up with changes,
 small models make up plausible but wrong commands (dangerous on Arch), and
 retraining is costly. Instead the existing small model answers **only from
-local documents**: the Noor Guide and an offline Arch Wiki
+local documents**: the Lishkara Guide and an offline Arch Wiki
 (`arch-wiki-lite`, 21 MB of plain text). It cites the page it used and says
 "I don't know" when the documents don't cover it. Updating the Guide updates
 the answers.
@@ -57,36 +57,47 @@ button with the exact commands behind a "Show details" toggle. Rules:
 Training a model may come later, to improve phrasing, once there is a set
 of real questions to test it against.
 
-**What this retires.** `noor-shell` (bar, dock, network, volume) and
-`noor-launcher` are frozen: they still work on Hyprland but get no new
+**What this retires.** `lishkara-shell` (bar, dock, network, volume) and
+`lishkara-launcher` are frozen: they still work on Hyprland but get no new
 features. The intelligence button becomes a COSMIC panel applet.
 
 ### Done for the new direction
 
 - [x] COSMIC tried in a nested session: works, about 590 MB for the whole
       desktop, didn't touch the host session (2026-11-23)
-- [x] `noor-assist` popup rebuilt with libcosmic: follows the COSMIC theme
+- [x] `lishkara-assist` popup rebuilt with libcosmic: follows the COSMIC theme
 - [x] Clipboard history with OCR of copied images ([clipboard](clipboard.md));
       COSMIC lets a background app watch the clipboard with no setup
 - [x] Live Text in the clipboard: select text right on a copied image
-      (`OcrWords` with word boxes, `noor-livetext` widget)
+      (`OcrWords` with word boxes, `lishkara-livetext` widget)
+- [x] Live Text app: open any image file (Open With → Live Text,
+      `lishkara-livetext`, [docs](livetext.md))
 - [ ] Live Text in the screenshot tool and the image viewer
-- [ ] COSMIC panel applet for Noor, hotkeys in COSMIC's shortcuts
+- [x] COSMIC panel applet: clipboard button in the top panel
+      (`lishkara-clipboard-applet`)
+- [x] COSMIC's brightness slider reaches zero and is precise in the dark (patched
+      COSMIC, `scripts/cosmic-patches.sh`, [docs](display-and-eye-comfort.md#brightness))
+- [x] Brightness keys and the on-screen indicator follow the same curve
+      (daemon and `cosmic-osd` patches)
+- [x] AI coding agents in COSMIC: panel menu, Super+Shift+A, Claude and Codex
+      limits, crash help ([agents](agents.md))
+- [ ] Agent limits for more providers (Grok, Kimi, Copilot, …)
+- [ ] Hotkeys in COSMIC's shortcuts for the other tools
 
 ## Milestone 1: foundation (in progress)
 
 - [x] Documentation structure and design docs
-- [x] Cargo workspace, shared config (`noor-config`)
-- [x] Hardware probe and tier detection (`noor-hwprobe`)
-- [x] `noor-assistd`: D-Bus API v1, D-Bus activation, idle unload and exit
+- [x] Cargo workspace, shared config (`lishkara-config`)
+- [x] Hardware probe and tier detection (`lishkara-hwprobe`)
+- [x] `lishkara-assistd`: D-Bus API v1, D-Bus activation, idle unload and exit
 - [x] OCR engine (ocrs) and model download with resume and checksum
-- [x] `noorctl ocr`: region select → clipboard, with latency hiding (`Prepare`)
-- [x] `noor-shell`: layer-shell bar with workspaces, clock, battery and
+- [x] `lishkaractl ocr`: region select → clipboard, with latency hiding (`Prepare`)
+- [x] `lishkara-shell`: layer-shell bar with workspaces, clock, battery and
       intelligence status; CSS theming; light and dark
 - [x] systemd user unit + D-Bus activation file + user install script
 - [x] Measure OCR latency and shell RAM → [benchmarks.md](benchmarks.md)
 - [x] Nested test session (`scripts/dev-session.sh`)
-- [ ] Interactive test of `noorctl ocr` with a real region selection and hotkey
+- [ ] Interactive test of `lishkaractl ocr` with a real region selection and hotkey
 - [x] Shell basics found missing in the first test session (2026-11-23),
       see [launcher](launcher.md):
   - [x] App launcher (installed apps from `.desktop` files, type to search)
@@ -112,10 +123,10 @@ features. The intelligence button becomes a COSMIC panel applet.
 - [x] Routing: long input → Qwen3 1.7B, short → Bonsai 1.7B; switches to
       predicted-fastest once speeds are measured
 - [x] `Explain`, `Summarize`, `Translate` and `Ask` on OCR results, the
-      selection and the clipboard (`noor-assist` popup, `noorctl`, bar menu)
-- [x] Calibration (`noorctl models calibrate`) + speeds learned from every request
-- [x] Scheduled model downloads (`noor-models-sync.timer`: AC power, unmetered)
-- [x] `noorctl models import` (reuse local files, checksum-verified)
+      selection and the clipboard (`lishkara-assist` popup, `lishkaractl`, bar menu)
+- [x] Calibration (`lishkaractl models calibrate`) + speeds learned from every request
+- [x] Scheduled model downloads (`lishkara-models-sync.timer`: AC power, unmetered)
+- [x] `lishkaractl models import` (reuse local files, checksum-verified)
 - [x] Benchmark SmolLM3 3B (not adopted, see [benchmarks](benchmarks.md))
 - [ ] Translation into less common languages (Urdu): try a dedicated
       translation model or Qwen3 4B as an opt-in
@@ -137,18 +148,16 @@ features. The intelligence button becomes a COSMIC panel applet.
 
 ## Milestone 5: Settings app
 
-- GTK4/libadwaita Settings that edits `noor.toml`
-- Feature switches with RAM and disk costs, model picker, "Remove model"
+- [x] Settings page in the clipboard history (⚙, `lishkara-settings` library):
+      AI master switch, feature switches, text-model picker, download / remove
+      models, clipboard on/off ([docs](ai-settings.md))
+- [ ] More pages (shell, dock, clipboard), RAM costs next to each feature
 - zram and swap file sliders with live apply (polkit helper)
 
 ## Milestone 6: session and distro
 
-- Compositor choice for the Noor session (Hyprland / niri / labwc), effects tiers
+- Compositor choice for the Lishkara session (Hyprland / niri / labwc), effects tiers
 - Eye-comfort white point schedule, wallpapers with light and dark variants
 - Chrome packaging with policies and flags
 - Installer: hardware probe, zram and swap sliders, legacy BIOS + UEFI
 - Package repository (PKGBUILDs), x86-64 baseline plus optional v3
-
-## Open questions
-
-- Final project name ("Noor" is a working name).

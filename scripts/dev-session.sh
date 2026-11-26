@@ -1,14 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Try Noor without touching your desktop: opens a nested Hyprland session in a
-# window, running the Noor bar and OCR hotkey built from this repository.
+# Try Lishkara without touching your desktop: opens a nested Hyprland session in a
+# window, running the Lishkara bar and OCR hotkey built from this repository.
 # Close the window (or Alt+Shift+E inside it) to end the session.
 #
 #   scripts/dev-session.sh              build, sync the user install, launch
 #   scripts/dev-session.sh --no-build   launch with what's already built
 #
-# Docs: docs/trying-noor.md
+# Docs: docs/trying-lishkara.md
 set -eu
 cd "$(dirname "$0")/.."
 REPO="$(pwd)"
@@ -22,20 +22,20 @@ fi
 command -v Hyprland >/dev/null || { echo "dev-session: Hyprland is not installed." >&2; exit 1; }
 
 if [ "$BUILD" = 1 ]; then
-    echo "==> Building and syncing the user install (so D-Bus starts this build of noor-assistd)"
+    echo "==> Building and syncing the user install (so D-Bus starts this build of lishkara-assistd)"
     ./scripts/install-user.sh >/dev/null
-    # A previous noor-assistd may still be running the old build.
-    systemctl --user stop noor-assistd.service 2>/dev/null || true
+    # A previous lishkara-assistd may still be running the old build.
+    systemctl --user stop lishkara-assistd.service 2>/dev/null || true
 fi
 
 echo "==> Making sure the OCR models are installed"
-"$REPO/target/release/noorctl" models install ocr 2>&1 | tr '\r' '\n' | grep -E 'done|error' || true
+"$REPO/target/release/lishkaractl" models install ocr 2>&1 | tr '\r' '\n' | grep -E 'done|error' || true
 
 # Binaries from this checkout come first inside the nested session.
 PATH="$REPO/target/release:$PATH"
-NOOR_DEV_WELCOME="$REPO/data/dev-session/welcome.txt"
-NOOR_DEV_FIXTURE="$REPO/tests/fixtures/dialog.png"
-export PATH NOOR_DEV_WELCOME NOOR_DEV_FIXTURE
+LISHKARA_DEV_WELCOME="$REPO/data/dev-session/welcome.txt"
+LISHKARA_DEV_FIXTURE="$REPO/tests/fixtures/dialog.png"
+export PATH LISHKARA_DEV_WELCOME LISHKARA_DEV_FIXTURE
 
 echo "==> Starting the nested session (close its window to quit)"
 # start-hyprland is Hyprland's recommended launcher (it adds a crash watchdog).

@@ -1,0 +1,25 @@
+[package]
+name = "lishkara-livetext"
+description = "Live Text: select and copy text directly on an image"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "lishkara-livetext"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.104"
+# Opening JPEG, WebP and other files: they're converted to PNG for the OCR.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp"] }
+lishkara-client = { version = "0.1.0", path = "../lishkara-client" }
+zbus = "6.5.0"
+
+[dependencies.libcosmic]
+git = "https://github.com/pop-os/libcosmic"
+rev = "be7937d5c2495d002311709d0e68c3f8f845265a"
+default-features = false
+features = ["wayland", "tokio", "winit", "multi-window", "xdg-portal"]

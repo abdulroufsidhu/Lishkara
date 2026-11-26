@@ -2,7 +2,7 @@
 
 **Status:** design; implemented in the installer and Settings milestones.
 
-Noor has two separate swap controls, because they solve different problems.
+Lishkara has two separate swap controls, because they solve different problems.
 
 | Control | Range | What it is | Use it for |
 |---|---|---|---|

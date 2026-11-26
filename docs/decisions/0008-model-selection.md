@@ -5,7 +5,7 @@
 
 ## Context
 
-Noor runs on everything from an i3-2100 with 4 GB to modern laptops with NPUs.
+Lishkara runs on everything from an i3-2100 with 4 GB to modern laptops with NPUs.
 Benchmarks showed that model size and spec sheets don't predict speed. Ternary
 Bonsai read input 2–2.5× slower than Qwen3 on the reference CPU.
 

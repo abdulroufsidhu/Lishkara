@@ -1,34 +1,49 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Remove everything install-user.sh installed. Keeps ~/.config/noor and
-# downloaded models (~/.local/share/noor) unless --purge is given.
+# Remove everything install-user.sh installed. Keeps ~/.config/lishkara and
+# downloaded models (~/.local/share/lishkara) unless --purge is given.
 set -eu
 BINDIR="${HOME}/.local/bin"
 UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 DBUSDIR="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
 
-systemctl --user stop noor-assistd.service 2>/dev/null || true
-systemctl --user disable --now noor-models-sync.timer 2>/dev/null || true
-for bin in noor-assistd noorctl noor-hwprobe noor-shell noor-assist noor-launcher noor-clipboard; do
+systemctl --user stop lishkara-assistd.service 2>/dev/null || true
+systemctl --user disable --now lishkara-models-sync.timer 2>/dev/null || true
+for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-livetext lishkara-agent lishkara-agents-applet; do
     rm -f "$BINDIR/$bin"
 done
-rm -f "$UNITDIR/noor-assistd.service" "$UNITDIR/noor-models-sync.service" \
-    "$UNITDIR/noor-models-sync.timer" "$DBUSDIR/io.github.abdulroufsidhu.Noor.Assist.service"
-rm -rf "$HOME/.local/libexec/noor"
-rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidhu.Noor.Clipboard.desktop" \
-    "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/noor-clipboard-watch.desktop"
-# The Super+V shortcut is removed only if the file holds nothing else of yours.
+rm -f "$UNITDIR/lishkara-assistd.service" "$UNITDIR/lishkara-models-sync.service" \
+    "$UNITDIR/lishkara-models-sync.timer" "$DBUSDIR/io.github.abdulroufsidhu.Lishkara.Assist.service"
+rm -rf "$HOME/.local/libexec/lishkara"
+rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidhu.Lishkara.Clipboard.desktop" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidhu.Lishkara.LiveText.desktop" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidhu.Lishkara.ClipboardApplet.desktop" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidhu.Lishkara.AgentsApplet.desktop" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/lishkara-agents-symbolic.svg" \
+    "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/lishkara-clipboard-watch.desktop" \
+    "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/lishkara-agent-crashes.desktop"
+"$(dirname "$0")/panel-applet.sh" remove io.github.abdulroufsidhu.Lishkara.ClipboardApplet
+"$(dirname "$0")/panel-applet.sh" remove io.github.abdulroufsidhu.Lishkara.AgentsApplet
+# Lishkara's shortcuts (Super+V, Super+Shift+A) come out; the file goes only if
+# nothing else of yours is in it.
 keys="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom"
-if [ -f "$keys" ] && [ "$(grep -c Spawn "$keys")" = 1 ] && grep -q noor-clipboard "$keys"; then
-    rm -f "$keys"
+if [ -f "$keys" ]; then
+    awk '
+        /^    \($/ { block = $0 "\n"; inblock = 1; next }
+        inblock { block = block $0 "\n"
+                  if ($0 ~ /^    \): /) { inblock = 0
+                      if ($0 !~ /\/lishkara-(clipboard|agent)"\),$/) printf "%s", block }
+                  next }
+        { print }' "$keys" > "$keys.new" && mv "$keys.new" "$keys"
+    grep -q Spawn "$keys" || rm -f "$keys"
 fi
 systemctl --user daemon-reload
 busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null || true
 
 if [ "${1:-}" = "--purge" ]; then
-    rm -rf "${XDG_CONFIG_HOME:-$HOME/.config}/noor" "${XDG_DATA_HOME:-$HOME/.local/share}/noor" \
-        "${XDG_STATE_HOME:-$HOME/.local/state}/noor"
-    echo "Removed Noor, its config and its models."
+    rm -rf "${XDG_CONFIG_HOME:-$HOME/.config}/lishkara" "${XDG_DATA_HOME:-$HOME/.local/share}/lishkara" \
+        "${XDG_STATE_HOME:-$HOME/.local/state}/lishkara"
+    echo "Removed Lishkara, its config and its models."
 else
-    echo "Removed Noor. Config (~/.config/noor) and models (~/.local/share/noor) were kept; use --purge to delete them."
+    echo "Removed Lishkara. Config (~/.config/lishkara) and models (~/.local/share/lishkara) were kept; use --purge to delete them."
 fi

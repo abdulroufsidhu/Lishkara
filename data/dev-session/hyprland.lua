@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Hyprland config for the nested Noor test session (scripts/dev-session.sh).
+-- Hyprland config for the nested Lishkara test session (scripts/dev-session.sh).
 -- It runs inside a window on your normal desktop. ALT is the modifier key,
 -- because the outer desktop already uses SUPER.
 
@@ -39,15 +39,15 @@ hl.config({
     },
 })
 
--- Noor
-hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd("noorctl ocr"))
-hl.bind(mod .. " + SHIFT + X", hl.dsp.exec_cmd("noor-assist --region"))
-hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd("noor-assist --selection"))
-hl.bind(mod .. " + SHIFT + B", hl.dsp.exec_cmd("pkill -x noor-shell; noor-shell"))
+-- Lishkara
+hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd("lishkaractl ocr"))
+hl.bind(mod .. " + SHIFT + X", hl.dsp.exec_cmd("lishkara-assist --region"))
+hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd("lishkara-assist --selection"))
+hl.bind(mod .. " + SHIFT + B", hl.dsp.exec_cmd("pkill -x lishkara-shell; lishkara-shell"))
 
 -- Apps and windows
-hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd("noor-launcher"))
--- Hyprland has no minimize: Noor parks windows on a hidden special workspace.
+hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd("lishkara-launcher"))
+-- Hyprland has no minimize: Lishkara parks windows on a hidden special workspace.
 hl.bind(mod .. " + M", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
 hl.bind(mod .. " + SHIFT + M", hl.dsp.workspace.toggle_special("minimized"))
 
@@ -62,6 +62,6 @@ end
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("noor-shell")
-    hl.exec_cmd("foot --title 'Welcome to Noor' sh -c 'cat \"$NOOR_DEV_WELCOME\"; exec \"${SHELL:-sh}\"'")
+    hl.exec_cmd("lishkara-shell")
+    hl.exec_cmd("foot --title 'Welcome to Lishkara' sh -c 'cat \"$LISHKARA_DEV_WELCOME\"; exec \"${SHELL:-sh}\"'")
 end)

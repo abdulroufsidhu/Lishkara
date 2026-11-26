@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=AI Agents
+Comment=Start an AI coding agent, choose the default one, see plan limits
+Exec=@BINDIR@/lishkara-agents-applet
+Icon=lishkara-agents-symbolic
+Categories=COSMIC;
+Keywords=COSMIC;Applet;AI;Agent;Claude;Codex;DeepSeek;
+NoDisplay=true
+StartupNotify=false
+X-CosmicApplet=true
+X-CosmicShrinkable=true
+X-OverflowPriority=10

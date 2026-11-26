@@ -1,4 +1,4 @@
-# Noor
+# Lishkara
 
 A fast, light, eye-friendly Linux desktop built on Arch Linux, with optional
 **on-device intelligence**: copy text from anywhere on screen, explain or
@@ -7,8 +7,10 @@ accessibility. Everything runs locally on the CPU, and only when you ask.
 
 > **Status:** early development. Milestone 1 (assistd, OCR, GTK4 bar) and
 > Milestone 2 (explain, summarize, translate, ask with local models) work.
-> Noor now builds on a minimal COSMIC desktop; see the [roadmap](docs/roadmap.md).
-> "Noor" is a working name.
+> Lishkara now builds on a minimal COSMIC desktop; see the [roadmap](docs/roadmap.md).
+
+**Lishkara** (لشکارا) is Punjabi for a flash of light: the gleam that catches
+your eye. Made by Abdul Rauf Sidhu.
 
 ## Principles
 
@@ -25,15 +27,15 @@ accessibility. Everything runs locally on the CPU, and only when you ask.
 
 ```
 crates/
-  noor-config/     shared config types (~/.config/noor/*.toml)
-  noor-hwprobe/    hardware detection → tier (library + `noor-hwprobe` CLI)
-  noor-models/     model catalog + resumable, checksum-verified downloader
-  noor-assistd/    the on-demand model service (D-Bus): OCR + LLM engines
-  noor-client/     client library shared by the programs below
-  noorctl/         command-line client (ocr, explain, summarize, translate, ask, models)
-  noor-assist/     assistant popup in libcosmic (explain / summarize / translate / ask)
-  noor-shell/      GTK4 bar and dock for Hyprland (frozen)
-  noor-launcher/   GTK4 app launcher (frozen)
+  lishkara-config/     shared config types (~/.config/lishkara/*.toml)
+  lishkara-hwprobe/    hardware detection → tier (library + `lishkara-hwprobe` CLI)
+  lishkara-models/     model catalog + resumable, checksum-verified downloader
+  lishkara-assistd/    the on-demand model service (D-Bus): OCR + LLM engines
+  lishkara-client/     client library shared by the programs below
+  lishkaractl/         command-line client (ocr, explain, summarize, translate, ask, models)
+  lishkara-assist/     assistant popup in libcosmic (explain / summarize / translate / ask)
+  lishkara-shell/      GTK4 bar and dock for Hyprland (frozen)
+  lishkara-launcher/   GTK4 app launcher (frozen)
 tests/fixtures/    sample images for testing
 data/              dev-session config, systemd unit, D-Bus activation file, default config, CSS, model catalog
 scripts/           install-user.sh, uninstall-user.sh, dev-session.sh (nested test session),
@@ -48,29 +50,29 @@ See [docs/development.md](docs/development.md) for details.
 ```sh
 ./scripts/install-user.sh          # build + install to ~/.local (no root)
 ./scripts/build-llama.sh           # the text model server (~5 min, once)
-noorctl models install ocr         # ~12 MB
-noorctl models install explain     # ~1.5 GB
-noorctl ocr                        # select a region → text copied
-noor-assist --region               # select a region → explained
-noor-shell --position bottom       # try the bar next to your current one
+lishkaractl models install ocr         # ~12 MB
+lishkaractl models install explain     # ~1.5 GB
+lishkaractl ocr                        # select a region → text copied
+lishkara-assist --region               # select a region → explained
+lishkara-shell --position bottom       # try the bar next to your current one
 ```
 
 Hotkeys for Hyprland:
 
 ```
-bind = SUPER SHIFT, T, exec, noorctl ocr
-bind = SUPER SHIFT, X, exec, noor-assist --region
-bind = SUPER SHIFT, A, exec, noor-assist --selection
+bind = SUPER SHIFT, T, exec, lishkaractl ocr
+bind = SUPER SHIFT, X, exec, lishkara-assist --region
+bind = SUPER SHIFT, A, exec, lishkara-assist --selection
 ```
 
 ### Try the whole session without touching your desktop
 
 ```sh
-./scripts/dev-session.sh      # Noor in a nested Hyprland window — see docs/trying-noor.md
+./scripts/dev-session.sh      # Lishkara in a nested Hyprland window — see docs/trying-lishkara.md
 ```
 
 ## License
 
-Noor is free software, licensed under the **GNU General Public License v3.0 or
+Lishkara is free software, licensed under the **GNU General Public License v3.0 or
 later** ([LICENSE](LICENSE)). Third-party models and libraries keep their own
 licenses; see [docs/credits.md](docs/credits.md).

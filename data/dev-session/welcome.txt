@@ -1,5 +1,5 @@
 
-  Welcome to the Noor test session
+  Welcome to the Lishkara test session
   ================================
 
   This is a nested desktop running inside a window. Nothing here changes
@@ -16,13 +16,13 @@
     Alt+Shift+E     end the session (or just close this window)
 
   Things to try
-    noorctl ocr --file "$NOOR_DEV_FIXTURE"     OCR a sample dialog
-    noorctl explain --file "$NOOR_DEV_FIXTURE" explain it (streams the answer)
-    noor-assist --text "some text"             the assistant popup
-    noorctl status                             what the model service has loaded
-    noor-hwprobe                               your hardware tier
-    $EDITOR ~/.config/noor/style.css           restyle the bar live
-    printf '[shell]\nposition = "bottom"\n' >> ~/.config/noor/noor.toml
+    lishkaractl ocr --file "$LISHKARA_DEV_FIXTURE"     OCR a sample dialog
+    lishkaractl explain --file "$LISHKARA_DEV_FIXTURE" explain it (streams the answer)
+    lishkara-assist --text "some text"             the assistant popup
+    lishkaractl status                             what the model service has loaded
+    lishkara-hwprobe                               your hardware tier
+    $EDITOR ~/.config/lishkara/style.css           restyle the bar live
+    printf '[shell]\nposition = "bottom"\n' >> ~/.config/lishkara/lishkara.toml
                                                then Alt+Shift+B
 
   The dock (bottom): pinned and running apps, dots = open windows.

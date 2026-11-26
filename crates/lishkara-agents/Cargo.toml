@@ -1,0 +1,21 @@
+[package]
+name = "lishkara-agents"
+description = "AI coding agents (Claude Code, Codex, …): start them in a terminal, read their usage limits, help with crashes"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "lishkara-agent"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.104"
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+clap = { version = "4.6.9", features = ["derive"] }
+lishkara-config = { path = "../lishkara-config" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+ureq = "3.5.2"

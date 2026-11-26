@@ -1,14 +1,15 @@
 # Configuration
 
-All user configuration lives in **one TOML file**, `~/.config/noor/noor.toml`.
-The Settings app (planned) is just a front-end for this file. Power users edit
-text, and everyone else clicks.
+All user configuration lives in **one TOML file**, `~/.config/lishkara/lishkara.toml`.
+[Settings](ai-settings.md) (⚙ in the clipboard history) edits the AI and
+clipboard parts of this file (and keeps your comments); a full Settings app is planned. Power users edit text, and everyone
+else clicks.
 
 - Missing file or missing keys → built-in defaults. A file with only the keys
   you want to change is valid.
 - Unknown keys are reported as warnings, not errors, so newer config files work
   with older versions.
-- Packaged defaults: `/usr/share/noor/noor.toml` (`data/config/noor.toml` in
+- Packaged defaults: `/usr/share/lishkara/lishkara.toml` (`data/config/lishkara.toml` in
   the repo).
 
 ## Full reference
@@ -49,7 +50,7 @@ modules    = ["workspaces", "clock", "intelligence", "network", "volume", "batte
 clock_format = "%a %d %b  %H:%M"
 # Optional extra modules: "launcher" (Apps button), "taskbar" (open windows).
 
-[dock]                    # pinned apps live in ~/.config/noor/dock.json
+[dock]                    # pinned apps live in ~/.config/lishkara/dock.json
 enabled   = true
 icon_size = 44
 autohide  = false         # true = hidden until the pointer touches the bottom edge
@@ -59,6 +60,11 @@ enabled   = true
 max_items = 200           # not counting pinned items
 ocr       = true          # read the text in copied images, on this machine
 
+[agents]                  # AI coding agents: Super+Shift+A; see agents.md
+default    = ""           # "claude", "codex", "opencode", … ("" = choose in the panel)
+workdir    = "~/Work"     # where they start
+crash_help = true         # "Diagnose" button when a program crashes
+
 [hardware]
 tier = "auto"             # "auto" | "essential" | "lite" | "full" | "accelerated"
 ```
@@ -67,7 +73,7 @@ tier = "auto"             # "auto" | "essential" | "lite" | "full" | "accelerate
 
 `"auto"` picks the catalog's default for your hardware tier: Ternary Bonsai
 1.7B for short input and Qwen3 1.7B for long input on `lite` and up, nothing on
-`essential`. To use another model, set its id (from `noorctl models list`):
+`essential`. To use another model, set its id (from `lishkaractl models list`):
 
 ```toml
 [llm]
@@ -85,26 +91,26 @@ switch are `true`. Turning a feature off:
 - makes `assistd` reject requests for it,
 - hides it in the shell,
 - leaves its downloaded model in place. "Remove model" in Settings or
-  `noorctl models remove <feature>` deletes it.
+  `lishkaractl models remove <feature>` deletes it.
 
 ## CSS
 
-`~/.config/noor/style.css` overrides the shell's appearance. It's reloaded
+`~/.config/lishkara/style.css` overrides the shell's appearance. It's reloaded
 live. See [shell.md](shell.md#theming).
 
-## Files Noor writes
+## Files Lishkara writes
 
 | Path | Contents |
 |---|---|
-| `~/.local/share/noor/models/` | Downloaded models |
-| `~/.local/state/noor/speeds.json` | Measured speed of each text model on this machine (routing) |
-| `~/.local/state/noor/llama-server.log` | Output of the last text model server |
-| `$XDG_RUNTIME_DIR/noor/` | The model server's private socket (in RAM, gone at logout) |
+| `~/.local/share/lishkara/models/` | Downloaded models |
+| `~/.local/state/lishkara/speeds.json` | Measured speed of each text model on this machine (routing) |
+| `~/.local/state/lishkara/llama-server.log` | Output of the last text model server |
+| `$XDG_RUNTIME_DIR/lishkara/` | The model server's private socket (in RAM, gone at logout) |
 
 ## Environment variables
 
 | Variable | Effect |
 |---|---|
-| `NOOR_CONFIG` | Use this config file instead of `~/.config/noor/noor.toml` |
-| `NOOR_LLAMA_SERVER` | Path to `llama-server` (when `[llm] server` is empty) |
-| `RUST_LOG` | Log level filter, e.g. `noor_assistd=debug` |
+| `LISHKARA_CONFIG` | Use this config file instead of `~/.config/lishkara/lishkara.toml` |
+| `LISHKARA_LLAMA_SERVER` | Path to `llama-server` (when `[llm] server` is empty) |
+| `RUST_LOG` | Log level filter, e.g. `lishkara_assistd=debug` |

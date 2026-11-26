@@ -1,0 +1,169 @@
+diff --git i/src/brightness_curve.rs w/src/brightness_curve.rs
+new file mode 100644
+index 0000000..10f5984
+--- /dev/null
++++ w/src/brightness_curve.rs
+@@ -0,0 +1,83 @@
++// SPDX-License-Identifier: GPL-3.0-only
++//! The slider's curve. The left half of the slider covers the dark range
++//! (0–30% light) and the right half the rest (30–100%), along one smooth
++//! curve, so the dimmest values get the most room.
++//!
++//! The same file is in cosmic-applets, cosmic-osd and cosmic-settings-daemon
++//! (Lishkara's patches); not every one uses every function.
++#![allow(dead_code)]
++
++/// The curve's power: half-way on the slider (0.5) gives 0.5^GAMMA = 30%.
++const GAMMA: f64 = 1.736_965_594_166_206; // ln 0.3 / ln 0.5
++
++/// Slider level (0–100) → share of full light (0–1).
++pub fn light(level: f64) -> f64 {
++    (level.clamp(0.0, 100.0) / 100.0).powf(GAMMA)
++}
++
++/// Share of full light (0–1) → slider level (0–100).
++pub fn level(light: f64) -> f64 {
++    100.0 * light.clamp(0.0, 1.0).powf(1.0 / GAMMA)
++}
++
++/// Panels with this few steps keep a straight slider: every step is
++/// already far apart.
++const COARSE: i32 = 20;
++
++/// Slider level → raw backlight value.
++pub fn raw(level: f64, max: i32) -> i32 {
++    let max = max.max(0);
++    if max <= COARSE {
++        return (level.clamp(0.0, 100.0) / 100.0 * f64::from(max)).round() as i32;
++    }
++    (light(level) * f64::from(max)).round() as i32
++}
++
++/// Raw backlight value → slider level.
++pub fn level_of_raw(raw: i32, max: i32) -> f64 {
++    let (raw, max) = (f64::from(raw.max(0)), f64::from(max.max(1)));
++    if max <= f64::from(COARSE) {
++        return (raw / max * 100.0).clamp(0.0, 100.0);
++    }
++    level(raw / max)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn ends_are_zero_and_full() {
++        assert_eq!(raw(0.0, 1515), 0);
++        assert_eq!(raw(100.0, 1515), 1515);
++    }
++
++    #[test]
++    fn half_way_is_thirty_percent_light() {
++        assert!((light(50.0) - 0.30).abs() < 1e-9);
++        assert!((light(10.0) - 0.018).abs() < 0.001);
++        assert!((light(75.0) - 0.607).abs() < 0.001);
++    }
++
++    #[test]
++    fn every_dim_step_is_reachable() {
++        // With 0.1 slider steps, each of the 20 dimmest raw values has a spot.
++        let max = 1515;
++        let reached: std::collections::BTreeSet<i32> =
++            (0..=1000).map(|i| raw(f64::from(i) / 10.0, max)).collect();
++        assert!((0..=20).all(|r| reached.contains(&r)));
++    }
++
++    #[test]
++    fn coarse_panels_stay_straight() {
++        assert_eq!(raw(50.0, 10), 5);
++        assert_eq!(level_of_raw(5, 10), 50.0);
++    }
++
++    #[test]
++    fn round_trips() {
++        for r in [0, 1, 8, 76, 500, 1515] {
++            assert_eq!(raw(level_of_raw(r, 1515), 1515), r);
++        }
++    }
++}
+diff --git i/src/brightness_device.rs w/src/brightness_device.rs
+index 026ed86..501ab2f 100644
+--- i/src/brightness_device.rs
++++ w/src/brightness_device.rs
+@@ -227,16 +227,10 @@ impl BrightnessDevice {
+         self.max_brightness.map_or_else(|| -1, |v| v as i32)
+     }
+ 
++    /// The screen may go all the way down to 0, which on many laptops turns
++    /// the backlight off; the brightness-up key brings it back.
+     pub fn min_brightness(&self) -> u32 {
+-        if self.subsystem.is_some_and(|d| d == "backlight") {
+-            if self.max_brightness.is_some_and(|b| b <= 20) {
+-                0
+-            } else {
+-                1
+-            }
+-        } else {
+-            0
+-        }
++        0
+     }
+ 
+     pub async fn set_brightness(
+@@ -244,8 +238,7 @@ impl BrightnessDevice {
+         logind_session: &LogindSessionProxy<'_>,
+         value: u32,
+     ) -> zbus::Result<()> {
+-        // Never set 0 on LCD backlights unless the device is clearly coarse (<=20 levels).
+-        // Keyboard LEDs and other subsystems can still use 0.
++        // 0 is allowed everywhere: the screen goes dark the way it does on a Mac.
+         let clamped = value.clamp(self.min_brightness(), self.max_brightness.unwrap_or(100));
+ 
+         let b_dcc = (clamped * 100 / self.max_brightness.unwrap_or(100)) as u16;
+diff --git i/src/main.rs w/src/main.rs
+index e7887c3..00f7371 100644
+--- i/src/main.rs
++++ w/src/main.rs
+@@ -29,6 +29,7 @@ use zbus::object_server::SignalEmitter;
+ use zbus::zvariant::ObjectPath;
+ use zbus::{Connection, MatchRule, MessageStream};
+ mod battery;
++mod brightness_curve;
+ mod brightness_device;
+ mod greeter;
+ mod locale;
+@@ -132,18 +133,18 @@ impl Config {
+     }
+ }
+ 
+-// Map a 5%-step index (0..20) to a raw brightness value with integer half-up rounding.
++// Map a 5%-step index (0..20) to a raw brightness value. The steps are 5% of
++// the brightness slider (see brightness_curve), not 5% of the light, so each
++// key press moves the slider and the on-screen indicator by the same amount
++// and the dark end gets the small steps.
+ #[inline]
+ fn raw_from_step_index(step_index: i32, max_raw: i32) -> i32 {
+-    let idx = step_index.clamp(0, 20) as i64;
+-    let max = max_raw.max(0) as i64;
+-    // round(max * idx / 20)
+-    (((idx * max) + 10) / 20) as i32
++    brightness_curve::raw(f64::from(step_index.clamp(0, 20)) * 5.0, max_raw)
+ }
+ 
+ // Return the next *distinct* raw target strictly above/below `raw` following 5% setpoints.
+ // dir: +1 for increase, -1 for decrease.
+-// Min=0 or 1 is enforced in brightness_device.rs; we just choose the target here.
++// The minimum (0) is enforced in brightness_device.rs; we just choose the target here.
+ #[inline]
+ fn next_target_raw(raw: i32, max_raw: i32, dir: i8) -> i32 {
+     if max_raw <= 0 {
+@@ -197,7 +198,7 @@ impl SettingsDaemon {
+     #[zbus(property)]
+     async fn set_display_brightness(&self, value: i32) {
+         if let Some(logind_session) = self.logind_session.as_ref() {
+-            // Align with slider behavior and device clamp: floor at 1 for backlight
++            // Align with slider behavior and device clamp: floor at 0
+             let max = self.display_brightness_device.max_brightness();
+             let min = self.display_brightness_device.min_brightness() as i32;
+ 

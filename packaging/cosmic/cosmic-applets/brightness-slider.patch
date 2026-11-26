@@ -1,0 +1,256 @@
+diff --git i/cosmic-applet-battery/src/app.rs w/cosmic-applet-battery/src/app.rs
+index 85cb8c6..86bb8d6 100644
+--- i/cosmic-applet-battery/src/app.rs
++++ w/cosmic-applet-battery/src/app.rs
+@@ -6,7 +6,7 @@ use crate::{
+         Power, PowerProfileRequest, PowerProfileUpdate, get_charging_limit,
+         power_profile_subscription, set_charging_limit, unset_charging_limit,
+     },
+-    config,
++    brightness_curve, config,
+     dgpu::{Entry, GpuUpdate, dgpu_subscription},
+     fl,
+ };
+@@ -87,6 +87,10 @@ struct CosmicBatteryApplet {
+     kbd_brightness: Option<i32>,
+     max_screen_brightness: Option<i32>,
+     screen_brightness: Option<i32>,
++    /// Where the screen brightness slider is, 0–100 (see brightness_curve).
++    /// Kept apart from the raw value so the slider keeps its exact spot
++    /// between raw steps.
++    screen_level: f64,
+     popup: Option<window::Id>,
+     settings_daemon_sender: Option<UnboundedSender<settings_daemon::Request>>,
+     kbd_sender: Option<UnboundedSender<KeyboardBacklightRequest>>,
+@@ -133,22 +137,28 @@ impl CosmicBatteryApplet {
+             format!("cosmic-applet-battery-level-{battery_percent}-{limited}{charging}symbolic",);
+     }
+ 
++    /// The screen's real brightness as 0–1. Never 0 while the backlight is
++    /// still on.
+     fn screen_brightness_percent(&self) -> Option<f64> {
+-        let raw = self.screen_brightness? as i64;
+-        let max = self.max_screen_brightness?.max(1) as i64;
+-        if max <= 20 {
+-            // Coarse panels (<=20 brightness levels)
+-            let rung = (raw.saturating_add(1)).min(20);
+-            Some((5 * rung) as f64 / 100.0)
+-        } else {
+-            let p = ((raw * 100 + max / 2) / max).clamp(1, 100) as f64;
+-            Some(p / 100.0)
++        let raw = self.screen_brightness?;
++        let max = self.max_screen_brightness?.max(1);
++        let p = (f64::from(raw) / f64::from(max)).clamp(0.0, 1.0);
++        Some(if raw > 0 { p.max(0.0001) } else { 0.0 })
++    }
++
++    /// Move the slider to match the screen, unless it's already on a spot
++    /// that gives this raw value.
++    fn sync_screen_level(&mut self) {
++        if let (Some(raw), Some(max)) = (self.screen_brightness, self.max_screen_brightness) {
++            if brightness_curve::raw(self.screen_level, max) != raw {
++                self.screen_level = brightness_curve::level_of_raw(raw, max);
++            }
+         }
+     }
+ 
+     fn update_display(&mut self) {
+         let screen_brightness = if let Some(percent) = self.screen_brightness_percent() {
+-            if percent < 0.011 {
++            if percent == 0.0 {
+                 "off"
+             } else if percent < 0.333 {
+                 "low"
+@@ -191,7 +201,7 @@ enum Message {
+     CloseRequested(window::Id),
+     SetKbdBrightness(i32),
+     ReleaseKbdBrightness,
+-    SetScreenBrightness(i32),
++    SetScreenBrightness(f64),
+     SetKbdBrightnessDebounced,
+     SetScreenBrightnessDebounced,
+     ReleaseScreenBrightness,
+@@ -265,24 +275,16 @@ impl cosmic::Application for CosmicBatteryApplet {
+                     return cosmic::task::message(Message::SetKbdBrightnessDebounced);
+                 }
+             }
+-            // Matching brightness calculation logic from cosmic-osd and cosmic-settings-daemon
+-            Message::SetScreenBrightness(brightness) => {
+-                let snapped = if let Some(max) = self.max_screen_brightness {
+-                    if max > 0 && max <= 20 {
+-                        // Coarse: map raw→k by round, then back to raw setpoint round(k*max/20)
+-                        let k = ((brightness as i64 * 20 + (max as i64) / 2) / (max as i64))
+-                            .clamp(0, 20);
+-                        (((k * (max as i64)) + 10) / 20) as i32
+-                    } else {
+-                        brightness
+-                    }
+-                } else {
+-                    brightness
+-                };
+-                self.screen_brightness = Some(snapped);
++            // The left half of the slider covers 0–30% light, the right half
++            // 30–100%, so dark values are precise; it goes all the way to 0.
++            Message::SetScreenBrightness(level) => {
++                self.screen_level = level.clamp(0.0, 100.0);
++                if let Some(max) = self.max_screen_brightness {
++                    self.screen_brightness = Some(brightness_curve::raw(self.screen_level, max));
++                }
++                self.update_display();
+                 if !self.dragging_screen_brightness {
+                     self.dragging_screen_brightness = true;
+-                    self.update_display();
+                     return cosmic::task::message(Message::SetScreenBrightnessDebounced);
+                 }
+             }
+@@ -517,10 +519,14 @@ impl cosmic::Application for CosmicBatteryApplet {
+                 }
+                 settings_daemon::Event::MaxDisplayBrightness(max_brightness) => {
+                     self.max_screen_brightness = Some(max_brightness);
++                    self.sync_screen_level();
++                    self.update_display();
+                 }
+                 settings_daemon::Event::DisplayBrightness(brightness) => {
+                     if !self.dragging_screen_brightness {
+                         self.screen_brightness = Some(brightness);
++                        self.sync_screen_level();
++                        self.update_display();
+                     }
+                 }
+             },
+@@ -763,8 +769,8 @@ impl cosmic::Application for CosmicBatteryApplet {
+             );
+         }
+ 
+-        if let Some(max_screen_brightness) = self.max_screen_brightness {
+-            if let Some(screen_brightness) = self.screen_brightness {
++        if self.max_screen_brightness.is_some() {
++            if self.screen_brightness.is_some() {
+                 content.push(
+                     padded_control(
+                         row![
+@@ -772,20 +778,12 @@ impl cosmic::Application for CosmicBatteryApplet {
+                                 .size(24)
+                                 .symbolic(true),
+                             slider(
+-                                0..=max_screen_brightness,
+-                                screen_brightness,
++                                0.0..=100.0,
++                                self.screen_level,
+                                 Message::SetScreenBrightness
+                             )
++                            .step(0.1)
+                             .on_release(Message::ReleaseScreenBrightness),
+-                            container(
+-                                text(format!(
+-                                    "{:.0}%",
+-                                    self.screen_brightness_percent().unwrap_or(0.) * 100.
+-                                ))
+-                                .size(16)
+-                            )
+-                            .width(Length::Fixed(40.0))
+-                            .align_x(Alignment::End)
+                         ]
+                         .spacing(12),
+                     )
+diff --git i/cosmic-applet-battery/src/brightness_curve.rs w/cosmic-applet-battery/src/brightness_curve.rs
+new file mode 100644
+index 0000000..10f5984
+--- /dev/null
++++ w/cosmic-applet-battery/src/brightness_curve.rs
+@@ -0,0 +1,83 @@
++// SPDX-License-Identifier: GPL-3.0-only
++//! The slider's curve. The left half of the slider covers the dark range
++//! (0–30% light) and the right half the rest (30–100%), along one smooth
++//! curve, so the dimmest values get the most room.
++//!
++//! The same file is in cosmic-applets, cosmic-osd and cosmic-settings-daemon
++//! (Lishkara's patches); not every one uses every function.
++#![allow(dead_code)]
++
++/// The curve's power: half-way on the slider (0.5) gives 0.5^GAMMA = 30%.
++const GAMMA: f64 = 1.736_965_594_166_206; // ln 0.3 / ln 0.5
++
++/// Slider level (0–100) → share of full light (0–1).
++pub fn light(level: f64) -> f64 {
++    (level.clamp(0.0, 100.0) / 100.0).powf(GAMMA)
++}
++
++/// Share of full light (0–1) → slider level (0–100).
++pub fn level(light: f64) -> f64 {
++    100.0 * light.clamp(0.0, 1.0).powf(1.0 / GAMMA)
++}
++
++/// Panels with this few steps keep a straight slider: every step is
++/// already far apart.
++const COARSE: i32 = 20;
++
++/// Slider level → raw backlight value.
++pub fn raw(level: f64, max: i32) -> i32 {
++    let max = max.max(0);
++    if max <= COARSE {
++        return (level.clamp(0.0, 100.0) / 100.0 * f64::from(max)).round() as i32;
++    }
++    (light(level) * f64::from(max)).round() as i32
++}
++
++/// Raw backlight value → slider level.
++pub fn level_of_raw(raw: i32, max: i32) -> f64 {
++    let (raw, max) = (f64::from(raw.max(0)), f64::from(max.max(1)));
++    if max <= f64::from(COARSE) {
++        return (raw / max * 100.0).clamp(0.0, 100.0);
++    }
++    level(raw / max)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn ends_are_zero_and_full() {
++        assert_eq!(raw(0.0, 1515), 0);
++        assert_eq!(raw(100.0, 1515), 1515);
++    }
++
++    #[test]
++    fn half_way_is_thirty_percent_light() {
++        assert!((light(50.0) - 0.30).abs() < 1e-9);
++        assert!((light(10.0) - 0.018).abs() < 0.001);
++        assert!((light(75.0) - 0.607).abs() < 0.001);
++    }
++
++    #[test]
++    fn every_dim_step_is_reachable() {
++        // With 0.1 slider steps, each of the 20 dimmest raw values has a spot.
++        let max = 1515;
++        let reached: std::collections::BTreeSet<i32> =
++            (0..=1000).map(|i| raw(f64::from(i) / 10.0, max)).collect();
++        assert!((0..=20).all(|r| reached.contains(&r)));
++    }
++
++    #[test]
++    fn coarse_panels_stay_straight() {
++        assert_eq!(raw(50.0, 10), 5);
++        assert_eq!(level_of_raw(5, 10), 50.0);
++    }
++
++    #[test]
++    fn round_trips() {
++        for r in [0, 1, 8, 76, 500, 1515] {
++            assert_eq!(raw(level_of_raw(r, 1515), 1515), r);
++        }
++    }
++}
+diff --git i/cosmic-applet-battery/src/lib.rs w/cosmic-applet-battery/src/lib.rs
+index a778f19..88e04dc 100644
+--- i/cosmic-applet-battery/src/lib.rs
++++ w/cosmic-applet-battery/src/lib.rs
+@@ -3,6 +3,7 @@
+ 
+ mod app;
+ mod backend;
++mod brightness_curve;
+ mod config;
+ mod dgpu;
+ mod localize;

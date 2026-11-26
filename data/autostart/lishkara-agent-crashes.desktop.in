@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lishkara crash help
+Comment=Offers to have an AI agent find out why a program crashed
+Exec=@BINDIR@/lishkara-agent watch-crashes
+# COSMIC only: Omarchy already offers this itself.
+OnlyShowIn=COSMIC;
+NoDisplay=true

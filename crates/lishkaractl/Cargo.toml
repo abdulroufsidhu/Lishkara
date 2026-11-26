@@ -1,0 +1,18 @@
+[package]
+name = "lishkaractl"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1.0.104"
+clap = { version = "4.6.9", features = ["derive"] }
+futures-util = "0.3.34"
+lishkara-client = { version = "0.1.0", path = "../lishkara-client" }
+lishkara-config = { version = "0.1.0", path = "../lishkara-config" }
+lishkara-hwprobe = { version = "0.1.0", path = "../lishkara-hwprobe" }
+lishkara-models = { version = "0.1.0", path = "../lishkara-models" }
+serde_json = "1.0.154"
+zbus = "6.5.0"

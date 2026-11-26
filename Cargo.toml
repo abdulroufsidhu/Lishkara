@@ -1,17 +1,21 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/noor-config",
-    "crates/noor-hwprobe",
-    "crates/noor-models",
-    "crates/noor-client",
-    "crates/noor-assistd",
-    "crates/noorctl",
-    "crates/noor-shell",
-    "crates/noor-assist",
-    "crates/noor-launcher",
-    "crates/noor-clipboard",
-    "crates/noor-livetext",
+    "crates/lishkara-config",
+    "crates/lishkara-hwprobe",
+    "crates/lishkara-models",
+    "crates/lishkara-client",
+    "crates/lishkara-assistd",
+    "crates/lishkaractl",
+    "crates/lishkara-shell",
+    "crates/lishkara-assist",
+    "crates/lishkara-launcher",
+    "crates/lishkara-clipboard",
+    "crates/lishkara-livetext",
+    "crates/lishkara-settings",
+    "crates/lishkara-clipboard-applet",
+    "crates/lishkara-agents",
+    "crates/lishkara-agents-applet",
 ]
 
 [workspace.package]

@@ -25,7 +25,7 @@
 
 ## Tiers
 
-`noor-hwprobe` assigns a tier on first boot. The user can override it.
+`lishkara-hwprobe` assigns a tier on first boot. The user can override it.
 
 | Tier | Rule (all must hold) | Intelligence defaults |
 |---|---|---|
@@ -48,8 +48,8 @@ Other defaults that follow the tier:
 ## The probe
 
 ```sh
-noor-hwprobe          # human-readable summary
-noor-hwprobe --json   # machine-readable, used by the installer and Settings
+lishkara-hwprobe          # human-readable summary
+lishkara-hwprobe --json   # machine-readable, used by the installer and Settings
 ```
 
 | What | Where it comes from |

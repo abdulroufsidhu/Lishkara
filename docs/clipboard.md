@@ -5,20 +5,21 @@ GNOME's Pano. **Copied images are read automatically**, on this machine, so
 you can search screenshots by the words in them and copy their text.
 
 ```
-╭─ Clipboard  [🔍 search…        ]  ✓All │ Text │ Images │ Pinned     5 items  Clear  ✕ ─╮
+╭─ Clipboard  [🔍 search…        ]  ✓All │ Text │ Images │ Pinned   5 items  ⚙  Clear  ✕ ─╮
 │ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐                      │
 │ │ Text · now  ☆│ │ Text · 2 min ☆│ │ Image · 5 min☆│ │ Text · 1 h   ★│                      │
 │ │ sudo pacman  │ │ https://wiki…│ │   [picture]  │ │ Meeting moved│                      │
 │ │  -Syu        │ │              │ │ Text: Total… │ │ to Thursday… │                      │
-│ │     Ask Noor │ │     Ask Noor │ │ Select text… │ │     Ask Noor │                      │
+│ │     Ask Lishkara │ │     Ask Lishkara │ │ Select text… │ │     Ask Lishkara │                      │
 │ └──────────────┘ └──────────────┘ └──────────────┘ └──────────────┘                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
 ## Using it
 
-**Super+V** opens it (or *Clipboard History* in the app launcher). Press
-Super+V again or Esc to close it.
+**Super+V** opens it, or the **clipboard button** on the left of the top
+panel, or *Clipboard History* in the app launcher. Press Super+V (or the
+button) again, or Esc, to close it.
 
 | Action | Result |
 |---|---|
@@ -27,10 +28,11 @@ Super+V again or Esc to close it.
 | Enter, or click a card | Put it back on the clipboard and close; then paste with Ctrl+V |
 | Shift+Enter | For an image: copy all the text found in it |
 | Space, or **Select text** | For an image: open **Live Text**, below |
-| **Ask Noor** | Open the [assistant](explain.md) on that text (explain, summarize, translate, ask) |
+| **Ask Lishkara** | Open the [assistant](explain.md) on that text (explain, summarize, translate, ask) |
 | ☆ | Pin it: pinned items are kept forever and survive **Clear** |
 | 🗑 or Delete | Remove it (Delete works while the search field is empty) |
 | **Clear** | Remove everything except pinned items |
+| **⚙** | [Settings](ai-settings.md): turn AI on or off, choose the text model, download or remove models, stop saving copies |
 
 Newest first. Copying something that's already in the history moves it to
 the front instead of adding it twice.
@@ -38,7 +40,7 @@ the front instead of adding it twice.
 ## Text in images
 
 When you copy an image (a screenshot, an image from a web page or a chat),
-Noor's OCR model reads it in the background. The card says *Reading text…*,
+Lishkara's OCR model reads it in the background. The card says *Reading text…*,
 then shows what it found. This takes about a second and happens only once per
 image; the model is unloaded again when idle ([assistd](assistd.md)). The
 text is saved with the item, so search, Shift+Enter and Live Text are instant
@@ -57,17 +59,19 @@ image fills the screen, and you select text **right on it**, like on a phone:
   your accent color, one band per line. Press outside the text to clear it.
 - **Ctrl+C** or **Copy** copies the selection (lines keep their line
   breaks). **Ctrl+A** or **Select all** selects everything.
-- **Copy all text** copies everything and closes; **Ask Noor** sends the
+- **Copy all text** copies everything and closes; **Ask Lishkara** sends the
   selection (or all of it) to the [assistant](explain.md).
 - **Esc** goes back to the cards.
 
-Selection works word by word: `noor-assistd` returns a box for every word
+Selection works word by word: `lishkara-assistd` returns a box for every word
 (`OcrWords`, see [architecture](architecture.md#d-bus-api-v1)). The widget
-is its own crate, `noor-livetext`, so the screenshot tool and the image
-viewer can use it too. Images read by an older `noor-assistd` (before Live
+is its own crate, `lishkara-livetext`, so the screenshot tool and the image
+viewer can use it too. Images read by an older `lishkara-assistd` (before Live
 Text) get one box per line instead, so a whole line is selected at a time.
 
 ## Settings
+
+Click **⚙** in the window ([settings](ai-settings.md)), or edit the file:
 
 ```toml
 [clipboard]
@@ -78,44 +82,50 @@ ocr       = true   # read the text in copied images
 
 ## Privacy
 
-- Everything stays on this machine, in `~/.local/share/noor/clipboard/`.
+- Everything stays on this machine, in `~/.local/share/lishkara/clipboard/`.
   Nothing is uploaded, and OCR runs locally.
 - Passwords copied from a password manager are **not saved**: managers mark
   them as secret (`x-kde-passwordManagerHint`, or wl-clipboard's "sensitive"
-  state) and Noor skips them.
+  state) and Lishkara skips them.
 - The history isn't encrypted; it's protected like your other files. Use
   **Clear**, or delete that folder, to remove it.
 - Very large copies (text over 4 MB, images over 32 MB) are skipped.
 
 ## How it works
 
-- **Recording:** `noor-clipboard watch` is started with a COSMIC session (an
+- **Recording:** `lishkara-clipboard watch` is started with a COSMIC session (an
   autostart entry with `OnlyShowIn=COSMIC`, so other desktops with their
   own clipboard history, like Omarchy, aren't affected). It replaces itself
-  with `wl-paste --watch noor-clipboard store`, which runs `store` once per
+  with `wl-paste --watch lishkara-clipboard store`, which runs `store` once per
   copy with that copy's content: about 0.2 MB of memory between copies.
   Taking the content from `wl-paste` (not asking the clipboard again) means
   quick successive copies are all saved correctly.
-- **Images:** saved as PNG; `noor-clipboard ocr <id>` then asks
-  `noor-assistd` to read it and stores the text and the box of each word
+- **Images:** saved as PNG; `lishkara-clipboard ocr <id>` then asks
+  `lishkara-assistd` to read it and stores the text and the box of each word
   (`items/<id>.words.json`).
 - **Storage:** `index.json` (newest first) plus one file per image or long
   text. Every change takes a file lock and writes the index atomically, so
   the recorder, OCR and the window never get in each other's way.
 - **Window:** libcosmic, so it follows the COSMIC theme. It's a layer-shell
-  surface (namespace `noor-clipboard`) above the dock. It holds a lock while
+  surface (namespace `lishkara-clipboard`) above the dock. It holds a lock while
   open; starting it again closes it, and a crashed window never blocks the
   next one.
+- **Panel button:** `lishkara-clipboard-applet`, a COSMIC panel applet
+  (`X-CosmicApplet=true`). `scripts/install-user.sh` adds it to the left of
+  the top panel (after Workspaces and Applications) through
+  `scripts/panel-applet.sh`, which only appends it to your panel's
+  `plugins_wings` and leaves everything else as it is. Clicking it runs
+  `lishkara-clipboard`, which opens the window, or closes it when it's open.
 - **Shortcut:** `scripts/install-user.sh` adds Super+V to COSMIC's custom
   shortcuts (`~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom`)
   only if you have none yet; otherwise add it in COSMIC Settings → Keyboard
-  → Custom shortcuts: command `noor-clipboard`.
+  → Custom shortcuts: command `lishkara-clipboard`.
 
 From a terminal:
 
 ```sh
-noor-clipboard list     # the history, newest first
-noor-clipboard clear    # delete all but pinned items
+lishkara-clipboard list     # the history, newest first
+lishkara-clipboard clear    # delete all but pinned items
 ```
 
 ## Testing notes

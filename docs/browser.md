@@ -6,7 +6,7 @@
 
 Google **blocked Google account sync for third-party Chromium builds in March
 2021**. Arch's `chromium` package can't legitimately sync bookmarks, passwords
-or history with a Google account. Noor's requirement is sync, so the default
+or history with a Google account. Lishkara's requirement is sync, so the default
 browser is **Google Chrome** (proprietary, free, Chromium-based). See
 [ADR 0007](decisions/0007-chrome-with-sync.md).
 
@@ -17,7 +17,7 @@ survives Chrome updates.
 
 ### 1. Managed policies
 
-File: `/etc/opt/chrome/policies/managed/noor.json`
+File: `/etc/opt/chrome/policies/managed/lishkara.json`
 
 | Setting | Effect |
 |---|---|
@@ -42,7 +42,7 @@ Google renames these policies every few releases. Verify the exact names against
 VA-API drivers: `intel-media-driver` (Broadwell and newer, including the
 reference laptop) or `libva-intel-driver` (Sandy Bridge and older).
 
-### What Noor does **not** do
+### What Lishkara does **not** do
 
 It doesn't disable **site isolation**. That's a common "save RAM" tip, but it
 weakens protection against malicious websites, and the savings aren't worth it.

@@ -1,6 +1,6 @@
 # assistd: the model service
 
-`noor-assistd` owns every local AI model. Clients never load models
+`lishkara-assistd` owns every local AI model. Clients never load models
 themselves; they call `assistd` over D-Bus. API reference:
 [architecture.md](architecture.md#d-bus-api-v1).
 
@@ -8,9 +8,9 @@ themselves; they call `assistd` over D-Bus. API reference:
 
 ```
    (not running: 0 MB)
-        │ first D-Bus call to io.github.abdulroufsidhu.Noor.Assist
+        │ first D-Bus call to io.github.abdulroufsidhu.Lishkara.Assist
         ▼
-   dbus-daemon → systemd --user start noor-assistd.service
+   dbus-daemon → systemd --user start lishkara-assistd.service
         │
         ▼
    running, no engines loaded (5.3 MB measured)
@@ -25,8 +25,8 @@ themselves; they call `assistd` over D-Bus. API reference:
    process exits → (not running: 0 MB)
 ```
 
-- **Activation:** `data/dbus/io.github.abdulroufsidhu.Noor.Assist.service`
-  tells the session bus to start `noor-assistd.service` (a systemd user unit)
+- **Activation:** `data/dbus/io.github.abdulroufsidhu.Lishkara.Assist.service`
+  tells the session bus to start `lishkara-assistd.service` (a systemd user unit)
   when the name is first requested.
 - **Concurrent requests:** while an engine is loading, requests wait for it
   instead of starting a second load.
@@ -80,13 +80,13 @@ The D-Bus API is documented in [architecture](architecture.md#d-bus-api-v1).
 ## Running it by hand
 
 ```sh
-noor-assistd --verbose            # foreground, logs to stderr
-noorctl status                    # what is loaded
-busctl --user call io.github.abdulroufsidhu.Noor.Assist \
-  /io/github/abdulroufsidhu/Noor/Assist \
-  io.github.abdulroufsidhu.Noor.Assist1 Status
+lishkara-assistd --verbose            # foreground, logs to stderr
+lishkaractl status                    # what is loaded
+busctl --user call io.github.abdulroufsidhu.Lishkara.Assist \
+  /io/github/abdulroufsidhu/Lishkara/Assist \
+  io.github.abdulroufsidhu.Lishkara.Assist1 Status
 ```
 
 ## Logs
 
-When started by systemd: `journalctl --user -u noor-assistd -f`.
+When started by systemd: `journalctl --user -u lishkara-assistd -f`.

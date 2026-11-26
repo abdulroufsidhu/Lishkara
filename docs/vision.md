@@ -1,6 +1,6 @@
 # Vision
 
-## What Noor is
+## What Lishkara is
 
 A Linux desktop that is:
 
@@ -32,9 +32,9 @@ A Linux desktop that is:
 | Local by default | Cloud providers are opt-in, per request |
 | One toolkit in the base | GTK4 + libadwaita only; Qt is installed only if the user installs a Qt app |
 
-## What Noor is not
+## What Lishkara is not
 
-- **Not a new kernel or compositor.** Noor builds a shell and services on top of
+- **Not a new kernel or compositor.** Lishkara builds a shell and services on top of
   Arch Linux and an existing Wayland compositor.
 - **Not a cloud assistant.** Cloud models may be offered later as an opt-in
   provider, but the core works offline.

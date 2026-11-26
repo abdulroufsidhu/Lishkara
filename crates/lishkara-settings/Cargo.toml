@@ -1,0 +1,19 @@
+[package]
+name = "lishkara-settings"
+description = "Settings page: turn Lishkara's on-device AI on or off and choose its models"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+lishkara-config = { version = "0.1.0", path = "../lishkara-config" }
+lishkara-hwprobe = { version = "0.1.0", path = "../lishkara-hwprobe" }
+lishkara-models = { version = "0.1.0", path = "../lishkara-models" }
+
+[dependencies.libcosmic]
+git = "https://github.com/pop-os/libcosmic"
+rev = "be7937d5c2495d002311709d0e68c3f8f845265a"
+default-features = false
+features = ["wayland", "tokio", "winit", "multi-window"]

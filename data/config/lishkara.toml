@@ -1,0 +1,57 @@
+# Lishkara configuration — ~/.config/lishkara/lishkara.toml
+#
+# Every key is optional: delete anything you don't want to change and the
+# built-in default (shown here) is used. Reference: docs/configuration.md
+
+[intelligence]
+enabled = true            # master switch: false = assistd never loads a model
+
+[features]                # one switch per feature
+ocr      = true
+explain  = true           # Explain / Summarize / Translate / Ask (needs ~1.5 GB of models)
+describe = false          # Milestone 4
+speak    = false          # Milestone 3
+
+[assist]
+threads = 0               # 0 = number of physical cores
+engine_idle_seconds = 300 # unload an engine after this much idle time
+exit_idle_seconds   = 600 # exit assistd when nothing is loaded for this long
+
+[ocr]
+notify = true             # desktop notification after copying
+
+[llm]                     # text model engine — docs/explain.md
+server = ""               # path to llama-server; "" = search standard places
+short_model = "auto"      # model for short input: catalog id or "auto"
+long_model  = "auto"      # model for long input:  catalog id or "auto"
+long_input_tokens = 600   # route longer input to long_model (until speeds are learned)
+context = 4096            # tokens of input + output; bigger = more RAM
+max_output_tokens = 768
+translate_to = "English"
+kv_cache = "q8_0"         # "q8_0" saves ~230 MB vs "f16" at the same speed
+
+[shell]
+position   = "top"        # "top" or "bottom"
+height     = 32
+animations = true         # false = all CSS transitions and animations off
+modules    = ["workspaces", "clock", "intelligence", "network", "volume", "battery"]
+clock_format = "%a %d %b  %H:%M"
+# Optional extra modules: "launcher" (Apps button), "taskbar" (open windows).
+
+[dock]                    # pinned apps live in ~/.config/lishkara/dock.json
+enabled   = true
+icon_size = 44
+autohide  = false         # true = hidden until the pointer touches the bottom edge
+
+[clipboard]               # history: Super+V; see docs/clipboard.md
+enabled   = true
+max_items = 200           # not counting pinned items
+ocr       = true          # read the text in copied images, on this machine
+
+[agents]                  # AI coding agents: Super+Shift+A; see docs/agents.md
+default    = ""           # "claude", "codex", "opencode", … ("" = choose in the panel)
+workdir    = "~/Work"     # where they start
+crash_help = true         # "Diagnose" button when a program crashes
+
+[hardware]
+tier = "auto"             # "auto" | "essential" | "lite" | "full" | "accelerated"

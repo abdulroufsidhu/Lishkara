@@ -26,9 +26,9 @@ See [ADR 0006](decisions/0006-pocket-tts.md).
 ## "My voice": voice profiles
 
 1. **Record** 20–30 s of clean speech (quiet room, mic 15–20 cm away, normal
-   speaking tone). Noor checks the levels: peak should be around −6 to −1 dB and
+   speaking tone). Lishkara checks the levels: peak should be around −6 to −1 dB and
    average around −20 to −27 dB, with no clipping.
-2. **Clean up:** trim long pauses, high-pass at 70 Hz, normalize loudness. Noor uses
+2. **Clean up:** trim long pauses, high-pass at 70 Hz, normalize loudness. Lishkara uses
    a 20 s reference clip.
 3. **Export** a voice profile once:
    `pocket-tts export-voice ref.wav my-voice.safetensors` (12 MB).
@@ -48,10 +48,10 @@ Lessons from testing:
 | Pocket TTS weights (both models) | CC-BY-4.0 | **Credit Kyutai** (shown on the [credits](credits.md) page) |
 | Voice-cloning model | + Kyutai's acceptable-use terms | Only clone your own voice or voices with explicit consent; never pass generated audio off as a genuine recording |
 
-Noor's consent step, before downloading the cloning model:
+Lishkara's consent step, before downloading the cloning model:
 
 > ☐ I will only create voices of myself, or of people who gave me explicit
 > permission, and I won't present generated speech as a genuine recording.
 
-For content creators, Noor's docs recommend **disclosing AI narration**. Major
+For content creators, Lishkara's docs recommend **disclosing AI narration**. Major
 video platforms require labeling realistic synthetic audio anyway.

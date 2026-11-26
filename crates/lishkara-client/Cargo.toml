@@ -1,0 +1,15 @@
+[package]
+name = "lishkara-client"
+description = "Shared client code for Lishkara programs: D-Bus proxy, streaming answers, screen and clipboard input"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1.0.104"
+futures-util = "0.3.34"
+lishkara-config = { version = "0.1.0", path = "../lishkara-config" }
+serde_json = "1.0.154"
+zbus = "6.5"

@@ -1,0 +1,11 @@
+[Unit]
+Description=Download missing Lishkara models for enabled features
+# Docs: docs/models.md in the Lishkara repository.
+# Only on AC power; lishkaractl itself skips metered connections.
+ConditionACPower=true
+
+[Service]
+Type=oneshot
+ExecStart=@BINDIR@/lishkaractl models sync
+Nice=19
+IOSchedulingClass=idle

@@ -1,4 +1,0 @@
-[D-BUS Service]
-Name=io.github.abdulroufsidhu.Noor.Assist
-Exec=@BINDIR@/noor-assistd
-SystemdService=noor-assistd.service

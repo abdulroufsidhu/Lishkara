@@ -3,5 +3,10 @@
         modifiers: [Super],
         key: "v",
         description: Some("Clipboard history"),
-    ): Spawn("@BINDIR@/noor-clipboard"),
+    ): Spawn("@BINDIR@/lishkara-clipboard"),
+    (
+        modifiers: [Super, Shift],
+        key: "a",
+        description: Some("AI agent"),
+    ): Spawn("@BINDIR@/lishkara-agent"),
 }

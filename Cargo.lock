@@ -299,6 +299,7 @@ dependencies = [
  "futures-util",
  "getrandom 0.4.3",
  "serde",
+ "serde_repr",
  "tokio",
  "wayland-backend",
  "wayland-client",
@@ -1143,6 +1144,20 @@ dependencies = [
  "tracing",
  "which",
  "zbus 6.5.0",
+]
+
+[[package]]
+name = "cosmic-panel-config"
+version = "1.11.0"
+source = "git+https://github.com/pop-os/cosmic-panel#45340f50c8d59135646340f77566390832e8197e"
+dependencies = [
+ "anyhow",
+ "cosmic-config 1.0.0 (git+https://github.com/pop-os/libcosmic)",
+ "serde",
+ "smithay-client-toolkit",
+ "tracing",
+ "wayland-protocols-wlr",
+ "xdg-shell-wrapper-config",
 ]
 
 [[package]]
@@ -3079,6 +3094,7 @@ checksum = "85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104"
 dependencies = [
  "bytemuck",
  "byteorder-lite",
+ "image-webp",
  "moxcms",
  "num-traits",
  "png 0.18.1",
@@ -3500,6 +3516,7 @@ dependencies = [
  "cosmic-config 1.0.0 (git+https://github.com/pop-os/libcosmic?rev=be7937d5c2495d002311709d0e68c3f8f845265a)",
  "cosmic-freedesktop-icons",
  "cosmic-launch",
+ "cosmic-panel-config",
  "cosmic-settings-daemon-zbus",
  "cosmic-theme",
  "css-color",
@@ -3523,8 +3540,10 @@ dependencies = [
  "log",
  "palette",
  "phf 0.14.0",
+ "ron",
  "roxmltree 0.21.2",
  "rust-embed",
+ "rustix 1.1.6",
  "serde",
  "slotmap",
  "taffy",
@@ -3596,6 +3615,199 @@ name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
+
+[[package]]
+name = "lishkara-agents"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "clap",
+ "lishkara-config",
+ "serde",
+ "serde_json",
+ "ureq",
+]
+
+[[package]]
+name = "lishkara-agents-applet"
+version = "0.1.0"
+dependencies = [
+ "libcosmic",
+ "lishkara-agents",
+ "lishkara-config",
+ "tokio",
+]
+
+[[package]]
+name = "lishkara-assist"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "futures-util",
+ "libcosmic",
+ "lishkara-client",
+ "lishkara-config",
+ "serde_json",
+ "zbus 6.5.0",
+]
+
+[[package]]
+name = "lishkara-assistd"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "image",
+ "libc",
+ "lishkara-config",
+ "lishkara-hwprobe",
+ "lishkara-models",
+ "ocrs",
+ "rten",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "zbus 6.5.0",
+]
+
+[[package]]
+name = "lishkara-client"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "futures-util",
+ "lishkara-config",
+ "serde_json",
+ "zbus 6.5.0",
+]
+
+[[package]]
+name = "lishkara-clipboard"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "libc",
+ "libcosmic",
+ "lishkara-client",
+ "lishkara-config",
+ "lishkara-livetext",
+ "lishkara-settings",
+ "serde",
+ "serde_json",
+ "sha2",
+ "zbus 6.5.0",
+]
+
+[[package]]
+name = "lishkara-clipboard-applet"
+version = "0.1.0"
+dependencies = [
+ "libcosmic",
+]
+
+[[package]]
+name = "lishkara-config"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "toml 1.2.2+spec-1.1.0",
+ "toml_edit",
+]
+
+[[package]]
+name = "lishkara-hwprobe"
+version = "0.1.0"
+dependencies = [
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "lishkara-launcher"
+version = "0.1.0"
+dependencies = [
+ "gio-unix",
+ "gtk4",
+ "gtk4-layer-shell",
+ "libadwaita",
+ "lishkara-config",
+ "serde_json",
+]
+
+[[package]]
+name = "lishkara-livetext"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "image",
+ "libcosmic",
+ "lishkara-client",
+ "zbus 6.5.0",
+]
+
+[[package]]
+name = "lishkara-models"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "lishkara-config",
+ "lishkara-hwprobe",
+ "serde",
+ "sha2",
+ "toml 1.2.2+spec-1.1.0",
+ "ureq",
+]
+
+[[package]]
+name = "lishkara-settings"
+version = "0.1.0"
+dependencies = [
+ "libcosmic",
+ "lishkara-config",
+ "lishkara-hwprobe",
+ "lishkara-models",
+]
+
+[[package]]
+name = "lishkara-shell"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-channel",
+ "chrono",
+ "clap",
+ "futures-util",
+ "gio-unix",
+ "gtk4",
+ "gtk4-layer-shell",
+ "libadwaita",
+ "libc",
+ "lishkara-config",
+ "serde_json",
+ "zbus 6.5.0",
+]
+
+[[package]]
+name = "lishkaractl"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "futures-util",
+ "lishkara-client",
+ "lishkara-config",
+ "lishkara-hwprobe",
+ "lishkara-models",
+ "serde_json",
+ "zbus 6.5.0",
+]
 
 [[package]]
 name = "litemap"
@@ -3887,153 +4099,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee6cda3051665f1fb8d9e08fc35c96d5a244fb1be711a03b71118828afc9a873"
 dependencies = [
  "jni-sys 0.3.1",
-]
-
-[[package]]
-name = "noor-assist"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "futures-util",
- "libcosmic",
- "noor-client",
- "noor-config",
- "serde_json",
- "zbus 6.5.0",
-]
-
-[[package]]
-name = "noor-assistd"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "image",
- "libc",
- "noor-config",
- "noor-hwprobe",
- "noor-models",
- "ocrs",
- "rten",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "zbus 6.5.0",
-]
-
-[[package]]
-name = "noor-client"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "futures-util",
- "noor-config",
- "serde_json",
- "zbus 6.5.0",
-]
-
-[[package]]
-name = "noor-clipboard"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "libc",
- "libcosmic",
- "noor-client",
- "noor-config",
- "noor-livetext",
- "serde",
- "serde_json",
- "sha2",
- "zbus 6.5.0",
-]
-
-[[package]]
-name = "noor-config"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "serde",
- "toml 1.2.2+spec-1.1.0",
-]
-
-[[package]]
-name = "noor-hwprobe"
-version = "0.1.0"
-dependencies = [
- "rustix 1.1.6",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "noor-launcher"
-version = "0.1.0"
-dependencies = [
- "gio-unix",
- "gtk4",
- "gtk4-layer-shell",
- "libadwaita",
- "noor-config",
- "serde_json",
-]
-
-[[package]]
-name = "noor-livetext"
-version = "0.1.0"
-dependencies = [
- "libcosmic",
-]
-
-[[package]]
-name = "noor-models"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "noor-config",
- "noor-hwprobe",
- "serde",
- "sha2",
- "toml 1.2.2+spec-1.1.0",
- "ureq",
-]
-
-[[package]]
-name = "noor-shell"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "async-channel",
- "chrono",
- "clap",
- "futures-util",
- "gio-unix",
- "gtk4",
- "gtk4-layer-shell",
- "libadwaita",
- "libc",
- "noor-config",
- "serde_json",
- "zbus 6.5.0",
-]
-
-[[package]]
-name = "noorctl"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "futures-util",
- "noor-client",
- "noor-config",
- "noor-hwprobe",
- "noor-models",
- "serde_json",
- "zbus 6.5.0",
 ]
 
 [[package]]
@@ -6159,6 +6224,7 @@ dependencies = [
  "indexmap 2.14.2",
  "toml_datetime",
  "toml_parser",
+ "toml_writer",
  "winnow",
 ]
 
@@ -7615,6 +7681,15 @@ name = "xdg"
 version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2fb433233f2df9344722454bc7e96465c9d03bff9d77c248f9e7523fe79585b5"
+
+[[package]]
+name = "xdg-shell-wrapper-config"
+version = "1.11.0"
+source = "git+https://github.com/pop-os/cosmic-panel#45340f50c8d59135646340f77566390832e8197e"
+dependencies = [
+ "serde",
+ "wayland-protocols-wlr",
+]
 
 [[package]]
 name = "xkbcommon"
