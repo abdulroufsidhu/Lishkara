@@ -91,21 +91,25 @@ impl Ocr {
             .iter()
             .flatten()
             .filter_map(|line| {
-                let text = line.to_string().trim().to_string();
-                // Single characters are almost always detection noise.
-                if text.chars().count() < 2 {
-                    return None;
-                }
-                let r = line.bounding_rect();
-                let words = line
+                let words: Vec<_> = line
                     .words()
                     .map(|w| {
                         let r = w.bounding_rect();
                         (w.to_string(), r.left(), r.top(), r.width(), r.height())
                     })
                     .collect();
+                let words = drop_icons(words);
+                let text = words.iter().map(|w| w.0.as_str()).collect::<Vec<_>>().join(" ");
+                // Single characters are almost always detection noise.
+                if text.chars().count() < 2 {
+                    return None;
+                }
+                let left = words.iter().map(|w| w.1).min()?;
+                let top = words.iter().map(|w| w.2).min()?;
+                let right = words.iter().map(|w| w.1 + w.3).max()?;
+                let bottom = words.iter().map(|w| w.2 + w.4).max()?;
                 Some(Found {
-                    line: (text, r.left(), r.top(), r.width(), r.height()),
+                    line: (text, left, top, right - left, bottom - top),
                     words,
                 })
             })
@@ -120,6 +124,49 @@ impl Ocr {
         );
         Ok(found)
     }
+}
+
+/// Leave out "words" that are really icons. The text model reads any small
+/// shape as letters: a panel's Wi-Fi, battery and sound icons come out as
+/// `88D`, `$n` or `?`. They give themselves away: they're far wider than
+/// their letters would be, have no letters or digits at all, or are a short
+/// odd mix standing on their own, away from any other word.
+fn drop_icons(words: Vec<(String, i32, i32, i32, i32)>) -> Vec<(String, i32, i32, i32, i32)> {
+    let gap = |a: &(String, i32, i32, i32, i32), b: &(String, i32, i32, i32, i32)| {
+        (b.1 - (a.1 + a.3)).max(a.1 - (b.1 + b.3))
+    };
+    let keep: Vec<bool> = words
+        .iter()
+        .enumerate()
+        .map(|(i, w)| {
+            let (text, _, _, width, height) = w;
+            let chars = text.chars().count();
+            let alnum: Vec<char> = text.chars().filter(|c| c.is_alphanumeric()).collect();
+            if alnum.is_empty() {
+                return false;
+            }
+            // Letters are at most about as wide as they are tall.
+            if *width as f32 > 1.8 * *height as f32 * chars as f32 {
+                return false;
+            }
+            let alone = words
+                .iter()
+                .enumerate()
+                .all(|(j, other)| j == i || gap(w, other) > *height);
+            if alone && chars <= 3 {
+                // "US", "OK", "42", "5%" stand alone fine; "M", "$n", "8D" don't.
+                let digits = alnum.iter().all(|c| c.is_numeric());
+                let a_word = chars >= 2 && text.chars().all(char::is_alphabetic);
+                return digits || a_word;
+            }
+            true
+        })
+        .collect();
+    words
+        .into_iter()
+        .zip(keep)
+        .filter_map(|(w, k)| k.then_some(w))
+        .collect()
 }
 
 fn join(found: &[Found]) -> String {
@@ -159,6 +206,38 @@ mod tests {
 
     fn line(text: &str, x: i32, y: i32, w: i32, h: i32) -> Line {
         (text.into(), x, y, w, h)
+    }
+
+    fn word(text: &str, x: i32, w: i32, h: i32) -> (String, i32, i32, i32, i32) {
+        (text.into(), x, 10, w, h)
+    }
+
+    #[test]
+    fn panel_icons_are_not_words() {
+        // As read from a COSMIC panel screenshot: real labels, then icons.
+        let words = vec![
+            word("Workspaces", 9, 83, 16),
+            word("Applications", 116, 80, 12),
+            word("M", 221, 12, 14),
+            word("us", 646, 17, 12),
+            word("?", 682, 56, 17),
+            word("$n", 792, 148, 16),
+            word("88D", 680, 260, 18),
+        ];
+        let kept: Vec<String> = drop_icons(words).into_iter().map(|w| w.0).collect();
+        assert_eq!(kept, ["Workspaces", "Applications", "us"]);
+    }
+
+    #[test]
+    fn sentences_keep_their_short_words() {
+        let words = vec![
+            word("I", 0, 4, 14),
+            word("am", 8, 20, 14),
+            word("a", 32, 8, 14),
+            word("cat:", 44, 28, 14),
+            word("5%", 200, 20, 14),
+        ];
+        assert_eq!(drop_icons(words.clone()), words);
     }
 
     #[test]

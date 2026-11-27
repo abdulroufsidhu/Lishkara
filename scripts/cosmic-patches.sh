@@ -40,13 +40,19 @@ for pkg in "$@"; do
     tag=$(git tag | grep "^$tag_prefix-[0-9.]*\$" | sort -V | tail -1)
     [ -n "$tag" ] || { echo "Arch has no packaging for $pkg $epoch_ver" >&2; exit 1; }
     rel=${tag##*-}
+    # Our release is Arch's plus a build number (1.10.0-1.3): above Arch's, so
+    # a real update still replaces it, and one higher each time the patches
+    # change, so the installed build can be told apart.
+    n=$(cat .lishkara-build 2>/dev/null || echo 1)
+    same=$(for p in "$dir"/*.patch; do cmp -s "$p" "lishkara-$(basename "$p")" || exit 1; done && echo yes)
     # Reuse a finished build (.lishkara-version is left behind by a failed one)
     # if the patches haven't changed since.
-    if [ ! -f .lishkara-version ] && ls "$pkg-$epoch_ver-$rel.1-"*.pkg.tar.zst >/dev/null 2>&1 \
-        && (for p in "$dir"/*.patch; do cmp -s "$p" "lishkara-$(basename "$p")" || exit 1; done); then
-        echo "$pkg $epoch_ver-$rel.1 is already built."
+    if [ ! -f .lishkara-version ] && [ "$same" = yes ] \
+        && ls "$pkg-$epoch_ver-$rel.$n-"*.pkg.tar.zst >/dev/null 2>&1; then
+        echo "$pkg $epoch_ver-$rel.$n is already built."
         continue
     fi
+    [ "$same" = yes ] || n=$((n + 1))
     git checkout -q -f "$tag"
     for patch in "$dir"/*.patch; do
         name="lishkara-$(basename "$patch")"
@@ -55,10 +61,10 @@ for pkg in "$@"; do
         # Apply it right after prepare() enters the source tree.
         sed -i "/^prepare() {/,/^}/ s|^\(  cd [^ ]*\)\$|\1\n  patch -Np1 -i ../$name|" PKGBUILD
     done
-    # One step above Arch's release, so a real update still replaces it.
-    sed -i "s/^pkgrel=.*/pkgrel=$rel.1/" PKGBUILD
+    sed -i "s/^pkgrel=.*/pkgrel=$rel.$n/" PKGBUILD
     updpkgsums
-    echo "$epoch_ver-$rel.1" > .lishkara-version
+    echo "$n" > .lishkara-build
+    echo "$epoch_ver-$rel.$n" > .lishkara-version
 done
 
 # 2. Build tools: install what's missing, remove it again at the end.
@@ -87,6 +93,7 @@ done
 # 4. Install (one password prompt), then remove the build tools we added.
 files=""
 for pkg in "$@"; do
+    # The newest build (sort -V puts 1.10 after 1.9).
     files="$files $(ls "$WORK/$pkg/$pkg"-[0-9]*.pkg.tar.zst | sort -V | tail -1)"
 done
 if [ "$INSTALL" = 1 ]; then

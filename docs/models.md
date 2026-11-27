@@ -59,6 +59,7 @@ lishkaractl models remove ocr
 | `bonsai-1.7b` (Ternary Bonsai 1.7B, `PQ2_0`) | explain, short input | 463 MB | lite and up | Apache-2.0 |
 | `qwen3-1.7b` (Qwen3 1.7B, `Q4_K_M`) | explain, long input | 1.1 GB | lite and up | Apache-2.0 |
 | `bonsai-4b` (Ternary Bonsai 4B, `PQ2_0`) | explain, optional | 1.1 GB | never (opt-in, full tier) | Apache-2.0 |
+| `realesr-general-x4v3` (Real-ESRGAN, ONNX) | enhance, upscaling | 4.9 MB | never yet: not hosted; made and imported as [enhance](enhance.md#the-model-file) shows | BSD-3-Clause |
 
 ## Automatic selection
 

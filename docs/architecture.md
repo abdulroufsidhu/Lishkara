@@ -38,7 +38,8 @@ client that asks it for help over D-Bus.
 | `lishkara-shell` | GTK4 app | Layer-shell bar (workspaces, clock, battery, Assist menu) and [dock](dock.md) (pinned and running apps, minimize) |
 | `lishkara-launcher` | GTK4 app | App launcher: search installed apps, most-used first ([launcher](launcher.md)) |
 | `lishkara-clipboard` | libcosmic app + recorder | Clipboard history with text recognition in copied images ([clipboard](clipboard.md)) |
-| `lishkara-livetext` | app + library (libcosmic) | Live Text: select and copy text directly on an image. The app opens image files (Open With → Live Text); the library has the selection logic and widget, shared with the [clipboard](clipboard.md#live-text-select-text-on-the-image) ([livetext](livetext.md)) |
+| `lishkara-livetext` | library (libcosmic) | Live Text in the [clipboard](clipboard.md#live-text-select-text-on-the-image): selection logic and widget ([livetext](livetext.md)) |
+| `lishkara-enhance` | library | Auto fix and AI upscaling (Real-ESRGAN via rten) for `lishkaractl enhance` ([enhance](enhance.md)) |
 | `lishkara-settings` | library (libcosmic) | The settings page (AI master switch, features, text model, download / remove models, clipboard history on/off), shown by `lishkara-clipboard`'s ⚙; edits `lishkara.toml` and restarts `lishkara-assistd` ([settings](ai-settings.md)) |
 | `lishkara-clipboard-applet` | COSMIC panel applet | Clipboard button in the top panel (left); opens or closes the history ([clipboard](clipboard.md)) |
 | `lishkara-agents` | library + CLI (`lishkara-agent`) | Cloud coding agents (Claude Code, Codex, OpenCode, DeepSeek, …): start one in COSMIC Terminal in `~/Work`, the default agent, plan limits, crash help ([agents](agents.md)) |
@@ -50,7 +51,14 @@ Helper program: `llama-server` from PrismML's llama.cpp fork, built by
 Patched COSMIC packages: small changes to COSMIC itself live in
 `packaging/cosmic/<package>/*.patch`, and `scripts/cosmic-patches.sh` rebuilds
 the installed version from Arch's packaging with them (for example the
-[brightness slider](display-and-eye-comfort.md#brightness)).
+[brightness slider](display-and-eye-comfort.md#brightness), and
+[Live Text](livetext.md#in-the-image-viewer) and [Enhance](enhance.md) in the
+image viewer, which call `lishkaractl words` / `lishkaractl enhance`). On
+this machine COSMIC is held back from updates (`IgnoreGroup = cosmic`, kept by
+an Omarchy `pre-refresh-pacman` hook) so an update can't swap the patched
+packages out; update COSMIC on purpose and rerun the script. Each rebuild
+with changed patches gets the next build number (`1.10.0-1.2`, `-1.3`, …), so
+the installed build can be told apart; Arch's next release still replaces it.
 
 ## Why D-Bus
 

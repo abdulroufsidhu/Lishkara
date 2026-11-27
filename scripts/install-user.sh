@@ -5,7 +5,6 @@
 #   systemd unit  → ~/.config/systemd/user/lishkara-assistd.service
 #   D-Bus file    → ~/.local/share/dbus-1/services/
 #   default config→ ~/.config/lishkara/lishkara.toml (only if it doesn't exist)
-#   live text     → "Open With → Live Text" for images
 #   clipboard     → app entry, a button in COSMIC's top panel, COSMIC-only autostart of the recorder, and a
 #                   Super+V COSMIC shortcut (only if you have no custom ones)
 #   AI agents     → a button in COSMIC's top panel, a Super+Shift+A COSMIC shortcut, and COSMIC-only
@@ -25,7 +24,7 @@ COSMIC_KEYS="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSetting
 
 cargo build --release --bins
 
-for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-livetext lishkara-agent lishkara-agents-applet; do
+for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-agent lishkara-agents-applet; do
     install -Dm755 "target/release/$bin" "$BINDIR/$bin"
 done
 mkdir -p "$UNITDIR" "$DBUSDIR"
@@ -44,14 +43,17 @@ sed "s|@BINDIR@|$BINDIR|g" data/applications/io.github.abdulroufsidhu.Lishkara.C
     > "$APPDIR/io.github.abdulroufsidhu.Lishkara.ClipboardApplet.desktop"
 # The clipboard button in COSMIC's top panel (left side).
 scripts/panel-applet.sh add io.github.abdulroufsidhu.Lishkara.ClipboardApplet left
-sed "s|@BINDIR@|$BINDIR|g" data/applications/io.github.abdulroufsidhu.Lishkara.LiveText.desktop.in \
-    > "$APPDIR/io.github.abdulroufsidhu.Lishkara.LiveText.desktop"
-# Images: Open With → Live Text in the file manager.
+# Live Text and Enhance are in COSMIC's image viewer (scripts/cosmic-patches.sh);
+# the old Live Text app is gone, remove it if an earlier install left it.
+rm -f "$BINDIR/lishkara-livetext" "$APPDIR/io.github.abdulroufsidhu.Lishkara.LiveText.desktop"
 update-desktop-database "$APPDIR" 2>/dev/null || true
 sed "s|@BINDIR@|$BINDIR|g" data/autostart/lishkara-clipboard-watch.desktop.in \
     > "$AUTODIR/lishkara-clipboard-watch.desktop"
+# Icons (AI agents button, Live Text in the image viewer).
+for svg in data/icons/*.svg; do
+    install -Dm644 "$svg" "$ICONDIR/$(basename "$svg")"
+done
 # AI agents: a button at the start of the panel's right side, and crash help.
-install -Dm644 data/icons/lishkara-agents-symbolic.svg "$ICONDIR/lishkara-agents-symbolic.svg"
 sed "s|@BINDIR@|$BINDIR|g" data/applications/io.github.abdulroufsidhu.Lishkara.AgentsApplet.desktop.in \
     > "$APPDIR/io.github.abdulroufsidhu.Lishkara.AgentsApplet.desktop"
 scripts/panel-applet.sh add io.github.abdulroufsidhu.Lishkara.AgentsApplet before com.system76.CosmicAppletInputSources

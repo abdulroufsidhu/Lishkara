@@ -299,7 +299,6 @@ dependencies = [
  "futures-util",
  "getrandom 0.4.3",
  "serde",
- "serde_repr",
  "tokio",
  "wayland-backend",
  "wayland-client",
@@ -3721,6 +3720,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "lishkara-enhance"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "image",
+ "rten",
+ "rten-tensor",
+]
+
+[[package]]
 name = "lishkara-hwprobe"
 version = "0.1.0"
 dependencies = [
@@ -3745,11 +3754,7 @@ dependencies = [
 name = "lishkara-livetext"
 version = "0.1.0"
 dependencies = [
- "anyhow",
- "image",
  "libcosmic",
- "lishkara-client",
- "zbus 6.5.0",
 ]
 
 [[package]]
@@ -3803,6 +3808,7 @@ dependencies = [
  "futures-util",
  "lishkara-client",
  "lishkara-config",
+ "lishkara-enhance",
  "lishkara-hwprobe",
  "lishkara-models",
  "serde_json",

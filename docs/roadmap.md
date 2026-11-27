@@ -24,7 +24,7 @@ sound, Bluetooth. Lishkara becomes:
 | 1 | Clipboard history (Pano-style, Super+V) | Cards for everything copied. Image cards are OCR'd automatically: select and copy text right from the image (Live Text), search images by their words, Ask Lishkara about any card |
 | 2 | Screenshot tool | Capture → draw (pen, highlighter, arrow, box, blur) → Copy, Save, Copy text, or Ask |
 | 3 | Lishkara Guide + Welcome + help assistant | See below |
-| 4 | Image viewer | Opens images with Live Text built in |
+| 4 | Image viewer | COSMIC's viewer with Live Text and Enhance built in (done) |
 | 5 | Update safety nets and an installer image | Snapshots, held-back updates, an archiso image |
 
 Live Text is built once and used by all of them: `lishkara-assistd`'s OCR
@@ -70,9 +70,17 @@ features. The intelligence button becomes a COSMIC panel applet.
       COSMIC lets a background app watch the clipboard with no setup
 - [x] Live Text in the clipboard: select text right on a copied image
       (`OcrWords` with word boxes, `lishkara-livetext` widget)
-- [x] Live Text app: open any image file (Open With → Live Text,
-      `lishkara-livetext`, [docs](livetext.md))
-- [ ] Live Text in the screenshot tool and the image viewer
+- [x] Live Text app: open any image file (retired: the image viewer has it now)
+- [x] Live Text in COSMIC's image viewer: automatic, drag to select, Ctrl+C
+      (patched viewer, `lishkaractl words`, [docs](livetext.md))
+- [x] OCR leaves out icons read as words (panel icons as `88D`, `$n`)
+- [x] Enhance in the image viewer: Auto fix (no model), Clean up and Upscale
+      2×/4× (Real-ESRGAN, `lishkara-enhance`), progress, hold to compare
+      ([docs](enhance.md))
+- [ ] Enhance, later: Object eraser and background blur (need bigger models)
+- [ ] Host the Real-ESRGAN ONNX file (made by `scripts/convert-esrgan.py`)
+      so `lishkaractl models install` can fetch it
+- [ ] Live Text in the screenshot tool
 - [x] COSMIC panel applet: clipboard button in the top panel
       (`lishkara-clipboard-applet`)
 - [x] COSMIC's brightness slider reaches zero and is precise in the dark (patched

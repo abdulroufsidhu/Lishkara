@@ -1,52 +1,57 @@
 # Live Text
 
-Open any image and select its text **right on the picture**, like on a phone.
-It's the same Live Text as in the [clipboard history](clipboard.md#live-text-select-text-on-the-image),
-as an app of its own.
+Select the text in a picture **right on the picture**, like on a phone. It's
+read on this computer by [`lishkara-assistd`](assistd.md)'s OCR. Live Text is
+in two places:
 
-## Opening an image
+- **COSMIC's image viewer** (patched by Lishkara): every picture you open.
+- The [clipboard history](clipboard.md#live-text-select-text-on-the-image):
+  copied images.
 
-- In **Files**: right-click an image → **Open With** → **Live Text**.
-- From the app list: **Live Text**, then choose an image.
-- From a terminal: `lishkara-livetext picture.jpg`.
+## In the image viewer
 
-PNG, JPEG, WebP and BMP images open. The text is read on this machine by
-[`lishkara-assistd`](assistd.md) when the image opens (about a second); the bar at
-the bottom says *Reading the text…* until then.
-
-## Selecting text
+Open any picture as usual (Files, or the app list). After about a third of a
+second (so flipping through photos stays quick) its text is read, and
+lightly tinted in your accent colour. There is no mode to enter:
 
 | Action | Result |
 |---|---|
-| Point at the image | The text is faintly tinted; the pointer turns into a text cursor over words |
-| Press on a word and drag | Select; highlighted in your accent color, one band per line |
-| Ctrl+C, or **Copy** | Copy the selection (lines keep their line breaks) |
-| Ctrl+A, or **Select all** | Select everything |
-| **Copy all text** | Copy all the text in the image |
-| **Ask Lishkara** | Send the selection (or all the text) to the [assistant](explain.md) |
-| Ctrl+O | Open another image |
-| Esc | Clear the selection; with nothing selected, close |
+| Point at text | The pointer turns into a text cursor |
+| Press on a word and drag | Select; highlighted in your accent colour, across lines |
+| Drag anywhere else | Pans the picture, as before |
+| Ctrl+C | Copy the selection (lines keep their line breaks) |
+| Esc | Clear the selection |
+| **Live Text** button (first on the toolbar) | The focused mode: the picture is dimmed so the text stands out, with **Select all** and **Copy text**; Esc or **Done** leaves |
+
+The text is read again after a crop, rotation, [enhance](enhance.md) or undo.
+Pictures larger than 2800 pixels on the long side are scaled down for reading
+(faster; text that small isn't readable anyway). The picture is never changed.
+
+Icons aren't text: the OCR model reads any small shape as letters (a panel's
+Wi-Fi and battery icons come out as `88D` or `$n`), so `lishkara-assistd`
+leaves out "words" that have no letters or digits, are far wider than their
+letters could be, or are a short odd mix standing on their own. Short words
+in sentences ("I", "a", "5%") are kept.
 
 ## How it works
 
-- `lishkara-livetext` is a libcosmic app, so it follows the COSMIC theme. The
-  selection logic and the widget live in the `lishkara-livetext` library, shared
-  with the clipboard history (and later the screenshot tool and image viewer).
-- Images that aren't PNG are converted to PNG in memory for the OCR
-  (`OcrWords`, see [architecture](architecture.md#d-bus-api-v1)). The file is
-  never changed.
-- The chooser is the desktop's file chooser (XDG portal).
-- `scripts/install-user.sh` installs the app entry
-  (`io.github.abdulroufsidhu.Lishkara.LiveText.desktop`, with the image MIME
-  types, so it appears in Open With).
+- COSMIC's viewer is patched (`packaging/cosmic/cosmic-viewer/`, built and
+  installed by `scripts/cosmic-patches.sh`). The patch asks Lishkara for the
+  words with `lishkaractl words -` (a PNG in, one word per line out:
+  `x  y  width  height  line  text`), so the viewer gains no dependencies,
+  and none of this appears where Lishkara isn't installed.
+- The overlay is a tool like crop and markup (`viewer_tools::live_text`).
+  With no tool active it still takes presses that land on words; everything
+  else pans and zooms as usual.
+- The clipboard history uses the same selection logic, from the
+  `lishkara-livetext` library (a libcosmic widget).
+
+The Live Text app (Open With → Live Text) was retired once the viewer had it.
 
 ## Testing notes
 
-Checked on Hyprland and in a nested COSMIC session: a 1910×1044 Chromium
-screenshot of a GitHub page opened from the app entry, every block of text on
-it was read, and Ctrl+A / Ctrl+C worked. Without a file, the window asked for
-one with the portal's chooser.
-
-Not checked yet: GIF and TIFF (left out for now), and clicking Open With in
-COSMIC Files and dragging to select, because COSMIC has no virtual-pointer
-protocol for scripts.
+Checked in a nested COSMIC session with the installed, patched viewer: a
+Chromium screenshot of a GitHub page opened from Files had its text read and
+tinted without pressing anything, and the panel icons in an earlier
+screenshot were no longer read as words. Dragging to select and Ctrl+C are
+still to be checked by hand (COSMIC has no virtual pointer for scripts).

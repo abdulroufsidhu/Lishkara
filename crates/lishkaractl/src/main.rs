@@ -37,6 +37,27 @@ enum Cmd {
         #[arg(long)]
         no_copy: bool,
     },
+    /// Print the words in a PNG image and where they are, one per line:
+    /// x, y, width, height, line number and text, separated by tabs (pixels,
+    /// reading order). Used by the image viewer's Live Text. FILE "-" reads
+    /// the image from stdin.
+    Words { file: PathBuf },
+    /// Enhance a photo on this machine and write it as PNG. Used by the
+    /// image viewer's Enhance. FILE "-" reads the image from stdin.
+    Enhance {
+        #[arg(value_enum)]
+        mode: EnhanceMode,
+        file: PathBuf,
+        /// Where to write the PNG ("-": stdout).
+        #[arg(short, long, default_value = "-")]
+        output: PathBuf,
+        /// For upscale: 2 or 4 times bigger.
+        #[arg(long, default_value_t = 2)]
+        scale: u32,
+        /// Print "progress 0.42" lines on stderr while working (for apps).
+        #[arg(long)]
+        progress: bool,
+    },
     /// Explain text in plain words (what it means, what to do).
     Explain(Input),
     /// Summarize text in a few bullet points.
@@ -91,6 +112,16 @@ struct Input {
     verbose: bool,
 }
 
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum EnhanceMode {
+    /// Fix dark, flat or washed-out photos (no model).
+    Auto,
+    /// Make it bigger and sharper, and remove noise (AI, Real-ESRGAN).
+    Upscale,
+    /// Same size, with noise and JPEG blocks removed (AI, Real-ESRGAN).
+    Clean,
+}
+
 #[derive(Subcommand)]
 enum ModelsCmd {
     /// List catalog models and whether they're installed.
@@ -132,6 +163,14 @@ fn run(cli: Cli) -> Result<()> {
             print,
             no_copy,
         } => cmd_ocr(file, print, no_copy),
+        Cmd::Words { file } => cmd_words(&file),
+        Cmd::Enhance {
+            mode,
+            file,
+            output,
+            scale,
+            progress,
+        } => cmd_enhance(mode, &file, &output, scale, progress),
         Cmd::Explain(input) => cmd_ask(action::EXPLAIN, input, HashMap::new()),
         Cmd::Summarize(input) => cmd_ask(action::SUMMARIZE, input, HashMap::new()),
         Cmd::Translate { to, input } => {
@@ -186,6 +225,79 @@ fn run(cli: Cli) -> Result<()> {
         }
         Cmd::Models { action } => cmd_models(action),
     }
+}
+
+fn cmd_enhance(
+    mode: EnhanceMode,
+    file: &std::path::Path,
+    output: &std::path::Path,
+    scale: u32,
+    progress: bool,
+) -> Result<()> {
+    let bytes = if file.as_os_str() == "-" {
+        let mut buf = Vec::new();
+        std::io::stdin().read_to_end(&mut buf)?;
+        buf
+    } else {
+        std::fs::read(file).with_context(|| format!("cannot read {}", file.display()))?
+    };
+    let img = lishkara_enhance::load(&bytes)?;
+    let result = match mode {
+        EnhanceMode::Auto => lishkara_enhance::auto(&img),
+        EnhanceMode::Upscale | EnhanceMode::Clean => {
+            let scale = if matches!(mode, EnhanceMode::Clean) { 1 } else { scale };
+            let catalog = lishkara_models::Catalog::builtin();
+            let model = catalog
+                .by_role("esrgan", "upscale")
+                .context("the catalog has no upscaling model")?;
+            if !model.is_installed() {
+                bail!(
+                    "the upscaling model isn't installed (see docs/enhance.md: {})",
+                    model.id
+                );
+            }
+            let report = |done: f32| {
+                if progress {
+                    eprintln!("progress {done:.3}");
+                }
+            };
+            lishkara_enhance::Upscaler::load(&model.path())?.upscale(&img, scale, report)?
+        }
+    };
+    let png = lishkara_enhance::png(&result)?;
+    if output.as_os_str() == "-" {
+        std::io::stdout().lock().write_all(&png)?;
+    } else {
+        std::fs::write(output, png).with_context(|| format!("cannot write {}", output.display()))?;
+    }
+    Ok(())
+}
+
+fn cmd_words(file: &std::path::Path) -> Result<()> {
+    if !Config::load()?.feature_enabled(feature::OCR) {
+        bail!("OCR is turned off in {}", paths::config_file().display());
+    }
+    let png = if file.as_os_str() == "-" {
+        let mut buf = Vec::new();
+        std::io::stdin().read_to_end(&mut buf)?;
+        buf
+    } else {
+        std::fs::read(file).with_context(|| format!("cannot read {}", file.display()))?
+    };
+    let (_, words) = zbus::block_on(async {
+        let conn = lishkara_client::connect().await?;
+        lishkara_client::proxy(&conn)
+            .await?
+            .ocr_words(&png)
+            .await
+            .map_err(explain_error)
+    })?;
+    let mut out = std::io::stdout().lock();
+    for (text, x, y, w, h, line) in words {
+        let text = text.replace(['\t', '\n', '\r'], " ");
+        writeln!(out, "{x}\t{y}\t{w}\t{h}\t{line}\t{text}")?;
+    }
+    Ok(())
 }
 
 fn cmd_ocr(file: Option<PathBuf>, print: bool, no_copy: bool) -> Result<()> {

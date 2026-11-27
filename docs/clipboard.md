@@ -65,8 +65,8 @@ image fills the screen, and you select text **right on it**, like on a phone:
 
 Selection works word by word: `lishkara-assistd` returns a box for every word
 (`OcrWords`, see [architecture](architecture.md#d-bus-api-v1)). The widget
-is its own crate, `lishkara-livetext`, so the screenshot tool and the image
-viewer can use it too. Images read by an older `lishkara-assistd` (before Live
+is its own crate, `lishkara-livetext`, so the screenshot tool can use it too
+(the [image viewer](livetext.md#in-the-image-viewer) has its own, in its patch). Images read by an older `lishkara-assistd` (before Live
 Text) get one box per line instead, so a whole line is selected at a time.
 
 ## Settings

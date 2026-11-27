@@ -35,6 +35,30 @@ license    = "MIT OR Apache-2.0"
 gated      = false
 min_tier   = "essential"
 
+# ── Photo enhancement (feature "enhance"), run with rten ────────────────────
+# Real-ESRGAN publishes PyTorch weights only. This ONNX file is made from the
+# official realesr-general-x4v3.pth (v0.2.5.0 release, SHA-256
+# 8dc7edb9ac80ccdc30c3a5dca6616509367f05fbc184ad95b731f05bece96292) by
+# scripts/convert-esrgan.py (torch 2.15.0, byte-identical on every run).
+# It isn't hosted anywhere yet (url = ""): make it with that script, then
+# `lishkaractl models import realesr-general-x4v3.onnx`.
+
+[[model]]
+id         = "realesr-general-x4v3"
+name       = "Real-ESRGAN general (4×)"
+feature    = "enhance"
+engine     = "esrgan"
+role       = "upscale"
+url        = ""
+file       = "realesr-general-x4v3.onnx"
+sha256     = "172ffcd07e051bc20410d782ba2a91ef980927a1845c9e47d24df2c90d6f2432"
+size_bytes = 4866409
+ram_mb     = 300
+license    = "BSD-3-Clause"
+gated      = false
+min_tier   = "essential"
+optional   = true
+
 # ── Text models (feature "explain"), run by llama-server ────────────────────
 # role "short": default for short input (fast writing, low RAM).
 # role "long":  default for long input (reads input ~2× faster).

@@ -208,6 +208,12 @@ pub fn install(
         progress(model.size_bytes, model.size_bytes);
         return Ok(dest);
     }
+    if model.url.is_empty() {
+        bail!(
+            "{} can't be downloaded yet; make the file as docs/models.md describes, then `lishkaractl models import FILE`",
+            model.id
+        );
+    }
     let dir = dest.parent().expect("model path has a parent");
     fs::create_dir_all(dir).with_context(|| format!("cannot create {}", dir.display()))?;
     let part = dest.with_extension(format!(
@@ -373,10 +379,16 @@ mod tests {
         for m in &c.models {
             assert_eq!(m.sha256.len(), 64, "{} sha256", m.id);
             assert!(m.size_bytes > 0);
-            assert!(m.url.starts_with("https://"), "{} must use https", m.id);
+            // Empty: not hosted yet, import only (see install()).
+            assert!(
+                m.url.is_empty() || m.url.starts_with("https://"),
+                "{} must use https",
+                m.id
+            );
         }
         assert!(c.by_role("ocrs", "detection").is_some());
         assert!(c.by_role("ocrs", "recognition").is_some());
+        assert!(c.by_role("esrgan", "upscale").is_some());
     }
 
     #[test]

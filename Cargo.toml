@@ -16,6 +16,7 @@ members = [
     "crates/lishkara-clipboard-applet",
     "crates/lishkara-agents",
     "crates/lishkara-agents-applet",
+    "crates/lishkara-enhance",
 ]
 
 [workspace.package]
