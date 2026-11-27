@@ -59,6 +59,24 @@ gated      = false
 min_tier   = "essential"
 optional   = true
 
+# Lift the subject: U²-Netp (Xuebin Qin et al., Apache-2.0), as converted to
+# ONNX and published by rembg (MIT). Checksum taken 2026-11-27.
+[[model]]
+id         = "u2netp"
+name       = "U²-Netp (subject)"
+feature    = "enhance"
+engine     = "u2net"
+role       = "subject"
+url        = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx"
+file       = "u2netp.onnx"
+sha256     = "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"
+size_bytes = 4574861
+ram_mb     = 150
+license    = "Apache-2.0"
+gated      = false
+min_tier   = "essential"
+optional   = true
+
 # ── Text models (feature "explain"), run by llama-server ────────────────────
 # role "short": default for short input (fast writing, low RAM).
 # role "long":  default for long input (reads input ~2× faster).

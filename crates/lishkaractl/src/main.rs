@@ -120,6 +120,10 @@ enum EnhanceMode {
     Upscale,
     /// Same size, with noise and JPEG blocks removed (AI, Real-ESRGAN).
     Clean,
+    /// The main person or thing alone, transparent around it (AI, U²-Netp).
+    Cutout,
+    /// Blur everything but the main person or thing (AI, U²-Netp).
+    Blur,
 }
 
 #[derive(Subcommand)]
@@ -242,35 +246,65 @@ fn cmd_enhance(
         std::fs::read(file).with_context(|| format!("cannot read {}", file.display()))?
     };
     let img = lishkara_enhance::load(&bytes)?;
-    let result = match mode {
-        EnhanceMode::Auto => lishkara_enhance::auto(&img),
-        EnhanceMode::Upscale | EnhanceMode::Clean => {
-            let scale = if matches!(mode, EnhanceMode::Clean) { 1 } else { scale };
-            let catalog = lishkara_models::Catalog::builtin();
-            let model = catalog
-                .by_role("esrgan", "upscale")
-                .context("the catalog has no upscaling model")?;
-            if !model.is_installed() {
-                bail!(
-                    "the upscaling model isn't installed (see docs/enhance.md: {})",
-                    model.id
-                );
-            }
-            let report = |done: f32| {
-                if progress {
-                    eprintln!("progress {done:.3}");
-                }
-            };
-            lishkara_enhance::Upscaler::load(&model.path())?.upscale(&img, scale, report)?
+    let catalog = lishkara_models::Catalog::builtin();
+    let model_path = |engine: &str, role: &str| -> Result<std::path::PathBuf> {
+        let model = catalog
+            .by_role(engine, role)
+            .with_context(|| format!("the catalog has no {engine} model"))?;
+        if !model.is_installed() {
+            bail!(
+                "the {} model isn't installed: lishkaractl models install {}",
+                model.display_name(),
+                model.id
+            );
         }
+        Ok(model.path())
     };
-    let png = lishkara_enhance::png(&result)?;
+    let png = match mode {
+        EnhanceMode::Cutout | EnhanceMode::Blur => {
+            let segmenter = lishkara_enhance::Segmenter::load(&model_path("u2net", "subject")?)?;
+            let mask = segmenter.mask(&img)?;
+            if !lishkara_enhance::found(&mask) {
+                bail!("no clear subject found in this picture");
+            }
+            if matches!(mode, EnhanceMode::Cutout) {
+                lishkara_enhance::png(&lishkara_enhance::cutout(&img, &mask))?
+            } else {
+                lishkara_enhance::png(&lishkara_enhance::blur_background(&img, &mask))?
+            }
+        }
+        _ => lishkara_enhance::png(&enhance_rgb(mode, &img, scale, progress, &model_path)?)?,
+    };
     if output.as_os_str() == "-" {
         std::io::stdout().lock().write_all(&png)?;
     } else {
         std::fs::write(output, png).with_context(|| format!("cannot write {}", output.display()))?;
     }
     Ok(())
+}
+
+/// Auto fix, clean up and upscale: a new RGB picture.
+fn enhance_rgb(
+    mode: EnhanceMode,
+    img: &lishkara_enhance::RgbImage,
+    scale: u32,
+    progress: bool,
+    model_path: &dyn Fn(&str, &str) -> Result<std::path::PathBuf>,
+) -> Result<lishkara_enhance::RgbImage> {
+    Ok(match mode {
+        EnhanceMode::Auto => lishkara_enhance::auto(img),
+        EnhanceMode::Upscale | EnhanceMode::Clean => {
+            let scale = if matches!(mode, EnhanceMode::Clean) { 1 } else { scale };
+            let report = |done: f32| {
+                if progress {
+                    eprintln!("progress {done:.3}");
+                }
+            };
+            lishkara_enhance::Upscaler::load(&model_path("esrgan", "upscale")?)?
+                .upscale(img, scale, report)?
+        }
+        EnhanceMode::Cutout | EnhanceMode::Blur => unreachable!("handled by cmd_enhance"),
+    })
 }
 
 fn cmd_words(file: &std::path::Path) -> Result<()> {

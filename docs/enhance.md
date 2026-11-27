@@ -9,6 +9,8 @@ vivo phones. It lives in COSMIC's image viewer, next to
 | **Auto fix** | Brightens dark photos, balances flat or washed-out ones, brings out shadow detail, lifts dull colours a little | Instant (0.1 s for 1280×720), no model |
 | **Clean up** | Same size; removes noise and JPEG blocks (grainy phone photos, screenshots of screenshots) | About 5 s for 640×360 |
 | **Upscale 2×** / **4×** | Bigger and sharper; removes noise and JPEG blocks | About 4 s for 640×360, 35 s for full HD (8-thread laptop CPU) |
+| **Copy subject** | The main person or thing without its background, on the clipboard (a PNG with transparency): paste it into a chat, a document or another picture | Under a second |
+| **Blur background** | The portrait look: the main person or thing stays sharp, the rest is blurred | Under a second |
 
 While Clean up or Upscale works, the toolbar shows how far it has got
 (*37%*). The result is an ordinary edit, like a crop: a message says
@@ -40,6 +42,27 @@ Classic image processing, no AI (`lishkara-enhance`, `auto.rs`):
 We looked at small "low-light" models first. The good small one (Zero-DCE++)
 is licensed for non-commercial use only, and the classic method is instant
 and predictable.
+
+## Copy subject and Blur background
+
+Both start from a mask of the photo's main subject, made by U²-Netp (Xuebin
+Qin et al., [U²-Net](https://github.com/xuebinqin/U-2-Net), Apache-2.0; 4.6
+MB), the small version of a "salient object" model: it finds whatever the
+photo is *of*. It reads a 320×320 copy; the mask is scaled back up and its
+edge softened, so hair and fur fade out instead of being cut with a hard line.
+
+- **Copy subject** trims the picture to the subject (plus a small margin)
+  and makes everything else transparent. It's put on the clipboard, not
+  applied as an edit.
+- **Blur background** blurs the whole picture (the strength grows with its
+  size), then puts the subject back sharp, with a feathered edge. It's an
+  edit like the others: Compare, undo and Save work.
+
+It picks the *main* subject: in a picture of many things, small ones count as
+background. When nothing stands out it says *no clear subject found*.
+
+The model file is rembg's ONNX conversion (rembg is MIT), downloaded once:
+`lishkaractl models install u2netp`.
 
 ## Upscale
 
@@ -81,6 +104,8 @@ lishkaractl enhance upscale photo.jpg -o bigger.png            # 2×
 lishkaractl enhance upscale --scale 4 photo.jpg -o bigger.png
 lishkaractl enhance clean photo.jpg -o clean.png               # same size
 lishkaractl enhance clean --progress photo.jpg -o clean.png     # "progress 0.42" lines on stderr
+lishkaractl enhance cutout photo.jpg -o subject.png             # transparent around the subject
+lishkaractl enhance blur photo.jpg -o portrait.png
 lishkaractl enhance auto - < photo.png > fixed.png              # stdin → stdout
 ```
 
@@ -88,7 +113,8 @@ Input: PNG, JPEG or WebP. Output: PNG.
 
 ## How it fits together
 
-- `crates/lishkara-enhance`: the auto fix and the upscaler (a library).
+- `crates/lishkara-enhance`: the auto fix, the upscaler and the subject
+  mask (a library).
 - `lishkaractl enhance`: runs them in its own process, so nothing stays in
   memory afterwards; no daemon is involved.
 - COSMIC's image viewer, patched (`packaging/cosmic/cosmic-viewer/`, built

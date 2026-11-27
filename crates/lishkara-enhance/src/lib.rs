@@ -7,17 +7,21 @@
 //! - [`Upscaler`]: make a photo 2× or 4× bigger and sharper with
 //!   Real-ESRGAN's small general model (`realesr-general-x4v3`, BSD-3), which
 //!   also removes noise and JPEG blocks. Runs on the CPU in tiles.
+//! - [`Segmenter`]: lift the subject (person or thing) out of a photo, to
+//!   cut it out or blur the background, with U²-Netp (Apache-2.0).
 //!
 //! See `docs/enhance.md`.
 
 mod auto;
+mod subject;
 mod upscale;
 
 pub use auto::auto;
+pub use subject::{Segmenter, blur_background, cutout, found};
 pub use upscale::{MAX_UPSCALE_PIXELS, Upscaler};
 
 use anyhow::{Context, Result};
-use image::RgbImage;
+pub use image::RgbImage;
 
 /// Read an image (PNG, JPEG or WebP) for enhancing. Transparency is dropped.
 pub fn load(bytes: &[u8]) -> Result<RgbImage> {
@@ -26,8 +30,13 @@ pub fn load(bytes: &[u8]) -> Result<RgbImage> {
         .into_rgb8())
 }
 
-/// Encode as PNG.
-pub fn png(img: &RgbImage) -> Result<Vec<u8>> {
+/// Encode as PNG (RGB, or RGBA for a cutout).
+pub fn png<P, C>(img: &image::ImageBuffer<P, C>) -> Result<Vec<u8>>
+where
+    P: image::PixelWithColorType,
+    [P::Subpixel]: image::EncodableLayout,
+    C: std::ops::Deref<Target = [P::Subpixel]>,
+{
     let mut out = Vec::new();
     img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)?;
     Ok(out)

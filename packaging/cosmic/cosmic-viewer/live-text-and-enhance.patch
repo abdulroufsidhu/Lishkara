@@ -137,10 +137,10 @@ index 9cb0b66..0183608 100644
      fn on_app_exit(&mut self) -> Option<Self::Message> {
 diff --git i/cosmic-viewer/src/app/enhance.rs w/cosmic-viewer/src/app/enhance.rs
 new file mode 100644
-index 0000000..a8660f8
+index 0000000..8d047ed
 --- /dev/null
 +++ w/cosmic-viewer/src/app/enhance.rs
-@@ -0,0 +1,384 @@
+@@ -0,0 +1,470 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Enhance: improve the picture on this computer, like phones do.
@@ -150,9 +150,14 @@ index 0000000..a8660f8
 +//! - Clean up: the same size, with noise and JPEG blocks removed.
 +//! - Upscale 2× / 4×: bigger and sharper, with noise and JPEG blocks removed.
 +//!
-+//! The last two use Real-ESRGAN, a small AI model, on pictures up to full HD,
-+//! and show their progress in the toolbar. After an enhance, hold Compare to
-+//! see the picture as it was.
++//! - Copy subject: the main person or thing without its background, to paste
++//!   anywhere (like lifting the subject on a phone).
++//! - Blur background: the portrait look.
++//!
++//! Clean up and Upscale use Real-ESRGAN, a small AI model, on pictures up to
++//! full HD, and show their progress in the toolbar; the subject ones use
++//! U²-Netp (under a second). After an enhance, hold Compare to see the
++//! picture as it was.
 +//!
 +//! The work is done by Lishkara's `lishkaractl enhance`, so the viewer gains
 +//! no dependencies and the button only appears where Lishkara is installed.
@@ -161,11 +166,12 @@ index 0000000..a8660f8
 +use super::{CosmicViewer, live_text};
 +use crate::{
 +    fl,
-+    message::{EditMessage, EnhanceMessage, EnhanceKind, ViewerMessage},
++    message::EnhanceMessage as Msg,
++    message::{EditMessage, EnhanceKind, EnhanceMessage, ViewerMessage},
 +};
 +use cosmic::{
 +    Action, Task,
-+    iced::{Alignment, Background, Border, Length, futures::channel::mpsc},
++    iced::{Alignment, Background, Border, Length, clipboard, futures::channel::mpsc},
 +    widget::{Column, Row, button, container, icon, mouse_area, popover, text, toaster},
 +};
 +use image::DynamicImage;
@@ -174,6 +180,7 @@ index 0000000..a8660f8
 +    path::{Path, PathBuf},
 +    process::{Command, Stdio},
 +};
++use viewer_core::ClipboardImage;
 +use viewer_toolbar::{ItemPriority, ToolbarItem};
 +use viewer_tools::enhance::EnhanceOperation;
 +
@@ -208,12 +215,13 @@ index 0000000..a8660f8
 +}
 +
 +/// Run `lishkaractl enhance` on `image`; `progress` gets 0–1 as it works.
++/// Returns the result as PNG.
 +fn run(
 +    program: &Path,
 +    image: &DynamicImage,
 +    kind: EnhanceKind,
 +    mut progress: impl FnMut(f32),
-+) -> Result<DynamicImage, String> {
++) -> Result<Vec<u8>, String> {
 +    let mut png = Vec::new();
 +    image
 +        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
@@ -223,6 +231,8 @@ index 0000000..a8660f8
 +    match kind {
 +        EnhanceKind::Auto => cmd.arg("auto"),
 +        EnhanceKind::Clean => cmd.arg("clean"),
++        EnhanceKind::Blur => cmd.arg("blur"),
++        EnhanceKind::Cutout => cmd.arg("cutout"),
 +        EnhanceKind::Upscale(scale) => cmd.args(["upscale", "--scale", &scale.to_string()]),
 +    };
 +    let mut child = cmd
@@ -245,7 +255,10 @@ index 0000000..a8660f8
 +    let mut last_line = String::new();
 +    if let Some(stderr) = child.stderr.take() {
 +        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
-+            match line.strip_prefix("progress ").and_then(|p| p.trim().parse().ok()) {
++            match line
++                .strip_prefix("progress ")
++                .and_then(|p| p.trim().parse().ok())
++            {
 +                Some(done) => progress(done),
 +                None => last_line = line,
 +            }
@@ -258,15 +271,21 @@ index 0000000..a8660f8
 +        .map_err(|e| e.to_string())?;
 +    if !status.success() {
 +        let last = last_line.trim();
-+        return Err(last.strip_prefix("lishkaractl: ").unwrap_or(last).to_string());
++        return Err(last
++            .strip_prefix("lishkaractl: ")
++            .unwrap_or(last)
++            .to_string());
 +    }
-+    image::load_from_memory(&out).map_err(|e| e.to_string())
++    Ok(out)
 +}
 +
 +impl CosmicViewer {
 +    /// The picture an Enhance result belongs to: file and number of edits.
 +    fn enhance_key(&self) -> Option<(PathBuf, usize)> {
-+        Some((self.nav.current()?.clone(), self.viewport.operations().len()))
++        Some((
++            self.nav.current()?.clone(),
++            self.viewport.operations().len(),
++        ))
 +    }
 +
 +    /// The last edit, if it is an enhance (for Compare).
@@ -309,8 +328,7 @@ index 0000000..a8660f8
 +            // Held, not clicked: shows the picture before while pressed. A
 +            // plain icon, since a button would take the press for itself.
 +            let compare = mouse_area(cosmic::widget::tooltip(
-+                container(icon::from_name("lishkara-compare-symbolic").size(16).icon())
-+                    .padding(8),
++                container(icon::from_name("lishkara-compare-symbolic").size(16).icon()).padding(8),
 +                text::body(fl!("enhance-compare")),
 +                cosmic::widget::tooltip::Position::Top,
 +            ))
@@ -352,14 +370,20 @@ index 0000000..a8660f8
 +        };
 +        let upscale_detail = upscale_note.clone().unwrap_or_else(|| {
 +            let seconds = (pixels / UPSCALE_PIXELS_PER_SECOND).max(1);
-+            fl!("enhance-upscale-detail", seconds = seconds.next_multiple_of(5))
++            fl!(
++                "enhance-upscale-detail",
++                seconds = seconds.next_multiple_of(5)
++            )
 +        });
 +        let ok = upscale_note.is_none();
 +        // Clean up keeps the size, so markup still lines up.
 +        let clean_ok = pixels <= MAX_UPSCALE_PIXELS;
 +        let clean_detail = if clean_ok {
 +            let seconds = (pixels / UPSCALE_PIXELS_PER_SECOND).max(1);
-+            fl!("enhance-clean-detail", seconds = seconds.next_multiple_of(5))
++            fl!(
++                "enhance-clean-detail",
++                seconds = seconds.next_multiple_of(5)
++            )
 +        } else {
 +            fl!("enhance-upscale-large")
 +        };
@@ -384,6 +408,23 @@ index 0000000..a8660f8
 +                upscale_detail,
 +                ok.then_some(EnhanceKind::Upscale(4)),
 +            ))
++            // As wide as the items (220 + padding): a bare divider fills
++            // the window and the menu with it.
++            .push(
++                container(cosmic::widget::divider::horizontal::light())
++                    .width(Length::Fixed(240.0))
++                    .padding([4, 0]),
++            )
++            .push(item(
++                fl!("enhance-cutout"),
++                fl!("enhance-cutout-detail"),
++                Some(EnhanceKind::Cutout),
++            ))
++            .push(item(
++                fl!("enhance-blur"),
++                fl!("enhance-blur-detail"),
++                Some(EnhanceKind::Blur),
++            ))
 +            .spacing(2)
 +            .align_x(Alignment::Start);
 +        let popup = container(list).padding(6).style(|theme| {
@@ -402,6 +443,36 @@ index 0000000..a8660f8
 +            }
 +        });
 +        popup.into()
++    }
++
++    /// The subject was cut out: put it on the clipboard.
++    fn copied(
++        &mut self,
++        request: u64,
++        result: Result<Vec<u8>, String>,
++    ) -> Task<Action<ViewerMessage>> {
++        if self.enhance.running.as_ref().is_none_or(|r| r.0 != request) {
++            return Task::none();
++        }
++        self.enhance.running = None;
++        self.enhance.progress = None;
++        let toast = match result {
++            Ok(data) => {
++                let copy = clipboard::write_data(ClipboardImage {
++                    data,
++                    mime: "image/png".into(),
++                });
++                let toast = toaster::Toast::new(fl!("enhance-cutout-copied"))
++                    .duration(toaster::Duration::Short);
++                return Task::batch([copy, self.toasts.push(toast).map(Action::App)]);
++            }
++            Err(error) => {
++                tracing::warn!("Copy subject: {error}");
++                toaster::Toast::new(fl!("enhance-failed", error = error))
++                    .duration(toaster::Duration::Long)
++            }
++        };
++        self.toasts.push(toast).map(Action::App)
 +    }
 +
 +    /// Compare is held (or let go): swap in the picture before, at the same
@@ -445,7 +516,12 @@ index 0000000..a8660f8
 +            EnhanceMessage::Popup => self.enhance.popup = !self.enhance.popup,
 +            EnhanceMessage::Compare(held) => self.compare(held),
 +            EnhanceMessage::Progress(request, done) => {
-+                if self.enhance.running.as_ref().is_some_and(|r| r.0 == request) {
++                if self
++                    .enhance
++                    .running
++                    .as_ref()
++                    .is_some_and(|r| r.0 == request)
++                {
 +                    self.enhance.progress = Some(done);
 +                }
 +            }
@@ -465,7 +541,8 @@ index 0000000..a8660f8
 +                self.enhance.request += 1;
 +                let request = self.enhance.request;
 +                self.enhance.running = Some((request, path, edits));
-+                self.enhance.progress = (!matches!(kind, EnhanceKind::Auto)).then_some(0.0);
++                self.enhance.progress =
++                    matches!(kind, EnhanceKind::Clean | EnhanceKind::Upscale(_)).then_some(0.0);
 +                // Progress and the result arrive as messages from a worker thread.
 +                let (tx, rx) = mpsc::unbounded();
 +                std::thread::spawn(move || {
@@ -473,10 +550,19 @@ index 0000000..a8660f8
 +                        let _ = tx.unbounded_send(EnhanceMessage::Progress(request, done));
 +                    };
 +                    let result = run(&program, &image, kind, report);
-+                    let _ = tx.unbounded_send(EnhanceMessage::Done(request, result));
++                    let msg = if matches!(kind, EnhanceKind::Cutout) {
++                        Msg::Copied(request, result)
++                    } else {
++                        let picture = result.and_then(|png| {
++                            image::load_from_memory(&png).map_err(|e| e.to_string())
++                        });
++                        Msg::Done(request, picture)
++                    };
++                    let _ = tx.unbounded_send(msg);
 +                });
 +                return Task::run(rx, |msg| Action::App(ViewerMessage::Enhance(msg)));
 +            }
++            EnhanceMessage::Copied(request, result) => return self.copied(request, result),
 +            EnhanceMessage::Done(request, result) => {
 +                if self.enhance.running.as_ref().is_none_or(|r| r.0 != request) {
 +                    return Task::none();
@@ -527,10 +613,10 @@ index 0000000..a8660f8
 +}
 diff --git i/cosmic-viewer/src/app/live_text.rs w/cosmic-viewer/src/app/live_text.rs
 new file mode 100644
-index 0000000..9b7faaf
+index 0000000..3ce72b6
 --- /dev/null
 +++ w/cosmic-viewer/src/app/live_text.rs
-@@ -0,0 +1,392 @@
+@@ -0,0 +1,395 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Live Text: select and copy the text in the image, on this computer.
@@ -616,8 +702,8 @@ index 0000000..9b7faaf
 +/// `lishkaractl` in PATH or in ~/.local/bin (where Lishkara installs for one
 +/// user; apps started from the desktop may not have it in PATH).
 +pub(super) fn find_program() -> Option<PathBuf> {
-+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
-+        .map_or_else(Vec::new, |p| std::env::split_paths(&p).collect());
++    let mut dirs: Vec<PathBuf> =
++        std::env::var_os("PATH").map_or_else(Vec::new, |p| std::env::split_paths(&p).collect());
 +    if let Some(home) = std::env::var_os("HOME") {
 +        dirs.push(PathBuf::from(home).join(".local/bin"));
 +    }
@@ -663,7 +749,10 @@ index 0000000..9b7faaf
 +    if !out.status.success() {
 +        let err = String::from_utf8_lossy(&out.stderr);
 +        let last = err.lines().last().unwrap_or("").trim();
-+        return Err(last.strip_prefix("lishkaractl: ").unwrap_or(last).to_string());
++        return Err(last
++            .strip_prefix("lishkaractl: ")
++            .unwrap_or(last)
++            .to_string());
 +    }
 +    // reason: pixel coordinates; f32 precision is ample.
 +    #[allow(clippy::cast_possible_truncation)]
@@ -734,10 +823,7 @@ index 0000000..9b7faaf
 +            .view()
 +    }
 +
-+    pub(super) fn update_live_text(
-+        &mut self,
-+        msg: LiveTextMessage,
-+    ) -> Task<Action<ViewerMessage>> {
++    pub(super) fn update_live_text(&mut self, msg: LiveTextMessage) -> Task<Action<ViewerMessage>> {
 +        let active = self.viewport.active_tool() == Some(ToolKind::LiveText);
 +        match msg {
 +            LiveTextMessage::Start => {
@@ -765,10 +851,9 @@ index 0000000..9b7faaf
 +                    return Task::none();
 +                }
 +                return future(async move {
-+                    let result =
-+                        tokio::task::spawn_blocking(move || read_words(&program, &image))
-+                            .await
-+                            .unwrap_or_else(|e| Err(e.to_string()));
++                    let result = tokio::task::spawn_blocking(move || read_words(&program, &image))
++                        .await
++                        .unwrap_or_else(|e| Err(e.to_string()));
 +                    Action::App(ViewerMessage::LiveText(LiveTextMessage::Words(
 +                        request, result,
 +                    )))
@@ -795,7 +880,8 @@ index 0000000..9b7faaf
 +                        .viewport
 +                        .set_preview(Some(Box::new(LiveText::new(words).focused()))),
 +                    None if !words.is_empty() => {
-+                        self.viewport.set_preview(Some(Box::new(LiveText::new(words))));
++                        self.viewport
++                            .set_preview(Some(Box::new(LiveText::new(words))));
 +                    }
 +                    _ => {}
 +                }
@@ -846,16 +932,19 @@ index 0000000..9b7faaf
 +        {
 +            return Task::none();
 +        }
-+        let key = self.nav.current().cloned().zip(self.viewport.working_image()).map(
-+            |(path, image)| {
++        let key = self
++            .nav
++            .current()
++            .cloned()
++            .zip(self.viewport.working_image())
++            .map(|(path, image)| {
 +                (
 +                    path,
 +                    self.viewport.operations().len(),
 +                    image.width(),
 +                    image.height(),
 +                )
-+            },
-+        );
++            });
 +        let Some(key) = key else {
 +            return Task::none();
 +        };
@@ -924,7 +1013,7 @@ index 0000000..9b7faaf
 +    }
 +}
 diff --git i/cosmic-viewer/src/message.rs w/cosmic-viewer/src/message.rs
-index 482ed96..23837b2 100644
+index 482ed96..e3aa1cd 100644
 --- i/cosmic-viewer/src/message.rs
 +++ w/cosmic-viewer/src/message.rs
 @@ -44,6 +44,8 @@ pub enum UnsavedChoice {
@@ -936,7 +1025,7 @@ index 482ed96..23837b2 100644
      Copy,
      CopyToClipboard,
      CopyFilePath,
-@@ -114,6 +116,47 @@ pub enum ViewportMessage {
+@@ -114,6 +116,53 @@ pub enum ViewportMessage {
      Fullscreen,
  }
  
@@ -950,6 +1039,8 @@ index 482ed96..23837b2 100644
 +    Progress(u64, f32),
 +    /// The result for request number .0.
 +    Done(u64, Result<image::DynamicImage, String>),
++    /// The subject, cut out (a PNG), for request number .0: to the clipboard.
++    Copied(u64, Result<Vec<u8>, String>),
 +    /// Show the picture as it was before the last enhance (while held).
 +    Compare(bool),
 +}
@@ -962,6 +1053,10 @@ index 482ed96..23837b2 100644
 +    Upscale(u32),
 +    /// Same size, noise and JPEG blocks removed (AI).
 +    Clean,
++    /// Blur everything but the main person or thing (AI).
++    Blur,
++    /// Copy the main person or thing without its background (AI).
++    Cutout,
 +}
 +
 +/// Live Text (Lishkara): select and copy the text in the image.
@@ -985,10 +1080,10 @@ index 482ed96..23837b2 100644
  pub enum EditMessage {
      Annotate,
 diff --git i/i18n/en/cosmic_viewer.ftl w/i18n/en/cosmic_viewer.ftl
-index 6302b66..b2424c5 100644
+index 6302b66..56a4d49 100644
 --- i/i18n/en/cosmic_viewer.ftl
 +++ w/i18n/en/cosmic_viewer.ftl
-@@ -122,3 +122,31 @@ startup = Startup
+@@ -122,3 +122,36 @@ startup = Startup
  show-navbar = Show navigation bar on launch
  
  type-here = Type here...
@@ -1014,6 +1109,11 @@ index 6302b66..b2424c5 100644
 +enhance-clean = Clean up
 +enhance-clean-detail = Same size, less noise and fewer JPEG blocks · about { $seconds } s
 +enhance-progress = { $percent }%
++enhance-cutout = Copy subject
++enhance-cutout-detail = The main person or thing, without its background
++enhance-cutout-copied = Subject copied: paste it anywhere
++enhance-blur = Blur background
++enhance-blur-detail = Portrait look: the main person or thing stays sharp
 +enhance-compare = Hold to compare with the original
 +enhance-upscale-markup = Undo or save your markup first
 +enhance-upscale-large = Works on pictures up to full HD

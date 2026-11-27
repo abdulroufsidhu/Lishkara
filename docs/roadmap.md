@@ -77,7 +77,8 @@ features. The intelligence button becomes a COSMIC panel applet.
 - [x] Enhance in the image viewer: Auto fix (no model), Clean up and Upscale
       2×/4× (Real-ESRGAN, `lishkara-enhance`), progress, hold to compare
       ([docs](enhance.md))
-- [ ] Enhance, later: Object eraser and background blur (need bigger models)
+- [x] Copy subject and Blur background in the image viewer (U²-Netp)
+- [ ] Object eraser: brush over something and it's filled in (MI-GAN)
 - [ ] Host the Real-ESRGAN ONNX file (made by `scripts/convert-esrgan.py`)
       so `lishkaractl models install` can fetch it
 - [ ] Live Text in the screenshot tool

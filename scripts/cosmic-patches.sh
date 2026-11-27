@@ -44,7 +44,8 @@ for pkg in "$@"; do
     # a real update still replaces it, and one higher each time the patches
     # change, so the installed build can be told apart.
     n=$(cat .lishkara-build 2>/dev/null || echo 1)
-    same=$(for p in "$dir"/*.patch; do cmp -s "$p" "lishkara-$(basename "$p")" || exit 1; done && echo yes)
+    same=yes
+    for p in "$dir"/*.patch; do cmp -s "$p" "lishkara-$(basename "$p")" || same=no; done
     # Reuse a finished build (.lishkara-version is left behind by a failed one)
     # if the patches haven't changed since.
     if [ ! -f .lishkara-version ] && [ "$same" = yes ] \
