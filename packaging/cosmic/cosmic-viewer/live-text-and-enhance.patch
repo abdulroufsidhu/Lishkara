@@ -1,18 +1,19 @@
 diff --git i/cosmic-viewer/src/app.rs w/cosmic-viewer/src/app.rs
-index 9cb0b66..0183608 100644
+index 9cb0b66..4f0b24a 100644
 --- i/cosmic-viewer/src/app.rs
 +++ w/cosmic-viewer/src/app.rs
-@@ -77,6 +77,9 @@ use viewer_tools::{
+@@ -77,6 +77,10 @@ use viewer_tools::{
  };
  use viewer_widgets::dashed_shape::DashedBorder;
  
 +mod enhance;
++mod eraser;
 +mod live_text;
 +
  /// A deferred action that leaves the current (dirty) image, held until the
  /// unsaved-edits prompt is resolved. `Replay` re-dispatches the original message
  /// once the edits are saved or discarded; `Quit` closes the window.
-@@ -146,6 +149,8 @@ pub struct CosmicViewer {
+@@ -146,6 +150,8 @@ pub struct CosmicViewer {
      was_narrow: bool,
      toasts: Toasts<ViewerMessage>,
      about: About,
@@ -21,7 +22,7 @@ index 9cb0b66..0183608 100644
  }
  
  impl CosmicViewer {
-@@ -293,6 +298,8 @@ impl CosmicViewer {
+@@ -293,6 +299,8 @@ impl CosmicViewer {
                      };
                  } else if let Some(crop) = op.as_any().downcast_ref::<CropOperation>() {
                      base = crop_to_region(&base, crop.region);
@@ -30,15 +31,16 @@ index 9cb0b66..0183608 100644
                  }
              }
  
-@@ -528,6 +535,7 @@ impl CosmicViewer {
+@@ -528,6 +536,8 @@ impl CosmicViewer {
          match self.viewport.active_tool() {
              Some(ToolKind::Crop) => self.build_crop_toolbar(),
              Some(ToolKind::Annotate) => self.build_annotate_toolbar(),
 +            Some(ToolKind::LiveText) => self.build_live_text_toolbar(),
++            Some(ToolKind::Erase) => self.build_erase_toolbar(),
              _ => self.build_default_toolbar(),
          }
      }
-@@ -566,6 +574,8 @@ impl CosmicViewer {
+@@ -566,6 +576,8 @@ impl CosmicViewer {
          );
  
          responsive_toolbar(mode)
@@ -47,7 +49,7 @@ index 9cb0b66..0183608 100644
              .start(
                  ToolbarItem::new(icon_btn(
                      "markup-symbolic",
-@@ -1053,7 +1063,10 @@ impl CosmicViewer {
+@@ -1053,7 +1065,10 @@ impl CosmicViewer {
              // double-rotate the saved file, so flatten only the overlay (annotation) ops on top.
              let mut image = working.clone();
              for op in self.viewport.operations() {
@@ -59,7 +61,7 @@ index 9cb0b66..0183608 100644
                      continue;
                  }
                  op.apply(&mut image);
-@@ -1505,6 +1518,8 @@ impl Application for CosmicViewer {
+@@ -1505,6 +1520,8 @@ impl Application for CosmicViewer {
              watcher_rescan_pending: false,
              was_narrow: false,
              toasts: Toasts::new(ViewerMessage::CloseToast),
@@ -68,7 +70,7 @@ index 9cb0b66..0183608 100644
              about: About::default()
                  .name(fl!("app-name"))
                  .icon(icon::from_name(Self::APP_ID))
-@@ -1858,6 +1873,10 @@ impl Application for CosmicViewer {
+@@ -1858,6 +1875,10 @@ impl Application for CosmicViewer {
      // reason: central message dispatch; one match arm per variant, kept colocated.
      #[allow(clippy::too_many_lines)]
      fn update(&mut self, message: Self::Message) -> Task<Action<Self::Message>> {
@@ -79,16 +81,17 @@ index 9cb0b66..0183608 100644
          // Helper for updating config values efficiently
          macro_rules! config_set {
              ($name: ident, $value: expr) => {
-@@ -1895,6 +1914,8 @@ impl Application for CosmicViewer {
+@@ -1895,6 +1916,9 @@ impl Application for CosmicViewer {
              ViewerMessage::Copy => {
                  self.context_menu_position = None;
              }
 +            ViewerMessage::LiveText(msg) => return self.update_live_text(msg),
 +            ViewerMessage::Enhance(msg) => return self.update_enhance(msg),
++            ViewerMessage::Erase(msg) => return self.update_erase(msg),
              ViewerMessage::CopyToClipboard => {
                  self.context_menu_position = None;
                  if let Some(path) = self.nav.current().cloned()
-@@ -2314,6 +2335,9 @@ impl Application for CosmicViewer {
+@@ -2314,6 +2338,9 @@ impl Application for CosmicViewer {
                  self.toasts.remove(toast_id);
              }
              ViewerMessage::KeyPressed(key, modifiers, text) => {
@@ -98,7 +101,7 @@ index 9cb0b66..0183608 100644
                  if self.context_menu_position.is_some() && matches!(key, Key::Named(Named::Escape))
                  {
                      self.context_menu_position = None;
-@@ -3138,6 +3162,9 @@ impl Application for CosmicViewer {
+@@ -3138,6 +3165,9 @@ impl Application for CosmicViewer {
                          self.sync_text_format_models();
                      }
                  }
@@ -108,7 +111,17 @@ index 9cb0b66..0183608 100644
                  CanvasMessage::ToolEnd => {
                      if self.viewport.move_mode {
                          // TODO if have move target and toolbar selects color, size?, or text formatting, update the move target...
-@@ -4016,6 +4043,8 @@ impl Application for CosmicViewer {
+@@ -3975,6 +4005,9 @@ impl Application for CosmicViewer {
+                         self.move_start = None;
+                     }
+                     EditMessage::Undo => {
++                        if self.erase_undo_stroke() {
++                            return Task::none();
++                        }
+                         self.viewport.select_target = None;
+                         if let Some(op) = self.viewport.undo() {
+                             if let Some(rotate) = op.as_any().downcast_ref::<RotateOperation>() {
+@@ -4016,6 +4049,8 @@ impl Application for CosmicViewer {
                                          Default::default(),
                                      )));
                                  }
@@ -117,7 +130,7 @@ index 9cb0b66..0183608 100644
                              } else {
                                  self.viewport.rebuild_display();
                              }
-@@ -4041,6 +4070,8 @@ impl Application for CosmicViewer {
+@@ -4041,6 +4076,8 @@ impl Application for CosmicViewer {
                                      op.transform_crop(region);
                                  }
  
@@ -126,7 +139,7 @@ index 9cb0b66..0183608 100644
                                  self.rebuild_working_image();
                              } else {
                                  self.viewport.rebuild_display();
-@@ -4078,6 +4109,8 @@ impl Application for CosmicViewer {
+@@ -4078,6 +4115,8 @@ impl Application for CosmicViewer {
          } else {
              Task::batch(tasks)
          }
@@ -137,10 +150,10 @@ index 9cb0b66..0183608 100644
      fn on_app_exit(&mut self) -> Option<Self::Message> {
 diff --git i/cosmic-viewer/src/app/enhance.rs w/cosmic-viewer/src/app/enhance.rs
 new file mode 100644
-index 0000000..8d047ed
+index 0000000..7f9304b
 --- /dev/null
 +++ w/cosmic-viewer/src/app/enhance.rs
-@@ -0,0 +1,470 @@
+@@ -0,0 +1,515 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Enhance: improve the picture on this computer, like phones do.
@@ -191,27 +204,79 @@ index 0000000..8d047ed
 +/// the "about N s" estimate.
 +const UPSCALE_PIXELS_PER_SECOND: u64 = 55_000;
 +
-+#[derive(Debug, Default)]
++#[derive(Debug)]
 +pub struct EnhanceState {
 +    /// `lishkaractl`, if Lishkara is installed.
 +    program: Option<PathBuf>,
-+    popup: bool,
++    pub(super) popup: bool,
 +    /// The edit in progress: its number, and the picture it is for.
-+    running: Option<(u64, PathBuf, usize)>,
++    pub(super) running: Option<(u64, PathBuf, usize)>,
 +    /// Its progress, 0–1, for the AI ones.
 +    progress: Option<f32>,
 +    request: u64,
 +    /// Compare is held: the picture before is shown.
 +    comparing: bool,
++    /// Object eraser: the brush size (a share of the long side), and the
++    /// painted area handed from the brush to the run.
++    pub(super) brush: f32,
++    pub(super) erase_mask: Option<image::GrayImage>,
 +}
 +
 +impl EnhanceState {
 +    pub fn new() -> Self {
 +        Self {
 +            program: live_text::find_program(),
-+            ..Self::default()
++            popup: false,
++            running: None,
++            progress: None,
++            request: 0,
++            comparing: false,
++            brush: super::eraser::DEFAULT_BRUSH,
++            erase_mask: None,
 +        }
 +    }
++}
++
++/// Run an enhance on a worker thread: progress and the result arrive as
++/// messages.
++fn work(
++    program: PathBuf,
++    image: DynamicImage,
++    kind: EnhanceKind,
++    mask: Option<image::GrayImage>,
++    request: u64,
++) -> Task<Action<ViewerMessage>> {
++    let (tx, rx) = mpsc::unbounded();
++    std::thread::spawn(move || {
++        let report = |done| {
++            let _ = tx.unbounded_send(EnhanceMessage::Progress(request, done));
++        };
++        let mask_file = mask.map(|mask| {
++            let file = std::env::temp_dir().join(format!(
++                "lishkara-erase-{}-{request}.png",
++                std::process::id()
++            ));
++            mask.save(&file).map(|()| file).map_err(|e| e.to_string())
++        });
++        let result = match &mask_file {
++            Some(Err(e)) => Err(e.clone()),
++            Some(Ok(file)) => run(&program, &image, kind, Some(file), report),
++            None => run(&program, &image, kind, None, report),
++        };
++        if let Some(Ok(file)) = mask_file {
++            let _ = std::fs::remove_file(file);
++        }
++        let msg = if matches!(kind, EnhanceKind::Cutout) {
++            Msg::Copied(request, result)
++        } else {
++            let picture = result.and_then(|png| {
++                image::load_from_memory(&png).map_err(|e| e.to_string())
++            });
++            Msg::Done(request, picture)
++        };
++        let _ = tx.unbounded_send(msg);
++    });
++    Task::run(rx, |msg| Action::App(ViewerMessage::Enhance(msg)))
 +}
 +
 +/// Run `lishkaractl enhance` on `image`; `progress` gets 0–1 as it works.
@@ -220,6 +285,7 @@ index 0000000..8d047ed
 +    program: &Path,
 +    image: &DynamicImage,
 +    kind: EnhanceKind,
++    mask: Option<&Path>,
 +    mut progress: impl FnMut(f32),
 +) -> Result<Vec<u8>, String> {
 +    let mut png = Vec::new();
@@ -233,8 +299,12 @@ index 0000000..8d047ed
 +        EnhanceKind::Clean => cmd.arg("clean"),
 +        EnhanceKind::Blur => cmd.arg("blur"),
 +        EnhanceKind::Cutout => cmd.arg("cutout"),
++        EnhanceKind::Erase => cmd.arg("erase"),
 +        EnhanceKind::Upscale(scale) => cmd.args(["upscale", "--scale", &scale.to_string()]),
 +    };
++    if let Some(mask) = mask {
++        cmd.arg("--mask").arg(mask);
++    }
 +    let mut child = cmd
 +        .args(["--progress", "-"])
 +        .stdin(Stdio::piped())
@@ -357,7 +427,8 @@ index 0000000..8d047ed
 +        } else {
 +            None
 +        };
-+        let item = |title: String, detail: String, msg: Option<EnhanceKind>| {
++        let run = |kind| ViewerMessage::Enhance(EnhanceMessage::Run(kind));
++        let item = |title: String, detail: String, msg: Option<ViewerMessage>| {
 +            button::custom(
 +                Column::new()
 +                    .push(text::body(title))
@@ -366,24 +437,18 @@ index 0000000..8d047ed
 +            )
 +            .class(cosmic::theme::Button::MenuItem)
 +            .padding([6, 10])
-+            .on_press_maybe(msg.map(|k| ViewerMessage::Enhance(EnhanceMessage::Run(k))))
++            .on_press_maybe(msg)
 +        };
-+        let upscale_detail = upscale_note.clone().unwrap_or_else(|| {
-+            let seconds = (pixels / UPSCALE_PIXELS_PER_SECOND).max(1);
-+            fl!(
-+                "enhance-upscale-detail",
-+                seconds = seconds.next_multiple_of(5)
-+            )
-+        });
++        // About how long the AI ones take, rounded up to 5 s.
++        let seconds = (pixels / UPSCALE_PIXELS_PER_SECOND).max(1).next_multiple_of(5);
++        let upscale_detail = upscale_note
++            .clone()
++            .unwrap_or_else(|| fl!("enhance-upscale-detail", seconds = seconds));
 +        let ok = upscale_note.is_none();
 +        // Clean up keeps the size, so markup still lines up.
 +        let clean_ok = pixels <= MAX_UPSCALE_PIXELS;
 +        let clean_detail = if clean_ok {
-+            let seconds = (pixels / UPSCALE_PIXELS_PER_SECOND).max(1);
-+            fl!(
-+                "enhance-clean-detail",
-+                seconds = seconds.next_multiple_of(5)
-+            )
++            fl!("enhance-clean-detail", seconds = seconds)
 +        } else {
 +            fl!("enhance-upscale-large")
 +        };
@@ -391,22 +456,22 @@ index 0000000..8d047ed
 +            .push(item(
 +                fl!("enhance-auto"),
 +                fl!("enhance-auto-detail"),
-+                Some(EnhanceKind::Auto),
++                Some(run(EnhanceKind::Auto)),
 +            ))
 +            .push(item(
 +                fl!("enhance-clean"),
 +                clean_detail,
-+                clean_ok.then_some(EnhanceKind::Clean),
++                clean_ok.then(|| run(EnhanceKind::Clean)),
 +            ))
 +            .push(item(
 +                fl!("enhance-upscale-2"),
 +                upscale_detail.clone(),
-+                ok.then_some(EnhanceKind::Upscale(2)),
++                ok.then(|| run(EnhanceKind::Upscale(2))),
 +            ))
 +            .push(item(
 +                fl!("enhance-upscale-4"),
 +                upscale_detail,
-+                ok.then_some(EnhanceKind::Upscale(4)),
++                ok.then(|| run(EnhanceKind::Upscale(4))),
 +            ))
 +            // As wide as the items (220 + padding): a bare divider fills
 +            // the window and the menu with it.
@@ -418,12 +483,17 @@ index 0000000..8d047ed
 +            .push(item(
 +                fl!("enhance-cutout"),
 +                fl!("enhance-cutout-detail"),
-+                Some(EnhanceKind::Cutout),
++                Some(run(EnhanceKind::Cutout)),
 +            ))
 +            .push(item(
 +                fl!("enhance-blur"),
 +                fl!("enhance-blur-detail"),
-+                Some(EnhanceKind::Blur),
++                Some(run(EnhanceKind::Blur)),
++            ))
++            .push(item(
++                fl!("enhance-erase"),
++                fl!("enhance-erase-detail"),
++                Some(ViewerMessage::Erase(crate::message::EraseMessage::Start)),
 +            ))
 +            .spacing(2)
 +            .align_x(Alignment::Start);
@@ -537,30 +607,18 @@ index 0000000..8d047ed
 +                if self.enhance.running.is_some() || self.viewport.active_tool().is_some() {
 +                    return Task::none();
 +                }
++                // The eraser's painted area (none means nothing to erase).
++                let mask = self.enhance.erase_mask.take();
++                if matches!(kind, EnhanceKind::Erase) && mask.is_none() {
++                    return Task::none();
++                }
 +                self.compare(false);
 +                self.enhance.request += 1;
 +                let request = self.enhance.request;
 +                self.enhance.running = Some((request, path, edits));
 +                self.enhance.progress =
 +                    matches!(kind, EnhanceKind::Clean | EnhanceKind::Upscale(_)).then_some(0.0);
-+                // Progress and the result arrive as messages from a worker thread.
-+                let (tx, rx) = mpsc::unbounded();
-+                std::thread::spawn(move || {
-+                    let report = |done| {
-+                        let _ = tx.unbounded_send(EnhanceMessage::Progress(request, done));
-+                    };
-+                    let result = run(&program, &image, kind, report);
-+                    let msg = if matches!(kind, EnhanceKind::Cutout) {
-+                        Msg::Copied(request, result)
-+                    } else {
-+                        let picture = result.and_then(|png| {
-+                            image::load_from_memory(&png).map_err(|e| e.to_string())
-+                        });
-+                        Msg::Done(request, picture)
-+                    };
-+                    let _ = tx.unbounded_send(msg);
-+                });
-+                return Task::run(rx, |msg| Action::App(ViewerMessage::Enhance(msg)));
++                return work(program, image, kind, mask, request);
 +            }
 +            EnhanceMessage::Copied(request, result) => return self.copied(request, result),
 +            EnhanceMessage::Done(request, result) => {
@@ -610,6 +668,167 @@ index 0000000..8d047ed
 +    op.as_any()
 +        .downcast_ref::<EnhanceOperation>()
 +        .map(|e| e.result().clone())
++}
+diff --git i/cosmic-viewer/src/app/eraser.rs w/cosmic-viewer/src/app/eraser.rs
+new file mode 100644
+index 0000000..f4ed766
+--- /dev/null
++++ w/cosmic-viewer/src/app/eraser.rs
+@@ -0,0 +1,155 @@
++// SPDX-License-Identifier: GPL-3.0-only
++//! Object eraser (Lishkara): Enhance → Erase objects. Paint over what to
++//! remove (it shows in translucent red), then Erase: it is filled in with
++//! what would plausibly be behind it, by MI-GAN through
++//! `lishkaractl enhance erase`. The result is an ordinary edit, like the
++//! other enhances (Compare, undo, Save).
++
++use super::CosmicViewer;
++use crate::{
++    fl,
++    message::{EnhanceKind, EnhanceMessage, EraseMessage, ViewerMessage},
++};
++use cosmic::{
++    Action, Element, Task,
++    iced::Alignment,
++    widget::{Row, button, icon, slider, text},
++};
++use viewer_canvas::ToolKind;
++use viewer_toolbar::{ItemPriority, ToolbarItem, ToolbarMode, responsive_toolbar};
++use viewer_tools::erase_brush::EraseBrush;
++
++/// Brush sizes, as a share of the picture's long side.
++const MIN_BRUSH: f32 = 0.008;
++const MAX_BRUSH: f32 = 0.12;
++pub(super) const DEFAULT_BRUSH: f32 = 0.035;
++
++impl CosmicViewer {
++    fn erase_brush(&self) -> Option<&EraseBrush> {
++        self.viewport
++            .preview_ref()?
++            .as_any()
++            .downcast_ref::<EraseBrush>()
++    }
++
++    fn erase_brush_mut(&mut self) -> Option<&mut EraseBrush> {
++        self.viewport
++            .preview_mut()?
++            .as_any_mut()
++            .downcast_mut::<EraseBrush>()
++    }
++
++    /// The picture's long side, in pixels.
++    fn long_side(&self) -> f32 {
++        self.viewport
++            .image_size()
++            .map_or(1000.0, |s| s.width.max(s.height))
++    }
++
++    /// Ctrl+Z while painting takes back the last stroke, not the last edit.
++    pub(super) fn erase_undo_stroke(&mut self) -> bool {
++        if self.viewport.active_tool() != Some(ToolKind::Erase) {
++            return false;
++        }
++        if let Some(brush) = self.erase_brush_mut() {
++            brush.undo_stroke();
++        }
++        true
++    }
++
++    pub(super) fn build_erase_toolbar(&self) -> Element<'_, ViewerMessage> {
++        let mode = if self.core.is_condensed() {
++            ToolbarMode::Compact
++        } else {
++            ToolbarMode::Full
++        };
++        let painted = self.erase_brush().is_some_and(|b| !b.is_empty());
++        let size = Row::new()
++            .push(icon::from_name("lishkara-brush-symbolic").size(16).icon())
++            .push(
++                slider(MIN_BRUSH..=MAX_BRUSH, self.enhance.brush, |v| {
++                    ViewerMessage::Erase(EraseMessage::Size(v))
++                })
++                .step(0.002_f32)
++                .width(120.0),
++            )
++            .spacing(8)
++            .align_y(Alignment::Center);
++        responsive_toolbar(mode)
++            .start(ToolbarItem::new(
++                button::icon(icon::from_name("edit-undo-symbolic").handle())
++                    .tooltip(fl!("erase-undo-stroke"))
++                    .on_press_maybe(
++                        painted.then_some(ViewerMessage::Erase(EraseMessage::UndoStroke)),
++                    ),
++            ))
++            .start(ToolbarItem::new(size))
++            .center(ToolbarItem::new(text::body(fl!("erase-hint"))))
++            .end(ToolbarItem::new(
++                button::standard(fl!("erase-cancel"))
++                    .on_press(ViewerMessage::Erase(EraseMessage::Cancel)),
++            ))
++            .end(
++                ToolbarItem::new(
++                    button::suggested(fl!("erase-go"))
++                        .on_press_maybe(painted.then_some(ViewerMessage::Erase(EraseMessage::Go))),
++                )
++                .priority(ItemPriority::Essential),
++            )
++            .view()
++    }
++
++    pub(super) fn update_erase(&mut self, msg: EraseMessage) -> Task<Action<ViewerMessage>> {
++        let active = self.viewport.active_tool() == Some(ToolKind::Erase);
++        match msg {
++            EraseMessage::Start => {
++                self.enhance.popup = false;
++                if self.viewport.active_tool().is_some() || self.enhance.running.is_some() {
++                    return Task::none();
++                }
++                self.viewport.set_active_tool(Some(ToolKind::Erase));
++                let width = self.enhance.brush * self.long_side();
++                self.viewport
++                    .set_preview(Some(Box::new(EraseBrush::new(width))));
++            }
++            EraseMessage::Size(share) => {
++                self.enhance.brush = share;
++                let width = share * self.long_side();
++                if let Some(brush) = self.erase_brush_mut() {
++                    brush.set_width(width);
++                }
++            }
++            EraseMessage::UndoStroke => {
++                if let Some(brush) = self.erase_brush_mut() {
++                    brush.undo_stroke();
++                }
++            }
++            EraseMessage::Cancel => {
++                if active {
++                    self.viewport.set_preview(None);
++                    self.viewport.set_active_tool(None);
++                }
++            }
++            EraseMessage::Go => {
++                let Some(size) = self.viewport.image_size() else {
++                    return Task::none();
++                };
++                // reason: image sizes are whole numbers.
++                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
++                let (w, h) = (size.width as u32, size.height as u32);
++                let Some(mask) = self
++                    .erase_brush()
++                    .filter(|b| !b.is_empty())
++                    .map(|b| b.mask(w, h))
++                else {
++                    return Task::none();
++                };
++                self.viewport.set_preview(None);
++                self.viewport.set_active_tool(None);
++                self.enhance.erase_mask = Some(mask);
++                return self.update_enhance(EnhanceMessage::Run(EnhanceKind::Erase));
++            }
++        }
++        Task::none()
++    }
 +}
 diff --git i/cosmic-viewer/src/app/live_text.rs w/cosmic-viewer/src/app/live_text.rs
 new file mode 100644
@@ -1013,19 +1232,20 @@ index 0000000..3ce72b6
 +    }
 +}
 diff --git i/cosmic-viewer/src/message.rs w/cosmic-viewer/src/message.rs
-index 482ed96..e3aa1cd 100644
+index 482ed96..6cd9d65 100644
 --- i/cosmic-viewer/src/message.rs
 +++ w/cosmic-viewer/src/message.rs
-@@ -44,6 +44,8 @@ pub enum UnsavedChoice {
+@@ -44,6 +44,9 @@ pub enum UnsavedChoice {
  #[derive(Debug, Clone)]
  pub enum ViewerMessage {
      AppTheme(AppTheme),
 +    LiveText(LiveTextMessage),
 +    Enhance(EnhanceMessage),
++    Erase(EraseMessage),
      Copy,
      CopyToClipboard,
      CopyFilePath,
-@@ -114,6 +116,53 @@ pub enum ViewportMessage {
+@@ -114,6 +117,69 @@ pub enum ViewportMessage {
      Fullscreen,
  }
  
@@ -1057,6 +1277,22 @@ index 482ed96..e3aa1cd 100644
 +    Blur,
 +    /// Copy the main person or thing without its background (AI).
 +    Cutout,
++    /// Fill in the painted area (AI); the mask comes from the brush.
++    Erase,
++}
++
++/// Object eraser (Lishkara): paint over what to remove.
++#[derive(Debug, Clone, Copy)]
++pub enum EraseMessage {
++    /// Start painting (from the Enhance menu).
++    Start,
++    /// Brush size, as a share of the picture's long side.
++    Size(f32),
++    /// Take back the last stroke.
++    UndoStroke,
++    Cancel,
++    /// Erase what is painted.
++    Go,
 +}
 +
 +/// Live Text (Lishkara): select and copy the text in the image.
@@ -1080,10 +1316,10 @@ index 482ed96..e3aa1cd 100644
  pub enum EditMessage {
      Annotate,
 diff --git i/i18n/en/cosmic_viewer.ftl w/i18n/en/cosmic_viewer.ftl
-index 6302b66..56a4d49 100644
+index 6302b66..ea2d493 100644
 --- i/i18n/en/cosmic_viewer.ftl
 +++ w/i18n/en/cosmic_viewer.ftl
-@@ -122,3 +122,36 @@ startup = Startup
+@@ -122,3 +122,42 @@ startup = Startup
  show-navbar = Show navigation bar on launch
  
  type-here = Type here...
@@ -1114,6 +1350,12 @@ index 6302b66..56a4d49 100644
 +enhance-cutout-copied = Subject copied: paste it anywhere
 +enhance-blur = Blur background
 +enhance-blur-detail = Portrait look: the main person or thing stays sharp
++enhance-erase = Erase objects
++enhance-erase-detail = Paint over something to remove it
++erase-hint = Paint over what to remove
++erase-undo-stroke = Take back the last stroke
++erase-cancel = Cancel
++erase-go = Erase
 +enhance-compare = Hold to compare with the original
 +enhance-upscale-markup = Undo or save your markup first
 +enhance-upscale-large = Works on pictures up to full HD
@@ -1212,7 +1454,7 @@ index 2bfdc65..c1051c9 100644
          let element = self.canvas_element();
          element.as_widget().mouse_interaction(
 diff --git i/viewer-canvas/src/state.rs w/viewer-canvas/src/state.rs
-index 44db938..464562b 100644
+index 44db938..1edbbc9 100644
 --- i/viewer-canvas/src/state.rs
 +++ w/viewer-canvas/src/state.rs
 @@ -42,6 +42,9 @@ pub enum CanvasMessage {
@@ -1225,12 +1467,14 @@ index 44db938..464562b 100644
  }
  
  /// Active tool on the canvas
-@@ -51,6 +54,8 @@ pub enum ToolKind {
+@@ -51,6 +54,10 @@ pub enum ToolKind {
      Rotate,
      Annotate,
      Pan,
 +    /// Select and copy the text in the image.
 +    LiveText,
++    /// Paint over what the object eraser should remove.
++    Erase,
  }
  
  /// Widget-internal interaction state machine.
@@ -1312,15 +1556,196 @@ index 0000000..34912fb
 +        self
 +    }
 +}
+diff --git i/viewer-tools/src/erase_brush.rs w/viewer-tools/src/erase_brush.rs
+new file mode 100644
+index 0000000..78a1b30
+--- /dev/null
++++ w/viewer-tools/src/erase_brush.rs
+@@ -0,0 +1,174 @@
++// SPDX-License-Identifier: GPL-3.0-only
++//! Object eraser brush (Lishkara): paint over what to remove. The strokes
++//! are only an overlay; [`EraseBrush::mask`] turns them into the mask the
++//! eraser fills in.
++
++use std::any::Any;
++
++use crate::{
++    ToolOperation,
++    renderer::{build_path, stroke_on_image},
++};
++use cosmic::{
++    Renderer,
++    iced::{
++        Color, Point, Size, mouse,
++        widget::canvas::{Fill, Frame, LineCap, LineJoin, Path, Stroke},
++    },
++};
++use image::{DynamicImage, GrayImage};
++use tiny_skia::LineCap as SkiaLineCap;
++
++/// Translucent red, as phones show what will be erased.
++const PAINT: Color = Color::from_rgba(1.0, 0.18, 0.25, 0.5);
++
++#[derive(Debug, Clone, Default)]
++pub struct EraseBrush {
++    /// Each stroke's points, in image pixels.
++    strokes: Vec<Vec<Point>>,
++    /// Brush width in image pixels.
++    width: f32,
++}
++
++impl EraseBrush {
++    #[must_use]
++    pub const fn new(width: f32) -> Self {
++        Self {
++            strokes: Vec::new(),
++            width,
++        }
++    }
++
++    #[must_use]
++    pub const fn is_empty(&self) -> bool {
++        self.strokes.is_empty()
++    }
++
++    #[must_use]
++    pub const fn width(&self) -> f32 {
++        self.width
++    }
++
++    /// The width of strokes painted from now on.
++    pub const fn set_width(&mut self, width: f32) {
++        self.width = width;
++    }
++
++    /// Take back the last stroke.
++    pub fn undo_stroke(&mut self) {
++        self.strokes.pop();
++    }
++
++    pub fn clear(&mut self) {
++        self.strokes.clear();
++    }
++
++    /// The painted area, `size` big: white where painted, black elsewhere.
++    #[must_use]
++    pub fn mask(&self, width: u32, height: u32) -> GrayImage {
++        let mut canvas = DynamicImage::new_rgba8(width, height);
++        for stroke in &self.strokes {
++            let Some(first) = stroke.first() else {
++                continue;
++            };
++            let Some(path) = build_path(|b| {
++                b.move_to(first.x, first.y);
++                // A dab (a click without dragging) still needs a segment.
++                b.line_to(first.x + 0.01, first.y);
++                for p in &stroke[1..] {
++                    b.line_to(p.x, p.y);
++                }
++            }) else {
++                continue;
++            };
++            stroke_on_image(
++                &mut canvas,
++                &path,
++                Color::WHITE,
++                self.width,
++                SkiaLineCap::Round,
++            );
++        }
++        // Transparent black where unpainted, white where painted.
++        canvas.into_luma8()
++    }
++}
++
++impl ToolOperation for EraseBrush {
++    fn draw(&self, frame: &mut Frame<Renderer>, _image_size: Size, scale: f32, _: bool) {
++        for stroke in &self.strokes {
++            match stroke.as_slice() {
++                [] => {}
++                [only] => frame.fill(&Path::circle(*only, self.width / 2.0), Fill::from(PAINT)),
++                [first, rest @ ..] => {
++                    let path = Path::new(|b| {
++                        b.move_to(*first);
++                        for p in rest {
++                            b.line_to(*p);
++                        }
++                    });
++                    frame.stroke(
++                        &path,
++                        Stroke::default()
++                            .with_color(PAINT)
++                            .with_width(self.width * scale)
++                            .with_line_cap(LineCap::Round)
++                            .with_line_join(LineJoin::Round),
++                    );
++                }
++            }
++        }
++    }
++
++    fn apply(&self, _image: &mut DynamicImage) {
++        // Only shows what will be erased.
++    }
++
++    fn commit(&self) -> Option<Box<dyn ToolOperation>> {
++        None
++    }
++
++    fn as_any(&self) -> &dyn Any {
++        self
++    }
++
++    fn as_any_mut(&mut self) -> &mut dyn Any {
++        self
++    }
++
++    fn on_press(&mut self, point: Point, _image_size: Size) -> mouse::Interaction {
++        self.strokes.push(vec![point]);
++        mouse::Interaction::Crosshair
++    }
++
++    fn on_drag(&mut self, point: Point, _image_size: Size) {
++        if let Some(stroke) = self.strokes.last_mut() {
++            stroke.push(point);
++        }
++    }
++
++    fn on_release(&mut self, _point: Point, _image_size: Size) {}
++
++    fn cursor_at(&self, _point: Point) -> mouse::Interaction {
++        mouse::Interaction::Crosshair
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn the_mask_covers_the_strokes() {
++        let mut brush = EraseBrush::new(10.0);
++        brush.on_press(Point::new(10.0, 20.0), Size::new(100.0, 50.0));
++        brush.on_drag(Point::new(60.0, 20.0), Size::new(100.0, 50.0));
++        brush.on_press(Point::new(90.0, 40.0), Size::new(100.0, 50.0));
++        let mask = brush.mask(100, 50);
++        assert_eq!(mask.get_pixel(35, 20).0[0], 255, "along the stroke");
++        assert_eq!(mask.get_pixel(90, 40).0[0], 255, "a dab");
++        assert_eq!(mask.get_pixel(35, 40).0[0], 0, "away from it");
++        brush.undo_stroke();
++        assert_eq!(brush.mask(100, 50).get_pixel(90, 40).0[0], 0);
++    }
++}
 diff --git i/viewer-tools/src/lib.rs w/viewer-tools/src/lib.rs
-index f41e518..8851c99 100644
+index f41e518..82db3a0 100644
 --- i/viewer-tools/src/lib.rs
 +++ w/viewer-tools/src/lib.rs
-@@ -2,6 +2,8 @@
+@@ -2,6 +2,9 @@
  
  pub mod annotate;
  pub mod crop;
 +pub mod enhance;
++pub mod erase_brush;
 +pub mod live_text;
  pub mod renderer;
  pub mod rotate;

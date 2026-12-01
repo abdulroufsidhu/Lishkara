@@ -59,6 +59,7 @@ lishkaractl models remove ocr
 | `bonsai-1.7b` (Ternary Bonsai 1.7B, `PQ2_0`) | explain, short input | 463 MB | lite and up | Apache-2.0 |
 | `qwen3-1.7b` (Qwen3 1.7B, `Q4_K_M`) | explain, long input | 1.1 GB | lite and up | Apache-2.0 |
 | `bonsai-4b` (Ternary Bonsai 4B, `PQ2_0`) | explain, optional | 1.1 GB | never (opt-in, full tier) | Apache-2.0 |
+| `migan-pipeline-v2` (MI-GAN, the authors' ONNX pipeline) | enhance, erase | 28 MB | never (installed on first use: `lishkaractl models install migan-pipeline-v2`) | MIT |
 | `u2netp` (U²-Netp, ONNX from rembg) | enhance, subject | 4.6 MB | never (installed on first use: `lishkaractl models install u2netp`) | Apache-2.0 |
 | `realesr-general-x4v3` (Real-ESRGAN, ONNX) | enhance, upscaling | 4.9 MB | never yet: not hosted; made and imported as [enhance](enhance.md#the-model-file) shows | BSD-3-Clause |
 

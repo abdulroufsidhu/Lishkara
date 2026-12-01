@@ -77,6 +77,24 @@ gated      = false
 min_tier   = "essential"
 optional   = true
 
+# Object eraser: MI-GAN 512 Places2 (Picsart AI Research, MIT, code and
+# weights), the authors' ONNX pipeline, linked from their README.
+[[model]]
+id         = "migan-pipeline-v2"
+name       = "MI-GAN (eraser)"
+feature    = "enhance"
+engine     = "migan"
+role       = "erase"
+url        = "https://huggingface.co/andraniksargsyan/migan/resolve/406830d0fa60666da0071c342ad2fbc8f30c5c64/migan_pipeline_v2.onnx"
+file       = "migan_pipeline_v2.onnx"
+sha256     = "6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b"
+size_bytes = 28079181
+ram_mb     = 400
+license    = "MIT"
+gated      = false
+min_tier   = "essential"
+optional   = true
+
 # ── Text models (feature "explain"), run by llama-server ────────────────────
 # role "short": default for short input (fast writing, low RAM).
 # role "long":  default for long input (reads input ~2× faster).

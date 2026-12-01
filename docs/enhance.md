@@ -11,6 +11,7 @@ vivo phones. It lives in COSMIC's image viewer, next to
 | **Upscale 2×** / **4×** | Bigger and sharper; removes noise and JPEG blocks | About 4 s for 640×360, 35 s for full HD (8-thread laptop CPU) |
 | **Copy subject** | The main person or thing without its background, on the clipboard (a PNG with transparency): paste it into a chat, a document or another picture | Under a second |
 | **Blur background** | The portrait look: the main person or thing stays sharp, the rest is blurred | Under a second |
+| **Erase objects** | Paint over something unwanted (a person in the back, a bin, a wire); it's filled in with what would plausibly be behind it | About 2 s, any picture size |
 
 While Clean up or Upscale works, the toolbar shows how far it has got
 (*37%*). The result is an ordinary edit, like a crop: a message says
@@ -64,6 +65,25 @@ background. When nothing stands out it says *no clear subject found*.
 The model file is rembg's ONNX conversion (rembg is MIT), downloaded once:
 `lishkaractl models install u2netp`.
 
+## Erase objects
+
+**Enhance → Erase objects** switches the toolbar to a brush: paint over what
+to remove (it shows in translucent red), as many strokes as needed. The
+slider sets the brush size; **↶** or Ctrl+Z takes back the last stroke;
+**Erase** fills it in, **Cancel** leaves without changes. The result is an
+edit like the others: Compare, undo and Save work.
+
+Paint a little beyond the object, over its shadow too; the painted area is
+also grown by a few pixels so edges don't leave a halo. Best on smallish
+things against a fairly regular background (sky, grass, a wall, a floor).
+Large objects or busy backgrounds can leave a smudge: undo and paint a
+smaller part at a time.
+
+It uses MI-GAN (Picsart AI Research, MIT; 28 MB), the authors' ONNX
+pipeline: it crops around the painted area itself, fills it in at 512×512
+and puts it back, so the rest of the picture is untouched and size doesn't
+matter. Installed once with `lishkaractl models install migan-pipeline-v2`.
+
 ## Upscale
 
 [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)'s small general model,
@@ -106,6 +126,7 @@ lishkaractl enhance clean photo.jpg -o clean.png               # same size
 lishkaractl enhance clean --progress photo.jpg -o clean.png     # "progress 0.42" lines on stderr
 lishkaractl enhance cutout photo.jpg -o subject.png             # transparent around the subject
 lishkaractl enhance blur photo.jpg -o portrait.png
+lishkaractl enhance erase --mask mask.png photo.jpg -o erased.png   # mask: white where to erase
 lishkaractl enhance auto - < photo.png > fixed.png              # stdin → stdout
 ```
 
@@ -113,8 +134,8 @@ Input: PNG, JPEG or WebP. Output: PNG.
 
 ## How it fits together
 
-- `crates/lishkara-enhance`: the auto fix, the upscaler and the subject
-  mask (a library).
+- `crates/lishkara-enhance`: the auto fix, the upscaler, the subject mask
+  and the eraser (a library).
 - `lishkaractl enhance`: runs them in its own process, so nothing stays in
   memory afterwards; no daemon is involved.
 - COSMIC's image viewer, patched (`packaging/cosmic/cosmic-viewer/`, built

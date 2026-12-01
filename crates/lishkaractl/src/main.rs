@@ -57,6 +57,9 @@ enum Cmd {
         /// Print "progress 0.42" lines on stderr while working (for apps).
         #[arg(long)]
         progress: bool,
+        /// For erase: a picture the same size, white where to erase.
+        #[arg(long)]
+        mask: Option<PathBuf>,
     },
     /// Explain text in plain words (what it means, what to do).
     Explain(Input),
@@ -124,6 +127,8 @@ enum EnhanceMode {
     Cutout,
     /// Blur everything but the main person or thing (AI, U²-Netp).
     Blur,
+    /// Fill in the area painted white in --mask (AI, MI-GAN).
+    Erase,
 }
 
 #[derive(Subcommand)]
@@ -174,7 +179,8 @@ fn run(cli: Cli) -> Result<()> {
             output,
             scale,
             progress,
-        } => cmd_enhance(mode, &file, &output, scale, progress),
+            mask,
+        } => cmd_enhance(mode, &file, &output, scale, progress, mask.as_deref()),
         Cmd::Explain(input) => cmd_ask(action::EXPLAIN, input, HashMap::new()),
         Cmd::Summarize(input) => cmd_ask(action::SUMMARIZE, input, HashMap::new()),
         Cmd::Translate { to, input } => {
@@ -237,6 +243,7 @@ fn cmd_enhance(
     output: &std::path::Path,
     scale: u32,
     progress: bool,
+    mask: Option<&std::path::Path>,
 ) -> Result<()> {
     let bytes = if file.as_os_str() == "-" {
         let mut buf = Vec::new();
@@ -261,6 +268,14 @@ fn cmd_enhance(
         Ok(model.path())
     };
     let png = match mode {
+        EnhanceMode::Erase => {
+            let mask = mask.context("erase needs --mask (white where to erase)")?;
+            let bytes = std::fs::read(mask)
+                .with_context(|| format!("cannot read the mask {}", mask.display()))?;
+            let mask = lishkara_enhance::load_mask(&bytes)?;
+            let eraser = lishkara_enhance::Eraser::load(&model_path("migan", "erase")?)?;
+            lishkara_enhance::png(&eraser.erase(&img, &mask)?)?
+        }
         EnhanceMode::Cutout | EnhanceMode::Blur => {
             let segmenter = lishkara_enhance::Segmenter::load(&model_path("u2net", "subject")?)?;
             let mask = segmenter.mask(&img)?;
@@ -303,7 +318,9 @@ fn enhance_rgb(
             lishkara_enhance::Upscaler::load(&model_path("esrgan", "upscale")?)?
                 .upscale(img, scale, report)?
         }
-        EnhanceMode::Cutout | EnhanceMode::Blur => unreachable!("handled by cmd_enhance"),
+        EnhanceMode::Cutout | EnhanceMode::Blur | EnhanceMode::Erase => {
+            unreachable!("handled by cmd_enhance")
+        }
     })
 }
 

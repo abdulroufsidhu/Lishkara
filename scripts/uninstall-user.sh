@@ -23,6 +23,7 @@ rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidh
     "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/lishkara-live-text-symbolic.svg" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/lishkara-enhance-symbolic.svg" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/lishkara-compare-symbolic.svg" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/lishkara-brush-symbolic.svg" \
     "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/lishkara-clipboard-watch.desktop" \
     "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/lishkara-agent-crashes.desktop"
 "$(dirname "$0")/panel-applet.sh" remove io.github.abdulroufsidhu.Lishkara.ClipboardApplet
