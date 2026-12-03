@@ -4,6 +4,8 @@ name: Check
 
 on:
   push:
+    # Branches only: a new tag (a release) is code that was already checked.
+    branches: ["**"]
   pull_request:
 
 jobs:
