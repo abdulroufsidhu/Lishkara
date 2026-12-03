@@ -18,7 +18,10 @@ optdepends=('cosmic-session: the COSMIC desktop Lishkara is made for'
             'libnotify: notifications'
             'grim: copy text from a screen region (Hyprland)'
             'slurp: copy text from a screen region (Hyprland)'
-            'xdg-utils: lishkara-setup can make Lishkara Viewer the picture viewer')
+            'xdg-utils: lishkara-setup can make Lishkara Viewer the picture viewer'
+            'easyeffects: better, safe laptop speaker sound (with lsp-plugins-lv2 and calf)'
+            'lsp-plugins-lv2: equalizer and limiter for the speaker presets'
+            'calf: bass enhancer for the speaker presets')
 # LISHKARA_SOURCE overrides where the code comes from (a local checkout for
 # test builds); by default the release tag.
 source=("lishkara::${LISHKARA_SOURCE:-git+$url.git#tag=v$pkgver}")
@@ -50,6 +53,7 @@ package() {
         install -Dm755 "target/release/$bin" "$pkgdir/usr/bin/$bin"
     done
     install -Dm755 scripts/lishkara-setup "$pkgdir/usr/bin/lishkara-setup"
+    install -Dm755 scripts/lishkara-sound "$pkgdir/usr/bin/lishkara-sound"
 
     local f
     sub() { sed 's|@BINDIR@|/usr/bin|g' "$1"; }
@@ -72,6 +76,7 @@ package() {
     install -Dm755 scripts/panel-applet.sh "$pkgdir/usr/share/lishkara/setup/panel-applet.sh"
     install -Dm644 -t "$pkgdir/usr/share/lishkara/setup" \
         data/cosmic/shortcuts-custom.ron.in data/config/lishkara.toml
+    install -Dm644 -t "$pkgdir/usr/share/lishkara/setup/easyeffects" data/audio/easyeffects/*.json
     install -Dm644 README.md "$pkgdir/usr/share/doc/lishkara/README.md"
     cp -r docs "$pkgdir/usr/share/doc/lishkara/"
 }

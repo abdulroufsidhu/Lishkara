@@ -3,7 +3,8 @@
 #
 # Set up Lishkara for the current user, with a few plain questions:
 # COSMIC panel buttons and shortcuts, which AI features to use, when to
-# download their models, and Lishkara Viewer as the picture viewer.
+# download their models, Lishkara Viewer as the picture viewer, and better
+# sound from laptop speakers.
 # Run it again any time to change the answers.
 #
 #   lishkara-setup                  ask
@@ -58,6 +59,45 @@ desktop() {
             fi
         done
     fi
+}
+
+# Laptop speakers: EasyEffects with Lishkara's presets (data/audio/easyeffects):
+# a low cut so the small speakers don't strain on bass they can't play, a bass
+# enhancer, a gentle EQ, and a limiter last that holds everything 1 dB under
+# full level, so nothing reaches them clipped. Loaded by EasyEffects whenever
+# the built-in speakers play; headphones and Bluetooth are left alone.
+speakers() {
+    command -v easyeffects >/dev/null 2>&1 && command -v pactl >/dev/null 2>&1 || return 0
+    sinks=$(LC_ALL=C pactl list sinks)
+    sink=$(printf '%s\n' "$sinks" | awk '/^\tName:/ {n=$2} /^\t\tanalog-output-speaker:/ {print n; exit}')
+    [ -n "$sink" ] || return 0
+    # EasyEffects keys per-device presets by the sink and its port's description.
+    route=$(printf '%s\n' "$sinks" | sed -n 's/^\t\tanalog-output-speaker: \(.*\) (type:.*/\1/p' | head -1)
+    desc=$(printf '%s\n' "$sinks" | awk -v s="$sink" '/^\tName:/ {n=$2} n==s && /^\tDescription:/ {sub(/^\tDescription: /,""); print; exit}')
+
+    echo
+    ask "Better sound from the laptop speakers (EasyEffects, with a limiter that keeps them safe)?" y || return 0
+    preset="Laptop Speakers"
+    if ask "  Louder? About like 150% volume, with the loud parts held under the limit" n; then
+        preset="Laptop Speakers Loud"
+    fi
+    data="${XDG_DATA_HOME:-$HOME/.local/share}/easyeffects"
+    mkdir -p "$data/output" "$data/autoload/output"
+    cp "$SHARE/easyeffects/"*.json "$data/output/"
+    printf '{\n    "device": "%s",\n    "device-description": "%s",\n    "device-profile": "%s",\n    "preset-name": "%s"\n}\n' \
+        "$sink" "$desc" "$route" "$preset" > "$data/autoload/output/$sink:$(echo "$route" | tr / _).json"
+
+    # Start with the session (the same file EasyEffects' own setting writes).
+    auto="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+    mkdir -p "$auto"
+    printf '[Desktop Entry]\nName=Easy Effects\nComment=Easy Effects Service\nExec=easyeffects --hide-window --service-mode\nIcon=com.github.wwmm.easyeffects\nStartupNotify=false\nTerminal=false\nType=Application\nX-GNOME-Autostart-Phase=Application\n' \
+        > "$auto/com.github.wwmm.easyeffects.desktop"
+    if pgrep -u "$(id -u)" -x easyeffects >/dev/null 2>&1; then
+        easyeffects -l "$preset" >/dev/null 2>&1 || true
+    else
+        setsid easyeffects --hide-window --service-mode >/dev/null 2>&1 < /dev/null &
+    fi
+    echo "  $preset: on for the laptop speakers. Switch any time in Easy Effects (Presets)."
 }
 
 # Turn a feature switch in the config on or off, keeping its comments.
@@ -142,6 +182,8 @@ for dir in /usr/share/applications "${XDG_DATA_HOME:-$HOME/.local/share}/applica
         break
     fi
 done
+
+speakers
 
 reload
 echo

@@ -49,6 +49,7 @@ changes:
 | Package | Patch | What it changes |
 |---|---|---|
 | `cosmic-applets` | `packaging/cosmic/cosmic-applets/brightness-slider.patch` | Battery applet: dark-first slider curve (`brightness_curve.rs`), no number |
+| `cosmic-applets` | `packaging/cosmic/cosmic-applets/sound-effects-toggle.patch` | Sound applet: a Sound effects switch ([sound.md](sound.md)) |
 | `cosmic-settings-daemon` | `packaging/cosmic/cosmic-settings-daemon/brightness.patch` | `min_brightness()` is 0; brightness keys step along the curve |
 | `cosmic-osd` | `packaging/cosmic/cosmic-osd/brightness-slider.patch` | On-screen indicator on the curve, no number |
 

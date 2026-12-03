@@ -59,10 +59,12 @@ sed "s|@BINDIR@|$BINDIR|g" data/autostart/lishkara-agent-crashes.desktop.in \
 # lishkara-setup: the per-user part (panel buttons, shortcuts, AI features,
 # models). Here only the buttons and shortcuts; run it yourself for the rest.
 install -Dm755 scripts/lishkara-setup "$BINDIR/lishkara-setup"
+install -Dm755 scripts/lishkara-sound "$BINDIR/lishkara-sound"
 SETUPDIR="${XDG_DATA_HOME:-$HOME/.local/share}/lishkara/setup"
 install -Dm755 scripts/panel-applet.sh "$SETUPDIR/panel-applet.sh"
 install -Dm644 data/cosmic/shortcuts-custom.ron.in "$SETUPDIR/shortcuts-custom.ron.in"
 install -Dm644 data/config/lishkara.toml "$SETUPDIR/lishkara.toml"
+install -Dm644 -t "$SETUPDIR/easyeffects" data/audio/easyeffects/*.json
 "$BINDIR/lishkara-setup" --desktop-only
 
 echo "Installed to $BINDIR. Choose the AI features and download their models: lishkara-setup"

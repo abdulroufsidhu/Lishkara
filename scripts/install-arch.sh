@@ -60,7 +60,16 @@ fi
 # 3. Lishkara and Lishkara Viewer.
 sudo pacman -Sy --needed lishkara lishkara-viewer
 
-# 4. The questions: features, models, panel buttons, default viewer.
+# Laptop speakers: lishkara-setup offers a safe sound profile with EasyEffects.
+if LC_ALL=C pactl list sinks 2>/dev/null | grep -q "analog-output-speaker:" \
+        && ! pacman -Q easyeffects lsp-plugins-lv2 calf >/dev/null 2>&1; then
+    echo
+    if ask "Better sound from the laptop speakers? (EasyEffects, about 15 MB)" y; then
+        sudo pacman -S --needed easyeffects lsp-plugins-lv2 calf
+    fi
+fi
+
+# 4. The questions: features, models, panel buttons, default viewer, sound.
 echo
 lishkara-setup
 

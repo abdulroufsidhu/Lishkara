@@ -72,6 +72,9 @@ answers.
 - **Download the models now**, or later by themselves (on a charger and an
   unmetered connection, `lishkara-models-sync.timer`).
 - **Lishkara Viewer as the picture viewer**, if it's installed.
+- **Better laptop speaker sound**, on computers with built-in speakers and
+  EasyEffects: [speaker presets](sound.md) with a limiter that keeps the
+  speakers safe, and a Loud one.
 
 The answers are saved in `~/.config/lishkara/lishkara.toml` (`[features]`).
 

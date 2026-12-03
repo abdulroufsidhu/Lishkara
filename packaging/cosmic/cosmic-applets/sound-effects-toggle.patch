@@ -1,0 +1,136 @@
+diff --git a/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl b/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl
+index bb13bf4..dffa690 100644
+--- a/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl
++++ b/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl
+@@ -1,6 +1,7 @@
+ output = Output
+ input = Input
+ show-media-controls = Show media controls on panel
++sound-effects = Sound effects
+ sound-settings = Sound Settings...
+ disconnected = PulseAudio Disconnected
+ no-device = No device selected
+diff --git a/cosmic-applet-audio/src/lib.rs b/cosmic-applet-audio/src/lib.rs
+index a24b5ff..4253030 100644
+--- a/cosmic-applet-audio/src/lib.rs
++++ b/cosmic-applet-audio/src/lib.rs
+@@ -88,6 +88,9 @@ pub struct Audio {
+     token_tx: Option<calloop::channel::Sender<TokenRequest>>,
+     rectangle_tracker: Option<RectangleTracker<u32>>,
+     rectangle: Option<iced::Rectangle>,
++    /// Lishkara: whether the sound effects (EasyEffects, through
++    /// `lishkara-sound`) are on; `None` where they aren't available.
++    sound_effects: Option<bool>,
+ }
+ 
+ impl Audio {
+@@ -148,6 +151,10 @@ pub enum Message {
+     SetDefaultSource(usize),
+     SetSinkVolume(u32),
+     SetSourceVolume(u32),
++    /// Lishkara: turn the sound effects on or off.
++    SetSoundEffects(bool),
++    /// Lishkara: the sound effects' state, from `lishkara-sound`.
++    SoundEffects(Option<bool>),
+     Subscription(audio_client::Event),
+     Surface(surface::Action<Message>),
+     ToggleMediaControlsInTopPanel(bool),
+@@ -309,7 +316,11 @@ impl cosmic::Application for Audio {
+                         p,
+                     ));
+                 } else {
+-                    return cosmic::surface::surface_task(cosmic::surface::action::app_popup(
++                    // Lishkara: look up the sound effects' state as the popup opens.
++                    let sound_effects = cosmic::Task::future(async {
++                        Message::SoundEffects(lishkara_sound("status").await).into()
++                    });
++                    let popup = cosmic::surface::surface_task(cosmic::surface::action::app_popup(
+                         |_| Default::default(),
+                         |app: &mut Self| {
+                             let new_id = window::Id::unique();
+@@ -347,6 +358,7 @@ impl cosmic::Application for Audio {
+                         },
+                         None,
+                     ));
++                    return cosmic::Task::batch([popup, sound_effects]);
+                 }
+             }
+ 
+@@ -442,6 +454,15 @@ impl cosmic::Application for Audio {
+                 }
+             }
+ 
++            Message::SoundEffects(state) => self.sound_effects = state,
++            Message::SetSoundEffects(on) => {
++                self.sound_effects = Some(on);
++                return cosmic::Task::future(async move {
++                    let arg = if on { "on" } else { "off" };
++                    Message::SoundEffects(lishkara_sound(arg).await).into()
++                });
++            }
++
+             Message::ToggleMediaControlsInTopPanel(enabled) => {
+                 self.config.show_media_controls_in_top_panel = enabled;
+                 if let Ok(helper) =
+@@ -871,19 +892,38 @@ impl cosmic::Application for Audio {
+                 .padding(menu_control_padding()),
+             );
+         }
++        // Lishkara: the sound effects switch, where lishkara-sound and
++        // EasyEffects are installed.
++        let sound_effects = self.sound_effects.map(|on| {
++            padded_control(
++                toggler(on)
++                    .on_toggle(Message::SetSoundEffects)
++                    .label(fl!("sound-effects"))
++                    .text_size(14)
++                    .width(Length::Fill),
++            )
++        });
+         let content = column![
+             audio_content,
+             padded_control(divider::horizontal::default()).padding([space_xxs, space_s]),
++        ]
++        .push_maybe(sound_effects)
++        .extend([
+             padded_control(
+                 toggler(self.config.show_media_controls_in_top_panel)
+                     .on_toggle(Message::ToggleMediaControlsInTopPanel)
+                     .label(fl!("show-media-controls"))
+                     .text_size(14)
+                     .width(Length::Fill)
+-            ),
+-            padded_control(divider::horizontal::default()).padding([space_xxs, space_s]),
+-            menu_button(text::body(fl!("sound-settings"))).on_press(Message::OpenSettings)
+-        ]
++            )
++            .into(),
++            padded_control(divider::horizontal::default())
++                .padding([space_xxs, space_s])
++                .into(),
++            menu_button(text::body(fl!("sound-settings")))
++                .on_press(Message::OpenSettings)
++                .into(),
++        ])
+         .align_x(Alignment::Start)
+         .padding([8, 0]);
+ 
+@@ -933,3 +973,18 @@ fn revealer_head(
+         .apply(menu_button)
+         .on_press(toggle)
+ }
++
++/// Lishkara: runs `lishkara-sound status|on|off`, which prints on, off or
++/// unavailable. `None` when it isn't installed or EasyEffects isn't.
++async fn lishkara_sound(arg: &'static str) -> Option<bool> {
++    let out = tokio::process::Command::new("lishkara-sound")
++        .arg(arg)
++        .output()
++        .await
++        .ok()?;
++    match String::from_utf8_lossy(&out.stdout).trim() {
++        "on" => Some(true),
++        "off" => Some(false),
++        _ => None,
++    }
++}
