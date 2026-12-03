@@ -363,7 +363,13 @@ impl cosmic::Application for Applet {
             .on_press_down(Msg::TogglePopup);
         self.core
             .applet
-            .applet_tooltip::<Msg>(button, "AI agents", self.popup.is_some(), Msg::Surface, None)
+            .applet_tooltip::<Msg>(
+                button,
+                "AI agents",
+                self.popup.is_some(),
+                Msg::Surface,
+                None,
+            )
             .into()
     }
 

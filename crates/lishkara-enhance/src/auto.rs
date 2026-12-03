@@ -75,7 +75,11 @@ pub fn auto(img: &RgbImage) -> RgbImage {
         let vibrance = 0.18f32.mul_add(1.0 - (max - min), 1.0);
         // Brightened shadows keep their colour (but not their noise, so less
         // than the full brightening).
-        let lift = if y0 > 0.002 { (y1 / y0).sqrt().clamp(0.5, 2.5) } else { 1.0 };
+        let lift = if y0 > 0.002 {
+            (y1 / y0).sqrt().clamp(0.5, 2.5)
+        } else {
+            1.0
+        };
         let gain = vibrance * lift;
         out_px.0 = rgb.map(|c| to_u8(gain.mul_add(c - y0, y1)));
     }
@@ -171,7 +175,11 @@ fn clahe(luma: &[f32], w: u32, h: u32) -> Vec<f32> {
     // Each pixel: blend the mappings of the four nearest tile centres.
     let mut out = Vec::with_capacity(luma.len());
     // reason: tile counts and pixel coordinates are small.
-    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
     for y in 0..h {
         let fy = ((y as f32 + 0.5) / tile as f32 - 0.5).clamp(0.0, (ty - 1) as f32);
         let (j0, wy) = (fy.floor() as u32, fy.fract());
@@ -204,7 +212,11 @@ mod tests {
     fn dark_photo() -> RgbImage {
         RgbImage::from_fn(120, 80, |x, y| {
             let t = (x + y) as f32 / 200.0;
-            Rgb([(20.0 + 30.0 * t) as u8, (15.0 + 25.0 * t) as u8, (10.0 + 20.0 * t) as u8])
+            Rgb([
+                (20.0 + 30.0 * t) as u8,
+                (15.0 + 25.0 * t) as u8,
+                (10.0 + 20.0 * t) as u8,
+            ])
         })
     }
 
@@ -213,7 +225,11 @@ mod tests {
         let dark = dark_photo();
         let fixed = auto(&dark);
         assert_eq!(fixed.dimensions(), dark.dimensions());
-        assert!(mean_luma(&fixed) > mean_luma(&dark) + 0.2, "{}", mean_luma(&fixed));
+        assert!(
+            mean_luma(&fixed) > mean_luma(&dark) + 0.2,
+            "{}",
+            mean_luma(&fixed)
+        );
         // Still warm: red above green above blue.
         let p = fixed.get_pixel(60, 40).0;
         assert!(p[0] > p[1] && p[1] > p[2], "{p:?}");

@@ -7,7 +7,11 @@ use clap::{Parser, Subcommand};
 use lishkara_agents::{AGENTS, Agent, catalog, crash, launch, usage};
 
 #[derive(Parser)]
-#[command(name = "lishkara-agent", version, about = "AI coding agents in the work folder")]
+#[command(
+    name = "lishkara-agent",
+    version,
+    about = "AI coding agents in the work folder"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Cmd>,
@@ -89,18 +93,31 @@ fn main() -> Result<()> {
                 return Ok(());
             }
             if all.is_empty() {
-                println!("No installed agent has plan limits Lishkara can show (Claude Code, Codex).");
+                println!(
+                    "No installed agent has plan limits Lishkara can show (Claude Code, Codex)."
+                );
             }
             for u in all {
                 let name = catalog::find(&u.agent).map_or(u.agent.as_str(), |a| a.name);
-                println!("{name}{}", if u.plan.is_empty() { String::new() } else { format!(" · {}", u.plan) });
+                println!(
+                    "{name}{}",
+                    if u.plan.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" · {}", u.plan)
+                    }
+                );
                 for l in &u.limits {
                     let reset = usage::until(l.resets_at);
                     println!(
                         "  {:<14} {:>3.0}% used{}",
                         l.label,
                         l.used * 100.0,
-                        if reset.is_empty() { String::new() } else { format!(", resets {reset}") }
+                        if reset.is_empty() {
+                            String::new()
+                        } else {
+                            format!(", resets {reset}")
+                        }
                     );
                 }
                 if !u.note.is_empty() {
@@ -143,7 +160,11 @@ fn installed(id: &str) -> Result<&'static Agent> {
         format!("unknown agent {id:?}; known: {}", ids.join(", "))
     })?;
     if !agent.installed() {
-        bail!("{} isn't installed (no `{}` program found)", agent.name, agent.command);
+        bail!(
+            "{} isn't installed (no `{}` program found)",
+            agent.name,
+            agent.command
+        );
     }
     Ok(agent)
 }

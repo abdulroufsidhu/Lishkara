@@ -13,7 +13,10 @@ use crate::catalog::{self, Agent, Prompt};
 /// with `prompt`. Returns once the terminal is started.
 pub fn start(agent: &Agent, prompt: Option<&str>) -> Result<()> {
     let program = agent.program().with_context(|| {
-        format!("{} isn't installed (no `{}` program found)", agent.name, agent.command)
+        format!(
+            "{} isn't installed (no `{}` program found)",
+            agent.name, agent.command
+        )
     })?;
     let mut args: Vec<String> = agent.args.iter().map(|s| s.to_string()).collect();
     let mut paste = None;
@@ -126,7 +129,12 @@ pub fn copy(text: &str) {
 /// A desktop notification (best effort).
 pub fn notify(summary: &str, body: &str) {
     let _ = Command::new("notify-send")
-        .args(["--app-name=Lishkara", "--icon=utilities-terminal-symbolic", summary, body])
+        .args([
+            "--app-name=Lishkara",
+            "--icon=utilities-terminal-symbolic",
+            summary,
+            body,
+        ])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status();

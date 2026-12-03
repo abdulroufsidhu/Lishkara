@@ -293,7 +293,8 @@ fn cmd_enhance(
     if output.as_os_str() == "-" {
         std::io::stdout().lock().write_all(&png)?;
     } else {
-        std::fs::write(output, png).with_context(|| format!("cannot write {}", output.display()))?;
+        std::fs::write(output, png)
+            .with_context(|| format!("cannot write {}", output.display()))?;
     }
     Ok(())
 }
@@ -309,7 +310,11 @@ fn enhance_rgb(
     Ok(match mode {
         EnhanceMode::Auto => lishkara_enhance::auto(img),
         EnhanceMode::Upscale | EnhanceMode::Clean => {
-            let scale = if matches!(mode, EnhanceMode::Clean) { 1 } else { scale };
+            let scale = if matches!(mode, EnhanceMode::Clean) {
+                1
+            } else {
+                scale
+            };
             let report = |done: f32| {
                 if progress {
                     eprintln!("progress {done:.3}");
@@ -493,7 +498,8 @@ fn cmd_ask(action: &str, input: Input, options: HashMap<&str, String>) -> Result
 }
 
 fn tier(config: &Config) -> lishkara_hwprobe::Tier {
-    lishkara_hwprobe::Tier::parse(&config.hardware.tier).unwrap_or_else(|| lishkara_hwprobe::probe().tier())
+    lishkara_hwprobe::Tier::parse(&config.hardware.tier)
+        .unwrap_or_else(|| lishkara_hwprobe::probe().tier())
 }
 
 /// A feature name means "what this machine needs for it"; anything else is a model id.

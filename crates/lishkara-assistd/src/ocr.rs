@@ -99,7 +99,11 @@ impl Ocr {
                     })
                     .collect();
                 let words = drop_icons(words);
-                let text = words.iter().map(|w| w.0.as_str()).collect::<Vec<_>>().join(" ");
+                let text = words
+                    .iter()
+                    .map(|w| w.0.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" ");
                 // Single characters are almost always detection noise.
                 if text.chars().count() < 2 {
                     return None;

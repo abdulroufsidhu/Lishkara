@@ -56,17 +56,28 @@ impl Eraser {
                 image[[0, c, yu, xu]] = px.0[c];
             }
             // The model's mask is the other way round: 255 keep, 0 fill.
-            keep[[0, 0, yu, xu]] = if painted.get_pixel(x, y).0[0] > 0 { 0 } else { 255 };
+            keep[[0, 0, yu, xu]] = if painted.get_pixel(x, y).0[0] > 0 {
+                0
+            } else {
+                255
+            };
         }
         let (image_id, mask_id) = match self.model.input_ids() {
             [a, b, ..] => (*a, *b),
             _ => bail!("the eraser model needs an image and a mask"),
         };
-        let output = *self.model.output_ids().first().context("eraser model has no output")?;
+        let output = *self
+            .model
+            .output_ids()
+            .first()
+            .context("eraser model has no output")?;
         let [result] = self
             .model
             .run_n(
-                vec![(image_id, image.view().into()), (mask_id, keep.view().into())],
+                vec![
+                    (image_id, image.view().into()),
+                    (mask_id, keep.view().into()),
+                ],
                 [output],
                 None,
             )
@@ -75,7 +86,10 @@ impl Eraser {
             .try_into()
             .map_err(|e: rten::TryFromValueError| anyhow::anyhow!("eraser: {e}"))?;
         if result.shape() != [1, 3, hu, wu] {
-            bail!("the eraser model gave a {:?} picture for {w}×{h}", result.shape());
+            bail!(
+                "the eraser model gave a {:?} picture for {w}×{h}",
+                result.shape()
+            );
         }
         Ok(RgbImage::from_fn(w, h, |x, y| {
             let (xu, yu) = (x as usize, y as usize);
@@ -90,12 +104,20 @@ fn grow(mask: &GrayImage, long_side: u32) -> GrayImage {
     #[allow(clippy::cast_precision_loss)]
     let sigma = (long_side as f32 * GROW).max(3.0) / 2.0;
     let solid = GrayImage::from_fn(mask.width(), mask.height(), |x, y| {
-        image::Luma([if mask.get_pixel(x, y).0[0] > 127 { 255 } else { 0 }])
+        image::Luma([if mask.get_pixel(x, y).0[0] > 127 {
+            255
+        } else {
+            0
+        }])
     });
     // Blurred, then anything touched counts: a cheap dilation.
     let spread = image::imageops::fast_blur(&solid, sigma);
     GrayImage::from_fn(mask.width(), mask.height(), |x, y| {
-        image::Luma([if spread.get_pixel(x, y).0[0] > 8 { 255 } else { 0 }])
+        image::Luma([if spread.get_pixel(x, y).0[0] > 8 {
+            255
+        } else {
+            0
+        }])
     })
 }
 

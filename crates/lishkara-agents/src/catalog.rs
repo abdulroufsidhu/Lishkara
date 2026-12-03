@@ -32,21 +32,84 @@ pub struct Agent {
 /// In the order the panel lists them; with nothing chosen, the first
 /// installed one is started.
 pub static AGENTS: &[Agent] = &[
-    agent("claude", "Claude Code", "claude", &[], Prompt::Arg(&["--"]), true),
+    agent(
+        "claude",
+        "Claude Code",
+        "claude",
+        &[],
+        Prompt::Arg(&["--"]),
+        true,
+    ),
     agent("codex", "Codex", "codex", &[], Prompt::Arg(&["--"]), true),
-    agent("opencode", "OpenCode", "opencode", &[], Prompt::Arg(&["--prompt"]), false),
+    agent(
+        "opencode",
+        "OpenCode",
+        "opencode",
+        &[],
+        Prompt::Arg(&["--prompt"]),
+        false,
+    ),
     agent("crush", "Crush", "crush", &[], Prompt::Clipboard, false),
     // DeepSeek's harness: its interface is a page in the browser, served
     // from the terminal it starts in.
-    agent("deepseek", "DeepSeek", "dsh", &["web"], Prompt::Clipboard, false),
-    agent("gemini", "Gemini CLI", "gemini", &[], Prompt::Arg(&["--prompt-interactive"]), false),
-    agent("antigravity", "Antigravity", "agy", &[], Prompt::Arg(&["--prompt-interactive"]), false),
-    agent("qwen", "Qwen Code", "qwen", &[], Prompt::Joined("--prompt-interactive="), false),
+    agent(
+        "deepseek",
+        "DeepSeek",
+        "dsh",
+        &["web"],
+        Prompt::Clipboard,
+        false,
+    ),
+    agent(
+        "gemini",
+        "Gemini CLI",
+        "gemini",
+        &[],
+        Prompt::Arg(&["--prompt-interactive"]),
+        false,
+    ),
+    agent(
+        "antigravity",
+        "Antigravity",
+        "agy",
+        &[],
+        Prompt::Arg(&["--prompt-interactive"]),
+        false,
+    ),
+    agent(
+        "qwen",
+        "Qwen Code",
+        "qwen",
+        &[],
+        Prompt::Joined("--prompt-interactive="),
+        false,
+    ),
     agent("grok", "Grok", "grok", &[], Prompt::Arg(&["--"]), false),
-    agent("copilot", "GitHub Copilot", "copilot", &[], Prompt::Arg(&["--interactive"]), false),
-    agent("cursor", "Cursor", "cursor-agent", &[], Prompt::Arg(&["agent", "--"]), false),
+    agent(
+        "copilot",
+        "GitHub Copilot",
+        "copilot",
+        &[],
+        Prompt::Arg(&["--interactive"]),
+        false,
+    ),
+    agent(
+        "cursor",
+        "Cursor",
+        "cursor-agent",
+        &[],
+        Prompt::Arg(&["agent", "--"]),
+        false,
+    ),
     agent("kimi", "Kimi", "kimi", &[], Prompt::Clipboard, false),
-    agent("kilo", "Kilo", "kilo", &[], Prompt::Joined("--prompt="), false),
+    agent(
+        "kilo",
+        "Kilo",
+        "kilo",
+        &[],
+        Prompt::Joined("--prompt="),
+        false,
+    ),
     agent("amp", "Amp", "amp", &[], Prompt::Clipboard, false),
     agent("pi", "Pi", "pi", &[], Prompt::Arg(&[]), false),
 ];
@@ -99,7 +162,9 @@ impl Agent {
         };
         let target = std::fs::canonicalize(&program).unwrap_or(program);
         if target.file_name().is_some_and(|n| n == "mise") {
-            let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+            let home = std::env::var_os("HOME")
+                .map(PathBuf::from)
+                .unwrap_or_default();
             return home
                 .join(".local/share/mise/installs")
                 .join(self.command)

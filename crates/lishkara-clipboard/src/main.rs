@@ -161,7 +161,10 @@ fn ocr(id: u64) -> Result<()> {
             Err(zbus::Error::MethodError(name, ..))
                 if name.as_str() == "org.freedesktop.DBus.Error.UnknownMethod" =>
             {
-                let (text, lines) = proxy.ocr(&png).await.map_err(lishkara_client::explain_error)?;
+                let (text, lines) = proxy
+                    .ocr(&png)
+                    .await
+                    .map_err(lishkara_client::explain_error)?;
                 let words = lines
                     .into_iter()
                     .enumerate()

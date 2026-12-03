@@ -73,7 +73,12 @@ impl Segmenter {
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             Luma([(soft * 255.0).round() as u8])
         });
-        Ok(image::imageops::resize(&small_mask, w, h, FilterType::CatmullRom))
+        Ok(image::imageops::resize(
+            &small_mask,
+            w,
+            h,
+            FilterType::CatmullRom,
+        ))
     }
 }
 
@@ -145,11 +150,19 @@ mod tests {
                 Rgb([250, 250, 250])
             } else {
                 // A checkerboard, which blurring visibly changes.
-                if (x / 4 + y / 4) % 2 == 0 { Rgb([20, 20, 20]) } else { Rgb([200, 120, 40]) }
+                if (x / 4 + y / 4) % 2 == 0 {
+                    Rgb([20, 20, 20])
+                } else {
+                    Rgb([200, 120, 40])
+                }
             }
         });
         let mask = GrayImage::from_fn(100, 80, |x, y| {
-            Luma([if (30..70).contains(&x) && (20..60).contains(&y) { 255 } else { 0 }])
+            Luma([if (30..70).contains(&x) && (20..60).contains(&y) {
+                255
+            } else {
+                0
+            }])
         });
         (img, mask)
     }
@@ -158,7 +171,11 @@ mod tests {
     fn cutout_is_trimmed_and_transparent_around() {
         let (img, mask) = scene();
         let cut = cutout(&img, &mask);
-        assert!(cut.width() < 50 && cut.height() < 50, "{:?}", cut.dimensions());
+        assert!(
+            cut.width() < 50 && cut.height() < 50,
+            "{:?}",
+            cut.dimensions()
+        );
         assert_eq!(cut.get_pixel(0, 0).0[3], 0);
         let mid = cut.get_pixel(cut.width() / 2, cut.height() / 2).0;
         assert_eq!(mid, [250, 250, 250, 255]);

@@ -36,7 +36,12 @@ pub struct Crash {
 pub fn watch() -> Result<()> {
     let uid = own_uid();
     let mut journal = Command::new("journalctl")
-        .args(["--follow", "--lines=0", "--output=json", "SYSLOG_IDENTIFIER=systemd-coredump"])
+        .args([
+            "--follow",
+            "--lines=0",
+            "--output=json",
+            "SYSLOG_IDENTIFIER=systemd-coredump",
+        ])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -62,11 +67,7 @@ pub fn watch() -> Result<()> {
         while let Ok(c) = rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
             burst.push(c);
         }
-        burst.retain(|c| {
-            last_seen
-                .get(&c.exe)
-                .is_none_or(|t| t.elapsed() >= QUIET)
-        });
+        burst.retain(|c| last_seen.get(&c.exe).is_none_or(|t| t.elapsed() >= QUIET));
         for c in &burst {
             last_seen.insert(c.exe.clone(), Instant::now());
         }
@@ -106,7 +107,11 @@ pub fn parse(line: &str, uid: &str) -> Option<Crash> {
         .parse::<i64>()
         .ok()
         .and_then(chrono::DateTime::from_timestamp_micros)
-        .map(|t| t.with_timezone(&chrono::Local).format("%H:%M:%S").to_string())
+        .map(|t| {
+            t.with_timezone(&chrono::Local)
+                .format("%H:%M:%S")
+                .to_string()
+        })
         .unwrap_or_default();
     Some(Crash {
         pid,
@@ -175,7 +180,11 @@ pub fn prompt(crashes: &[Crash]) -> String {
             c.name,
             c.pid,
             c.exe,
-            if c.signal.is_empty() { "a fatal signal" } else { &c.signal },
+            if c.signal.is_empty() {
+                "a fatal signal"
+            } else {
+                &c.signal
+            },
             c.time,
         );
     }

@@ -69,7 +69,12 @@ impl Upscaler {
         if scale == MODEL_SCALE {
             return Ok(out);
         }
-        Ok(image::imageops::resize(&out, w * scale, h * scale, FilterType::Lanczos3))
+        Ok(image::imageops::resize(
+            &out,
+            w * scale,
+            h * scale,
+            FilterType::Lanczos3,
+        ))
     }
 
     /// Upscale the tile at (`tx`, `ty`) into `out`.

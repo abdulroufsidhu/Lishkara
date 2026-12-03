@@ -56,7 +56,11 @@ pub fn build(config: &Config) -> Option<gtk::Widget> {
         item("Copy text from screen", "lishkaractl", &["ocr"]);
     }
     if explain {
-        item("Explain part of the screen", "lishkara-assist", &["--region"]);
+        item(
+            "Explain part of the screen",
+            "lishkara-assist",
+            &["--region"],
+        );
         item("Explain selected text", "lishkara-assist", &["--selection"]);
         item("Explain clipboard", "lishkara-assist", &["--clipboard"]);
     }
