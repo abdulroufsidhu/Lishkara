@@ -2,6 +2,55 @@
 
 Each milestone is usable on its own and proves out the next one.
 
+## Plan (2026-12-01): the tools first, for every distro; the OS later
+
+Lishkara's tools ship first, on their own, for anyone running COSMIC on a
+common distro. Lishkara OS comes after, built from the same packages.
+
+Two rules make that practical:
+
+- **Prebuilt packages, not building on the user's machine.** Building the
+  patched COSMIC apps from source takes many minutes and a large toolchain.
+  Packages are built once and published in each distro's own format, so
+  installing is a normal, quick package install.
+- **Our own apps, not patched COSMIC packages.** Replacing COSMIC's own
+  apps means every COSMIC update collides with ours (which is why COSMIC
+  updates are held back here). Instead, Lishkara ships forks under their own
+  name and app ID, installed next to COSMIC's and set as the default (for
+  example *Lishkara Viewer*). COSMIC updates then never break Lishkara, and
+  one app works on every distro. Pop!_OS projects don't accept AI-assisted
+  contributions, so these stay downstream. The brightness fix lives in a
+  system daemon and stays an optional Arch-only patch.
+
+Steps:
+
+1. **Finish and stabilize the tools**
+   - [x] Checks on every push: formatting, lints, tests
+         (`scripts/check.sh`, run on GitHub Actions, which is free for
+         public repos)
+   - [ ] Hands-on test of the image viewer (Live Text, Enhance, Compare,
+         Copy subject, Blur background, Object eraser)
+   - [ ] Host the Real-ESRGAN ONNX file
+   - [ ] Tag `v0.1`
+2. **Lishkara Viewer**: the patched viewer becomes a fork with its own name,
+   installed next to COSMIC's; the viewer patch is retired
+3. **Arch: a package repository and an install script.** The script adds
+   the repository, installs COSMIC if it's missing, installs Lishkara, then
+   asks a few plain questions: which features, which AI models (suggested
+   from the computer's RAM, using the model catalog's tiers), download now
+   or later. Tested on a fresh Arch install in a virtual machine.
+4. **More distros**, each built from the same source: Fedora (which has an
+   official COSMIC edition), then NixOS (a flake; COSMIC is in nixpkgs),
+   then Ubuntu/Debian. Packages for Arch, Fedora, Debian and Ubuntu can be
+   built and hosted by the openSUSE Build Service (free for open source);
+   Fedora also by COPR. Fewer distros done well beat many half-working.
+5. **Lishkara OS**: an Arch install image (archiso) with the repository
+   built in, plus the update safety nets below.
+
+Every distro added is ongoing work, and COSMIC changes fast: the forks need
+regular syncing with upstream, which is still far less fragile than
+patching the system's packages.
+
 ## Direction (2026-11-23): Arch + a minimal COSMIC + Lishkara's own tools
 
 After the first hands-on test, Lishkara stops building its own desktop shell.
@@ -123,7 +172,8 @@ features. The intelligence button becomes a COSMIC panel applet.
 - [x] Shell: multi-monitor (bar and dock per monitor, hot-plug), volume and
       network modules
 - [ ] Shell: system tray (StatusNotifierItem)
-- [ ] CI: build, test, clippy and fmt on every push
+- [x] CI: build, test, clippy and fmt on every push (`scripts/check.sh`,
+      GitHub Actions)
 
 ## Milestone 2: explain and chat (done)
 

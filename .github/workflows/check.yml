@@ -1,0 +1,39 @@
+# Formatting, lints and tests on every push and pull request
+# (scripts/check.sh), on Arch Linux, which Lishkara targets.
+name: Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 60
+    env:
+      # git's own fetcher copes better with libcosmic's large submodules.
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+    steps:
+      - name: System packages
+        run: >
+          pacman -Syu --noconfirm --needed
+          base-devel git rustup pkgconf
+          gtk4 libadwaita gtk4-layer-shell wayland libxkbcommon
+
+      - uses: actions/checkout@v4
+
+      - name: Rust (the version in rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: cargo-
+
+      - name: Check
+        run: scripts/check.sh

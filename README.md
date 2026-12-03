@@ -71,6 +71,12 @@ bind = SUPER SHIFT, A, exec, lishkara-assist --selection
 ./scripts/dev-session.sh      # Lishkara in a nested Hyprland window — see docs/trying-lishkara.md
 ```
 
+### Before pushing
+
+```sh
+./scripts/check.sh            # formatting, lints and tests; GitHub runs the same on every push
+```
+
 ## License
 
 Lishkara is free software, licensed under the **GNU General Public License v3.0 or
