@@ -50,6 +50,7 @@ See [docs/development.md](docs/development.md) for details.
 ```sh
 ./scripts/install-user.sh          # build + install to ~/.local (no root)
 ./scripts/build-llama.sh           # the text model server (~5 min, once)
+./scripts/install-viewer.sh        # Lishkara Viewer: images with Live Text and Enhance (~2 min, once)
 lishkaractl models install ocr         # ~12 MB
 lishkaractl models install explain     # ~1.5 GB
 lishkaractl ocr                        # select a region → text copied

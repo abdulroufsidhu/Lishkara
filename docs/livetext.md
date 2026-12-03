@@ -4,7 +4,8 @@ Select the text in a picture **right on the picture**, like on a phone. It's
 read on this computer by [`lishkara-assistd`](assistd.md)'s OCR. Live Text is
 in two places:
 
-- **COSMIC's image viewer** (patched by Lishkara): every picture you open.
+- **[Lishkara Viewer](viewer.md)** (COSMIC's image viewer, forked): every
+  picture you open.
 - The [clipboard history](clipboard.md#live-text-select-text-on-the-image):
   copied images.
 
@@ -35,9 +36,8 @@ in sentences ("I", "a", "5%") are kept.
 
 ## How it works
 
-- COSMIC's viewer is patched (`packaging/cosmic/cosmic-viewer/`, built and
-  installed by `scripts/cosmic-patches.sh`). The patch asks Lishkara for the
-  words with `lishkaractl words -` (a PNG in, one word per line out:
+- [Lishkara Viewer](viewer.md), a fork of COSMIC's viewer, asks Lishkara for
+  the words with `lishkaractl words -` (a PNG in, one word per line out:
   `x  y  width  height  line  text`), so the viewer gains no dependencies,
   and none of this appears where Lishkara isn't installed.
 - The overlay is a tool like crop and markup (`viewer_tools::live_text`).
@@ -50,7 +50,8 @@ The Live Text app (Open With → Live Text) was retired once the viewer had it.
 
 ## Testing notes
 
-Checked in a nested COSMIC session with the installed, patched viewer: a
+Checked in a nested COSMIC session with the viewer (then a patch of COSMIC's
+own viewer, now [Lishkara Viewer](viewer.md)): a
 Chromium screenshot of a GitHub page opened from Files had its text read and
 tinted without pressing anything, and the panel icons in an earlier
 screenshot were no longer read as words. Dragging to select and Ctrl+C are

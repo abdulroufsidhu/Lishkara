@@ -50,10 +50,11 @@ Helper program: `llama-server` from PrismML's llama.cpp fork, built by
 
 Patched COSMIC packages: small changes to COSMIC itself live in
 `packaging/cosmic/<package>/*.patch`, and `scripts/cosmic-patches.sh` rebuilds
-the installed version from Arch's packaging with them (for example the
-[brightness slider](display-and-eye-comfort.md#brightness), and
-[Live Text](livetext.md#in-the-image-viewer) and [Enhance](enhance.md) in the
-image viewer, which call `lishkaractl words` / `lishkaractl enhance`). On
+the installed version from Arch's packaging with them (the
+[brightness slider](display-and-eye-comfort.md#brightness)). Apps Lishkara
+changes more are forks with their own name instead, installed next to
+COSMIC's: [Lishkara Viewer](viewer.md), with Live Text and Enhance, which call
+`lishkaractl words` / `lishkaractl enhance`. On
 this machine COSMIC is held back from updates (`IgnoreGroup = cosmic`, kept by
 an Omarchy `pre-refresh-pacman` hook) so an update can't swap the patched
 packages out; update COSMIC on purpose and rerun the script. Each rebuild

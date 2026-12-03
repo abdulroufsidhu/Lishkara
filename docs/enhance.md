@@ -1,8 +1,9 @@
 # Enhance
 
 Improve a photo **on this computer**, like the one-tap fixes on Samsung and
-vivo phones. It lives in COSMIC's image viewer, next to
-[Live Text](livetext.md): the **Enhance** button (a magic wand) opens a menu.
+vivo phones. It lives in [Lishkara Viewer](viewer.md) (COSMIC's image viewer,
+forked), next to [Live Text](livetext.md): the **Enhance** button (a magic
+wand) opens a menu.
 
 | Choice | What it does | Speed |
 |---|---|---|
@@ -147,8 +148,7 @@ Input: PNG, JPEG or WebP. Output: PNG.
   and the eraser (a library).
 - `lishkaractl enhance`: runs them in its own process, so nothing stays in
   memory afterwards; no daemon is involved.
-- COSMIC's image viewer, patched (`packaging/cosmic/cosmic-viewer/`, built
-  and installed by `scripts/cosmic-patches.sh`): the button and menu, the
+- [Lishkara Viewer](viewer.md): the button and menu, the
   progress (read from `--progress` on a worker thread), and an
   `EnhanceOperation` that keeps the picture before and after, for Compare,
   undo, redo and saving. The

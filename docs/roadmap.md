@@ -33,7 +33,14 @@ Steps:
    - [x] Host the Real-ESRGAN ONNX file (GitHub release `models-1`)
    - [ ] Tag `v0.1`
 2. **Lishkara Viewer**: the patched viewer becomes a fork with its own name,
-   installed next to COSMIC's; the viewer patch is retired
+   installed next to COSMIC's; the viewer patch is retired ([viewer](viewer.md))
+   - [x] Fork: COSMIC Viewer 1.10.0 + Live Text and Enhance + own name, app
+         ID and icon (`~/Work/lishkara-viewer`)
+   - [x] `scripts/install-viewer.sh`: build, install for the user, make it
+         the default for pictures
+   - [ ] Publish the fork on GitHub
+   - [ ] Go back to COSMIC's real viewer here; hold back only the
+         still-patched COSMIC packages, not all of COSMIC
 3. **Arch: a package repository and an install script.** The script adds
    the repository, installs COSMIC if it's missing, installs Lishkara, then
    asks a few plain questions: which features, which AI models (suggested

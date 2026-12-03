@@ -22,8 +22,9 @@ behind them are recorded separately in [`decisions/`](decisions/).
 | [launcher.md](launcher.md) | App launcher, taskbar and minimize; Hyprland Lua vs classic syntax |
 | [clipboard.md](clipboard.md) | Clipboard history (Super+V), text in copied images, Live Text |
 | [agents.md](agents.md) | AI coding agents (Claude Code, Codex, DeepSeek, …) in COSMIC: panel menu, Super+Shift+A, plan limits, crash help |
-| [livetext.md](livetext.md) | Live Text: select the text in any picture, in COSMIC's image viewer and the clipboard |
-| [enhance.md](enhance.md) | Enhance in the image viewer: auto fix and AI upscaling, on this computer |
+| [viewer.md](viewer.md) | Lishkara Viewer: COSMIC's image viewer with Live Text and Enhance, installed next to COSMIC's |
+| [livetext.md](livetext.md) | Live Text: select the text in any picture, in Lishkara Viewer and the clipboard |
+| [enhance.md](enhance.md) | Enhance in Lishkara Viewer: auto fix, upscaling, subject, eraser, on this computer |
 | [explain.md](explain.md) | Explain, summarize, translate, ask: popup, LLM server, model routing, limits |
 | [shell.md](shell.md) | The GTK4 desktop shell: bar, theming, CSS effects, light/dark |
 | [models.md](models.md) | Model catalog, automatic selection, scheduled downloads, licenses |
