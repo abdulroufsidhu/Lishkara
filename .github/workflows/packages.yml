@@ -29,7 +29,7 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Build (as a normal user: makepkg won't run as root)
+      - name: "Build (as a normal user: makepkg won't run as root)"
         run: |
           useradd -m builder
           git config --system --add safe.directory '*'
