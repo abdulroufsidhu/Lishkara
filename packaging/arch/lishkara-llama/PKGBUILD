@@ -23,7 +23,8 @@ build() {
     cmake -S llama.cpp -B build \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr/lib/lishkara \
-        -DCMAKE_INSTALL_RPATH=/usr/lib/lishkara \
+        -DCMAKE_INSTALL_RPATH='$ORIGIN' \
+        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
         -DBUILD_SHARED_LIBS=ON \
         -DGGML_BACKEND_DL=ON \
         -DGGML_CPU_ALL_VARIANTS=ON \
@@ -38,8 +39,8 @@ build() {
 
 package() {
     install -Dm755 build/bin/llama-server "$pkgdir/usr/lib/lishkara/llama-server"
-    # Its libraries and the CPU backends sit next to it (found through the
-    # rpath, and backends are looked for beside the program).
+    # Its libraries and the CPU backends sit next to it: the rpath ($ORIGIN)
+    # points there, and backends are looked for beside the program.
     install -Dm755 -t "$pkgdir/usr/lib/lishkara" build/bin/*.so
     install -Dm644 llama.cpp/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
