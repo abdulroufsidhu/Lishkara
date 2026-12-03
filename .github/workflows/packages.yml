@@ -1,0 +1,65 @@
+# Arch packages for a release: push a tag like v0.1.0 (or run it by hand).
+# Builds packaging/arch/* on Arch Linux and publishes them, with the pacman
+# repository database, on the "repo" release, where scripts/install-arch.sh
+# points pacman (Server = …/releases/download/repo).
+name: Packages
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 120
+    env:
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+    steps:
+      - name: System packages
+        run: >
+          pacman -Syu --noconfirm --needed
+          base-devel git github-cli rustup just cmake pkgconf
+          gtk4 gtk4-layer-shell libadwaita libxkbcommon wayland wl-clipboard hicolor-icon-theme
+          dav1d libde265 libjpeg-turbo
+
+      - uses: actions/checkout@v4
+
+      - name: Build (as a normal user: makepkg won't run as root)
+        run: |
+          useradd -m builder
+          git config --system --add safe.directory '*'
+          cp -r "$GITHUB_WORKSPACE" /home/builder/lishkara
+          chown -R builder: /home/builder/lishkara
+          mkdir -p /out && chown builder: /out
+          version="${GITHUB_REF_NAME#v}"
+          case "$GITHUB_REF_TYPE" in tag) ;; *) version="";; esac
+          su builder -c "
+            set -eu
+            export CARGO_NET_GIT_FETCH_WITH_CLI=true PKGVER='$version'
+            rustup default stable
+            cd ~/lishkara && scripts/build-packages.sh /out --local
+          "
+
+      - name: Publish on the "repo" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd /out
+          # GitHub can't hold symlinks: the names pacman asks for are copies.
+          cp -L lishkara.db lishkara.db.real && mv lishkara.db.real lishkara.db
+          cp -L lishkara.files lishkara.files.real && mv lishkara.files.real lishkara.files
+          gh release view repo >/dev/null 2>&1 || gh release create repo --latest=false \
+            --title "Arch package repository" \
+            --notes "Lishkara's pacman repository; see scripts/install-arch.sh. Updated by each release."
+          gh release upload repo --clobber ./*.pkg.tar.zst lishkara.db lishkara.db.tar.gz \
+            lishkara.files lishkara.files.tar.gz
+          # Remove packages the repository no longer lists (older versions).
+          for asset in $(gh release view repo --json assets --jq '.assets[].name'); do
+            [ -e "$asset" ] || gh release delete-asset repo "$asset" --yes
+          done

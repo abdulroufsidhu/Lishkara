@@ -38,7 +38,7 @@ Steps:
          ID and icon (`~/Work/lishkara-viewer`)
    - [x] `scripts/install-viewer.sh`: build, install for the user, make it
          the default for pictures
-   - [ ] Publish the fork on GitHub
+   - [x] Publish the fork on GitHub
    - [ ] Go back to COSMIC's real viewer here; hold back only the
          still-patched COSMIC packages, not all of COSMIC
 3. **Arch: a package repository and an install script.** The script adds
@@ -46,6 +46,14 @@ Steps:
    asks a few plain questions: which features, which AI models (suggested
    from the computer's RAM, using the model catalog's tiers), download now
    or later. Tested on a fresh Arch install in a virtual machine.
+   - [x] Packages: `lishkara`, `lishkara-viewer`, `lishkara-llama`
+         (`packaging/arch`, `scripts/build-packages.sh`)
+   - [x] `lishkara-setup`: the per-user questions
+   - [x] `scripts/install-arch.sh` and [install docs](install.md)
+   - [x] Release workflow: a `v*` tag builds the packages and publishes the
+         repository on the `repo` release
+   - [ ] First release (`v0.1.0`) and a test on a fresh Arch install in a VM
+   - [ ] Sign the packages
 4. **More distros**, each built from the same source: Fedora (which has an
    official COSMIC edition), then NixOS (a flake; COSMIC is in nixpkgs),
    then Ubuntu/Debian. Packages for Arch, Fedora, Debian and Ubuntu can be

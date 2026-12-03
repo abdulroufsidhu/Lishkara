@@ -5,8 +5,12 @@
 # from them, as GitHub does for each release (.github/workflows/packages.yml).
 #
 #   scripts/build-packages.sh OUTDIR            the release sources (tags)
-#   scripts/build-packages.sh OUTDIR --local    this checkout's current branch, and
-#                                               ~/Work/lishkara-viewer (or $VIEWER_DIR)
+#   scripts/build-packages.sh OUTDIR --local    Lishkara from this checkout's current
+#                                               branch; the viewer too from $VIEWER_DIR if set
+#
+# PKGVER sets the lishkara package's version (the release workflow passes
+# the tag's). PACKAGES="lishkara …" builds only those; the repository then
+# lists every package in OUTDIR.
 #
 # Needs base-devel, and each package's makedepends installed (makepkg runs
 # without -s, so it never asks for a password). Writes OUTDIR/*.pkg.tar.zst
@@ -19,12 +23,16 @@ ROOT=$(pwd)
 mkdir -p "$1"
 OUT=$(cd "$1" && pwd)
 if [ "${2:-}" = --local ]; then
-    export LISHKARA_SOURCE="git+file://$ROOT#branch=$(git branch --show-current)"
-    viewer="${VIEWER_DIR:-$HOME/Work/lishkara-viewer}"
-    export VIEWER_SOURCE="git+file://$viewer#branch=$(git -C "$viewer" branch --show-current)"
+    export LISHKARA_SOURCE="git+file://$ROOT#commit=$(git rev-parse HEAD)"
+    if [ -n "${VIEWER_DIR:-}" ]; then
+        export VIEWER_SOURCE="git+file://$VIEWER_DIR#commit=$(git -C "$VIEWER_DIR" rev-parse HEAD)"
+    fi
+fi
+if [ -n "${PKGVER:-}" ]; then
+    sed -i "s/^pkgver=.*/pkgver=$PKGVER/" packaging/arch/lishkara/PKGBUILD
 fi
 
-for pkg in lishkara-llama lishkara-viewer lishkara; do
+for pkg in ${PACKAGES:-lishkara-llama lishkara-viewer lishkara}; do
     echo "== $pkg"
     (cd "packaging/arch/$pkg" && PKGDEST="$OUT" makepkg --force --cleanbuild --noconfirm)
     # makepkg leaves its source and build folders next to the PKGBUILD.

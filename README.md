@@ -43,7 +43,14 @@ scripts/           install-user.sh, uninstall-user.sh, dev-session.sh (nested te
 docs/              all documentation — start at docs/README.md
 ```
 
-## Quick start
+## Install
+
+On Arch Linux, with prebuilt packages: read and run
+[`scripts/install-arch.sh`](scripts/install-arch.sh). It installs COSMIC if
+needed, Lishkara and Lishkara Viewer, then asks which AI features to use.
+See [docs/install.md](docs/install.md). Other distros are planned.
+
+## Quick start (from this checkout)
 
 See [docs/development.md](docs/development.md) for details.
 
