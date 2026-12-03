@@ -624,7 +624,7 @@ fn cmd_models(action: ModelsCmd) -> Result<()> {
                 eprintln!("lishkaractl: metered connection; skipping downloads (use --force)");
                 return Ok(());
             }
-            let missing: Vec<_> = [feature::OCR, feature::EXPLAIN]
+            let missing: Vec<_> = [feature::OCR, feature::ENHANCE, feature::EXPLAIN]
                 .into_iter()
                 .filter(|f| config.feature_enabled(f))
                 .flat_map(|f| catalog.recommended(f, tier))

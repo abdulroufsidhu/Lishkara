@@ -41,9 +41,7 @@ sed "s|@BINDIR@|$BINDIR|g" data/applications/io.github.abdulroufsidhu.Lishkara.C
     > "$APPDIR/io.github.abdulroufsidhu.Lishkara.Clipboard.desktop"
 sed "s|@BINDIR@|$BINDIR|g" data/applications/io.github.abdulroufsidhu.Lishkara.ClipboardApplet.desktop.in \
     > "$APPDIR/io.github.abdulroufsidhu.Lishkara.ClipboardApplet.desktop"
-# The clipboard button in COSMIC's top panel (left side).
-scripts/panel-applet.sh add io.github.abdulroufsidhu.Lishkara.ClipboardApplet left
-# Live Text and Enhance are in COSMIC's image viewer (scripts/cosmic-patches.sh);
+# Live Text and Enhance are in Lishkara Viewer (scripts/install-viewer.sh);
 # the old Live Text app is gone, remove it if an earlier install left it.
 rm -f "$BINDIR/lishkara-livetext" "$APPDIR/io.github.abdulroufsidhu.Lishkara.LiveText.desktop"
 update-desktop-database "$APPDIR" 2>/dev/null || true
@@ -53,42 +51,25 @@ sed "s|@BINDIR@|$BINDIR|g" data/autostart/lishkara-clipboard-watch.desktop.in \
 for svg in data/icons/*.svg; do
     install -Dm644 "$svg" "$ICONDIR/$(basename "$svg")"
 done
-# AI agents: a button at the start of the panel's right side, and crash help.
+# AI agents: the panel button's entry, and crash help.
 sed "s|@BINDIR@|$BINDIR|g" data/applications/io.github.abdulroufsidhu.Lishkara.AgentsApplet.desktop.in \
     > "$APPDIR/io.github.abdulroufsidhu.Lishkara.AgentsApplet.desktop"
-scripts/panel-applet.sh add io.github.abdulroufsidhu.Lishkara.AgentsApplet before com.system76.CosmicAppletInputSources
 sed "s|@BINDIR@|$BINDIR|g" data/autostart/lishkara-agent-crashes.desktop.in \
     > "$AUTODIR/lishkara-agent-crashes.desktop"
-# COSMIC keeps custom shortcuts in one file; never overwrite the user's own.
-if [ ! -s "$COSMIC_KEYS" ]; then
-    mkdir -p "$(dirname "$COSMIC_KEYS")"
-    sed "s|@BINDIR@|$BINDIR|g" data/cosmic/shortcuts-custom.ron.in > "$COSMIC_KEYS"
-else
-    # Add the ones that are missing, just before the file's closing brace.
-    for bin in lishkara-clipboard lishkara-agent; do
-        grep -q "/$bin\"" "$COSMIC_KEYS" && continue
-        entry=$(sed "s|@BINDIR@|$BINDIR|g" data/cosmic/shortcuts-custom.ron.in \
-            | grep -B4 "/$bin\"" | grep -v '^{')
-        if [ "$(tail -n1 "$COSMIC_KEYS")" = "}" ]; then
-            { sed '$d' "$COSMIC_KEYS"; echo "$entry"; echo "}"; } > "$COSMIC_KEYS.new"
-            mv "$COSMIC_KEYS.new" "$COSMIC_KEYS"
-        else
-            echo "Add a shortcut for $BINDIR/$bin in COSMIC Settings → Keyboard → Custom shortcuts."
-        fi
-    done
-fi
+# lishkara-setup: the per-user part (panel buttons, shortcuts, AI features,
+# models). Here only the buttons and shortcuts; run it yourself for the rest.
+install -Dm755 scripts/lishkara-setup "$BINDIR/lishkara-setup"
+SETUPDIR="${XDG_DATA_HOME:-$HOME/.local/share}/lishkara/setup"
+install -Dm755 scripts/panel-applet.sh "$SETUPDIR/panel-applet.sh"
+install -Dm644 data/cosmic/shortcuts-custom.ron.in "$SETUPDIR/shortcuts-custom.ron.in"
+install -Dm644 data/config/lishkara.toml "$SETUPDIR/lishkara.toml"
+"$BINDIR/lishkara-setup" --desktop-only
 
-systemctl --user daemon-reload
-# Make the session bus notice the new activation file.
-busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null
-
-echo "Installed to $BINDIR."
+echo "Installed to $BINDIR. Choose the AI features and download their models: lishkara-setup"
 if [ ! -x "$HOME/.local/libexec/lishkara/llama-server" ] && ! command -v llama-server >/dev/null; then
     echo "The text model server is missing (needed for Explain): run scripts/build-llama.sh"
 fi
 echo "AI agents: Super+Shift+A or the ✦ button in COSMIC's panel (lishkara-agent --help)"
-echo "Models:  lishkaractl models install ocr && lishkaractl models install explain"
-echo "         (or let the timer fetch them: systemctl --user enable --now lishkara-models-sync.timer)"
 echo "Hotkeys (Hyprland, hyprlang syntax; see docs/launcher.md for Lua configs):"
 echo "  bind = SUPER, SPACE, exec, lishkara-launcher                # app launcher"
 echo "  bind = SUPER SHIFT, T, exec, lishkaractl ocr               # copy text from screen"

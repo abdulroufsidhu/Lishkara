@@ -1,0 +1,45 @@
+# Maintainer: Abdul Rauf Sidhu
+# The text model server for Lishkara's Explain, Summarize and Translate:
+# llama-server from PrismML's llama.cpp fork (it adds the ternary PQ2_0
+# format the Bonsai models need). Installed in /usr/lib/lishkara, where
+# lishkara-assistd finds it; not on PATH.
+pkgname=lishkara-llama
+_commit=d12ca13
+pkgver=0.0.d12ca13
+pkgrel=1
+pkgdesc="llama-server for Lishkara (PrismML's llama.cpp fork, for the Bonsai models)"
+arch=(x86_64)
+url="https://github.com/PrismML-Eng/llama.cpp"
+license=(MIT)
+depends=(gcc-libs glibc)
+makedepends=(cmake git)
+source=("llama.cpp::git+$url.git#commit=$_commit")
+sha256sums=('SKIP')
+
+build() {
+    # A CPU backend for each CPU generation (SSE4.2 … AVX-512), picked when
+    # it starts: fast everywhere, unlike -march=native (this computer only)
+    # or a plain build (old CPUs' speed on every computer).
+    cmake -S llama.cpp -B build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr/lib/lishkara \
+        -DCMAKE_INSTALL_RPATH=/usr/lib/lishkara \
+        -DBUILD_SHARED_LIBS=ON \
+        -DGGML_BACKEND_DL=ON \
+        -DGGML_CPU_ALL_VARIANTS=ON \
+        -DGGML_NATIVE=OFF \
+        -DLLAMA_CURL=OFF \
+        -DLLAMA_BUILD_UI=OFF \
+        -DLLAMA_USE_PREBUILT_UI=OFF \
+        -DLLAMA_BUILD_TESTS=OFF \
+        -DLLAMA_BUILD_EXAMPLES=OFF
+    cmake --build build --target llama-server -j"$(nproc)"
+}
+
+package() {
+    install -Dm755 build/bin/llama-server "$pkgdir/usr/lib/lishkara/llama-server"
+    # Its libraries and the CPU backends sit next to it (found through the
+    # rpath, and backends are looked for beside the program).
+    install -Dm755 -t "$pkgdir/usr/lib/lishkara" build/bin/*.so
+    install -Dm644 llama.cpp/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

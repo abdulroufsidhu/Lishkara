@@ -1,2 +1,6 @@
 /target
 *.part
+packaging/arch/*/src/
+packaging/arch/*/pkg/
+packaging/arch/*/lishkara*/
+packaging/arch/*/llama.cpp/

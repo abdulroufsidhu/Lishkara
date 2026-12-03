@@ -21,6 +21,8 @@ pub mod dbus {
 pub mod feature {
     pub const OCR: &str = "ocr";
     pub const EXPLAIN: &str = "explain";
+    /// Clean up, upscale, subject and eraser in Lishkara Viewer (~38 MB of models).
+    pub const ENHANCE: &str = "enhance";
     pub const DESCRIBE: &str = "describe";
     pub const SPEAK: &str = "speak";
 }
@@ -58,6 +60,7 @@ impl Default for Intelligence {
 pub struct Features {
     pub ocr: bool,
     pub explain: bool,
+    pub enhance: bool,
     pub describe: bool,
     pub speak: bool,
 }
@@ -67,6 +70,7 @@ impl Default for Features {
         Self {
             ocr: true,
             explain: true,
+            enhance: true,
             describe: false,
             speak: false,
         }
@@ -299,6 +303,7 @@ impl Config {
         match name {
             feature::OCR => self.features.ocr,
             feature::EXPLAIN => self.features.explain,
+            feature::ENHANCE => self.features.enhance,
             feature::DESCRIBE => self.features.describe,
             feature::SPEAK => self.features.speak,
             _ => false,

@@ -1,0 +1,148 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Set up Lishkara for the current user, with a few plain questions:
+# COSMIC panel buttons and shortcuts, which AI features to use, when to
+# download their models, and Lishkara Viewer as the picture viewer.
+# Run it again any time to change the answers.
+#
+#   lishkara-setup                  ask
+#   lishkara-setup --desktop-only   panel buttons and shortcuts only, no questions
+#
+# Installed with Lishkara (the Arch package, or scripts/install-user.sh).
+# Docs: docs/install.md
+set -eu
+
+BINDIR="$(cd "$(dirname "$0")" && pwd)"
+# Its files sit next to the programs: /usr/share/lishkara/setup for the
+# package, ~/.local/share/lishkara/setup for install-user.sh.
+if [ "$BINDIR" = /usr/bin ]; then
+    SHARE=/usr/share/lishkara/setup
+else
+    SHARE="${XDG_DATA_HOME:-$HOME/.local/share}/lishkara/setup"
+fi
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/lishkara/lishkara.toml"
+COSMIC_KEYS="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom"
+VIEWER_ID=io.github.abdulroufsidhu.Lishkara.Viewer
+
+# ask "Question?" y|n → true for yes. The default is used when nobody answers.
+ask() {
+    hint="[Y/n]"; [ "$2" = n ] && hint="[y/N]"
+    printf '%s %s ' "$1" "$hint"
+    answer=""
+    if [ -r /dev/tty ]; then read -r answer < /dev/tty || answer=""; fi
+    [ -n "$answer" ] || answer="$2"
+    case "$answer" in [Yy]*) return 0 ;; *) return 1 ;; esac
+}
+
+# The COSMIC panel buttons and shortcuts (only where COSMIC is installed).
+desktop() {
+    command -v cosmic-panel >/dev/null || return 0
+    "$SHARE/panel-applet.sh" add io.github.abdulroufsidhu.Lishkara.ClipboardApplet left
+    "$SHARE/panel-applet.sh" add io.github.abdulroufsidhu.Lishkara.AgentsApplet before com.system76.CosmicAppletInputSources
+    # COSMIC keeps custom shortcuts in one file; never overwrite the user's own.
+    if [ ! -s "$COSMIC_KEYS" ]; then
+        mkdir -p "$(dirname "$COSMIC_KEYS")"
+        sed "s|@BINDIR@|$BINDIR|g" "$SHARE/shortcuts-custom.ron.in" > "$COSMIC_KEYS"
+    else
+        # Add the ones that are missing, just before the file's closing brace.
+        for bin in lishkara-clipboard lishkara-agent; do
+            grep -q "/$bin\"" "$COSMIC_KEYS" && continue
+            entry=$(sed "s|@BINDIR@|$BINDIR|g" "$SHARE/shortcuts-custom.ron.in" \
+                | grep -B4 "/$bin\"" | grep -v '^{')
+            if [ "$(tail -n1 "$COSMIC_KEYS")" = "}" ]; then
+                { sed '$d' "$COSMIC_KEYS"; echo "$entry"; echo "}"; } > "$COSMIC_KEYS.new"
+                mv "$COSMIC_KEYS.new" "$COSMIC_KEYS"
+            else
+                echo "Add a shortcut for $BINDIR/$bin in COSMIC Settings → Keyboard → Custom shortcuts."
+            fi
+        done
+    fi
+}
+
+# Turn a feature switch in the config on or off, keeping its comments.
+feature() {
+    sed -i "/^\[features\]/,/^\[/ s/^\($1 *= *\)[a-z]*/\1$2/" "$CONF"
+}
+
+reload() {
+    systemctl --user daemon-reload 2>/dev/null || true
+    # Make the session bus notice Lishkara's activation file.
+    busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus \
+        ReloadConfig >/dev/null 2>&1 || true
+}
+
+if [ "${1:-}" = --desktop-only ]; then
+    desktop
+    reload
+    exit 0
+fi
+
+echo "Lishkara setup. Press Enter to take the suggestion in capitals."
+echo
+
+if command -v cosmic-panel >/dev/null \
+    && ask "Add Lishkara's buttons to COSMIC's top panel, and the shortcuts Super+V (clipboard history) and Super+Shift+A (AI agent)?" y; then
+    desktop
+fi
+
+# The AI features: everything runs on this computer, so it depends on the
+# computer. The hardware probe suggests what fits.
+echo
+"$BINDIR/lishkara-hwprobe" | grep -E '^(RAM|Tier)' || true
+tier=$("$BINDIR/lishkara-hwprobe" | sed -n 's/^Tier *\([a-z]*\).*/\1/p')
+echo
+[ -f "$CONF" ] || install -Dm644 "$SHARE/lishkara.toml" "$CONF"
+
+features=""
+if ask "Copy text from the screen and from pictures (Live Text)? About 12 MB." y; then
+    feature ocr true; features="$features ocr"
+else
+    feature ocr false
+fi
+if ask "Improve photos in Lishkara Viewer (clean up, upscale, copy subject, object eraser)? About 38 MB." y; then
+    feature enhance true; features="$features enhance"
+else
+    feature enhance false
+fi
+if [ "$tier" = essential ]; then
+    echo "Explain, summarize and translate need at least 8 GB of memory; turned off."
+    feature explain false
+elif ask "Explain, summarize and translate text (a small text model)? About 1.5 GB." y; then
+    feature explain true; features="$features explain"
+    if ! command -v llama-server >/dev/null && [ ! -x /usr/lib/lishkara/llama-server ] \
+        && [ ! -x "$HOME/.local/libexec/lishkara/llama-server" ]; then
+        echo "  It needs the text model server: install lishkara-llama (or run scripts/build-llama.sh)."
+    fi
+else
+    feature explain false
+fi
+
+if [ -n "$features" ]; then
+    echo
+    if ask "Download the models now? (No: they download by themselves later, on a charger and an unmetered connection.)" y; then
+        for f in $features; do
+            "$BINDIR/lishkaractl" models install "$f"
+        done
+    else
+        systemctl --user enable --now lishkara-models-sync.timer
+        echo "  They'll download later; see: systemctl --user list-timers lishkara-models-sync"
+    fi
+fi
+
+# Lishkara Viewer, if it's installed.
+for dir in /usr/share/applications "${XDG_DATA_HOME:-$HOME/.local/share}/applications"; do
+    if [ -f "$dir/$VIEWER_ID.desktop" ]; then
+        echo
+        if ask "Open pictures with Lishkara Viewer (Live Text and Enhance)?" y; then
+            types=$(sed -n 's/^MimeType=//p' "$dir/$VIEWER_ID.desktop" | tr ';' ' ')
+            # shellcheck disable=SC2086
+            xdg-mime default "$VIEWER_ID.desktop" $types
+        fi
+        break
+    fi
+done
+
+reload
+echo
+echo "Done. Change these answers any time by running lishkara-setup again."

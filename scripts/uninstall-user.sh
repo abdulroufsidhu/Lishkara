@@ -9,12 +9,12 @@ DBUSDIR="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
 
 systemctl --user stop lishkara-assistd.service 2>/dev/null || true
 systemctl --user disable --now lishkara-models-sync.timer 2>/dev/null || true
-for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-livetext lishkara-agent lishkara-agents-applet; do
+for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-livetext lishkara-agent lishkara-agents-applet lishkara-setup; do
     rm -f "$BINDIR/$bin"
 done
 rm -f "$UNITDIR/lishkara-assistd.service" "$UNITDIR/lishkara-models-sync.service" \
     "$UNITDIR/lishkara-models-sync.timer" "$DBUSDIR/io.github.abdulroufsidhu.Lishkara.Assist.service"
-rm -rf "$HOME/.local/libexec/lishkara"
+rm -rf "$HOME/.local/libexec/lishkara" "${XDG_DATA_HOME:-$HOME/.local/share}/lishkara/setup"
 # Lishkara Viewer, if it was installed (scripts/install-viewer.sh).
 "$(dirname "$0")/install-viewer.sh" --uninstall >/dev/null
 rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidhu.Lishkara.Clipboard.desktop" \

@@ -392,6 +392,17 @@ mod tests {
     }
 
     #[test]
+    fn enhance_installs_all_three_models_on_any_machine() {
+        let c = Catalog::builtin();
+        let ids: Vec<_> = c
+            .recommended("enhance", Tier::Essential)
+            .iter()
+            .map(|m| m.id.as_str())
+            .collect();
+        assert_eq!(ids, ["realesr-general-x4v3", "u2netp", "migan-pipeline-v2"]);
+    }
+
+    #[test]
     fn explain_models_resolve_per_tier() {
         let c = Catalog::builtin();
         let full = c.recommended("explain", Tier::Full);

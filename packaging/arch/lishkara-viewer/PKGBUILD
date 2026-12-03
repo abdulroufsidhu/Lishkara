@@ -1,0 +1,39 @@
+# Maintainer: Abdul Rauf Sidhu
+# Lishkara Viewer: COSMIC's image viewer with Live Text and Enhance, installed
+# next to COSMIC's own (a fork: https://github.com/abdulroufsidhu/lishkara-viewer).
+pkgname=lishkara-viewer
+pkgver=1.10.0
+pkgrel=1
+pkgdesc="COSMIC's image viewer with Live Text and on-device Enhance (Lishkara)"
+arch=(x86_64)
+url="https://github.com/abdulroufsidhu/lishkara-viewer"
+license=(GPL-3.0-only)
+# As Arch's cosmic-viewer.
+depends=(dav1d gcc-libs glibc hicolor-icon-theme libde265 libjpeg-turbo libxkbcommon)
+makedepends=(cargo git just)
+optdepends=('lishkara: Live Text and Enhance (without it, the viewer works as COSMIC Viewer)')
+# The fork's commit for COSMIC Viewer 1.10.0 + Lishkara; VIEWER_SOURCE
+# overrides it (a local checkout for test builds).
+_commit=6c8825327a1ed178ad2cb0fcd22f350f638dccc0
+source=("lishkara-viewer::${VIEWER_SOURCE:-git+$url.git#commit=$_commit}")
+sha256sums=('SKIP')
+options=(!lto)
+
+prepare() {
+    cd lishkara-viewer
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd lishkara-viewer
+    export CARGO_TARGET_DIR=target
+    # The system's libjpeg-turbo, as Arch's cosmic-viewer does.
+    export TURBOJPEG_SOURCE=pkg-config TURBOJPEG_DYNAMIC=1
+    just build-release --frozen
+}
+
+package() {
+    cd lishkara-viewer
+    export CARGO_TARGET_DIR=target
+    just rootdir="$pkgdir" install
+}

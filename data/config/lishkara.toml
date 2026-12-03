@@ -9,6 +9,7 @@ enabled = true            # master switch: false = assistd never loads a model
 [features]                # one switch per feature
 ocr      = true
 explain  = true           # Explain / Summarize / Translate / Ask (needs ~1.5 GB of models)
+enhance  = true           # Clean up, Upscale, Copy subject, Object eraser in Lishkara Viewer (~38 MB)
 describe = false          # Milestone 4
 speak    = false          # Milestone 3
 

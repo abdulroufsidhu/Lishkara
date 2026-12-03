@@ -56,7 +56,7 @@ ram_mb     = 300
 license    = "BSD-3-Clause"
 gated      = false
 min_tier   = "essential"
-optional   = true
+optional   = false
 
 # Lift the subject: U²-Netp (Xuebin Qin et al., Apache-2.0), as converted to
 # ONNX and published by rembg (MIT). Checksum taken 2026-11-27.
@@ -74,7 +74,7 @@ ram_mb     = 150
 license    = "Apache-2.0"
 gated      = false
 min_tier   = "essential"
-optional   = true
+optional   = false
 
 # Object eraser: MI-GAN 512 Places2 (Picsart AI Research, MIT, code and
 # weights), the authors' ONNX pipeline, linked from their README.
@@ -92,7 +92,7 @@ ram_mb     = 400
 license    = "MIT"
 gated      = false
 min_tier   = "essential"
-optional   = true
+optional   = false
 
 # ── Text models (feature "explain"), run by llama-server ────────────────────
 # role "short": default for short input (fast writing, low RAM).

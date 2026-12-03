@@ -1,0 +1,77 @@
+# Maintainer: Abdul Rauf Sidhu
+# Lishkara's tools: clipboard history with Live Text, copy text from the
+# screen, explain/translate, AI agents, photo enhance (for Lishkara Viewer).
+# Built by scripts/build-packages.sh; per-user setup: lishkara-setup.
+pkgname=lishkara
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Lishkara: on-device AI tools for the COSMIC desktop (text from screen, clipboard history, explain, photo enhance)"
+arch=(x86_64)
+url="https://github.com/abdulroufsidhu/Lishkara"
+license=(GPL-3.0-or-later)
+depends=(gcc-libs glibc gtk4 gtk4-layer-shell libadwaita libxkbcommon wayland
+         wl-clipboard hicolor-icon-theme)
+makedepends=(cargo git)
+optdepends=('cosmic-session: the COSMIC desktop Lishkara is made for'
+            'lishkara-viewer: the image viewer with Live Text and Enhance'
+            'lishkara-llama: the text model server for Explain, Summarize and Translate'
+            'libnotify: notifications'
+            'grim: copy text from a screen region (Hyprland)'
+            'slurp: copy text from a screen region (Hyprland)'
+            'xdg-utils: lishkara-setup can make Lishkara Viewer the picture viewer')
+# LISHKARA_SOURCE overrides where the code comes from (a local checkout for
+# test builds); by default the release tag.
+source=("lishkara::${LISHKARA_SOURCE:-git+$url.git#tag=v$pkgver}")
+sha256sums=('SKIP')
+options=(!lto)
+
+prepare() {
+    cd lishkara
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd lishkara
+    export CARGO_TARGET_DIR=target
+    cargo build --frozen --release --bins
+}
+
+check() {
+    cd lishkara
+    cargo test --frozen --release --workspace
+}
+
+package() {
+    cd lishkara
+    local bin
+    for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist \
+               lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-agent \
+               lishkara-agents-applet; do
+        install -Dm755 "target/release/$bin" "$pkgdir/usr/bin/$bin"
+    done
+    install -Dm755 scripts/lishkara-setup "$pkgdir/usr/bin/lishkara-setup"
+
+    local f
+    sub() { sed 's|@BINDIR@|/usr/bin|g' "$1"; }
+    # The AI service, started on demand over D-Bus, and the model download timer.
+    sub data/systemd/lishkara-assistd.service.in > lishkara-assistd.service
+    sub data/systemd/lishkara-models-sync.service.in > lishkara-models-sync.service
+    install -Dm644 -t "$pkgdir/usr/lib/systemd/user" lishkara-assistd.service \
+        lishkara-models-sync.service data/systemd/lishkara-models-sync.timer
+    f=io.github.abdulroufsidhu.Lishkara.Assist.service
+    sub "data/dbus/$f.in" | install -Dm644 /dev/stdin "$pkgdir/usr/share/dbus-1/services/$f"
+    for f in data/applications/*.desktop.in; do
+        sub "$f" | install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/$(basename "$f" .in)"
+    done
+    # COSMIC only (each says OnlyShowIn=COSMIC).
+    for f in data/autostart/*.desktop.in; do
+        sub "$f" | install -Dm644 /dev/stdin "$pkgdir/etc/xdg/autostart/$(basename "$f" .in)"
+    done
+    install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/symbolic/apps" data/icons/*.svg
+    # What lishkara-setup uses.
+    install -Dm755 scripts/panel-applet.sh "$pkgdir/usr/share/lishkara/setup/panel-applet.sh"
+    install -Dm644 -t "$pkgdir/usr/share/lishkara/setup" \
+        data/cosmic/shortcuts-custom.ron.in data/config/lishkara.toml
+    install -Dm644 README.md "$pkgdir/usr/share/doc/lishkara/README.md"
+    cp -r docs "$pkgdir/usr/share/doc/lishkara/"
+}
