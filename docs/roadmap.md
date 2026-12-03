@@ -30,7 +30,7 @@ Steps:
          public repos)
    - [ ] Hands-on test of the image viewer (Live Text, Enhance, Compare,
          Copy subject, Blur background, Object eraser)
-   - [ ] Host the Real-ESRGAN ONNX file
+   - [x] Host the Real-ESRGAN ONNX file (GitHub release `models-1`)
    - [ ] Tag `v0.1`
 2. **Lishkara Viewer**: the patched viewer becomes a fork with its own name,
    installed next to COSMIC's; the viewer patch is retired
@@ -128,7 +128,7 @@ features. The intelligence button becomes a COSMIC panel applet.
       ([docs](enhance.md))
 - [x] Copy subject and Blur background in the image viewer (U²-Netp)
 - [x] Object eraser: brush over something and it's filled in (MI-GAN)
-- [ ] Host the Real-ESRGAN ONNX file (made by `scripts/convert-esrgan.py`)
+- [x] Host the Real-ESRGAN ONNX file (made by `scripts/convert-esrgan.py`)
       so `lishkaractl models install` can fetch it
 - [ ] Live Text in the screenshot tool
 - [x] COSMIC panel applet: clipboard button in the top panel

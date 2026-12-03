@@ -40,8 +40,7 @@ min_tier   = "essential"
 # official realesr-general-x4v3.pth (v0.2.5.0 release, SHA-256
 # 8dc7edb9ac80ccdc30c3a5dca6616509367f05fbc184ad95b731f05bece96292) by
 # scripts/convert-esrgan.py (torch 2.15.0, byte-identical on every run).
-# It isn't hosted anywhere yet (url = ""): make it with that script, then
-# `lishkaractl models import realesr-general-x4v3.onnx`.
+# Hosted on Lishkara's "models-1" GitHub release, with Real-ESRGAN's license.
 
 [[model]]
 id         = "realesr-general-x4v3"
@@ -49,7 +48,7 @@ name       = "Real-ESRGAN general (4×)"
 feature    = "enhance"
 engine     = "esrgan"
 role       = "upscale"
-url        = ""
+url        = "https://github.com/abdulroufsidhu/Lishkara/releases/download/models-1/realesr-general-x4v3.onnx"
 file       = "realesr-general-x4v3.onnx"
 sha256     = "172ffcd07e051bc20410d782ba2a91ef980927a1845c9e47d24df2c90d6f2432"
 size_bytes = 4866409

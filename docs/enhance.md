@@ -105,7 +105,15 @@ itself from the official `realesr-general-x4v3.pth` (release v0.2.5.0).
 paper's code) and exports it; with torch 2.15.0 the file is byte-identical on
 every run, so the [catalog](models.md) pins its checksum.
 
-The file isn't hosted anywhere yet, so for now make it and import it:
+It's hosted on Lishkara's
+[`models-1` release](https://github.com/abdulroufsidhu/Lishkara/releases/tag/models-1),
+with Real-ESRGAN's license, and installed once with:
+
+```sh
+lishkaractl models install realesr-general-x4v3
+```
+
+To make it yourself instead (the result is the same file):
 
 ```sh
 curl -LO https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
@@ -114,7 +122,8 @@ uv run --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best
 lishkaractl models import realesr-general-x4v3.onnx
 ```
 
-Without it, Upscale says the model isn't installed; Auto fix always works.
+Without it, Clean up and Upscale say the model isn't installed; Auto fix
+always works.
 
 ## From a terminal
 
