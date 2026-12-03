@@ -12,7 +12,9 @@
 # the tag's). PACKAGES="lishkara …" builds only those; the repository then
 # lists every package in OUTDIR.
 #
-# Needs base-devel, and each package's makedepends installed (makepkg runs
+# SYNCDEPS=1 installs each package's dependencies first (makepkg -s, with
+# sudo; the release workflow does). Otherwise it needs base-devel, and each
+# package's makedepends installed (makepkg runs
 # without -s, so it never asks for a password). Writes OUTDIR/*.pkg.tar.zst
 # and the repository database OUTDIR/lishkara.db.
 set -eu
@@ -32,9 +34,12 @@ if [ -n "${PKGVER:-}" ]; then
     sed -i "s/^pkgver=.*/pkgver=$PKGVER/" packaging/arch/lishkara/PKGBUILD
 fi
 
-for pkg in ${PACKAGES:-lishkara-llama lishkara-viewer lishkara}; do
+ALL="lishkara-llama lishkara-viewer lishkara lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon"
+deps=""
+[ "${SYNCDEPS:-}" = 1 ] && deps="--syncdeps"
+for pkg in ${PACKAGES:-$ALL}; do
     echo "== $pkg"
-    (cd "packaging/arch/$pkg" && PKGDEST="$OUT" makepkg --force --cleanbuild --noconfirm)
+    (cd "packaging/arch/$pkg" && PKGDEST="$OUT" makepkg --force --cleanbuild --noconfirm $deps)
     # makepkg leaves its source and build folders next to the PKGBUILD.
     rm -rf "packaging/arch/$pkg/src" "packaging/arch/$pkg/pkg" "packaging/arch/$pkg"/*/
 done

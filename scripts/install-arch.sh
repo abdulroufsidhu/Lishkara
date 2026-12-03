@@ -37,10 +37,12 @@ echo
 if ! pacman -Q cosmic-session >/dev/null 2>&1; then
     echo "Lishkara is made for the COSMIC desktop, which isn't installed."
     if ask "Install COSMIC? (about 250 MB to download, more on a bare system)" y; then
-        sudo pacman -S --needed cosmic
+        # COSMIC, with Lishkara's patched parts and viewer in place of the stock ones
+        # (they come from Lishkara's repository, added below).
+        NEW_COSMIC=1
         if ! systemctl is-enabled display-manager.service >/dev/null 2>&1; then
             if ask "Start COSMIC's login screen when the computer starts?" y; then
-                sudo systemctl enable cosmic-greeter.service
+                ENABLE_GREETER=1
             fi
         fi
         echo "After this, log out and choose COSMIC on the login screen."
@@ -57,8 +59,22 @@ if ! grep -q "^\[$REPO_NAME\]" /etc/pacman.conf; then
         | sudo tee -a /etc/pacman.conf >/dev/null
 fi
 
-# 3. Lishkara and Lishkara Viewer.
-sudo pacman -Sy --needed lishkara lishkara-viewer
+# 3. Lishkara and Lishkara Viewer (and COSMIC, if it's new).
+if [ "${NEW_COSMIC:-0}" = 1 ]; then
+    sudo pacman -Sy
+    cosmic=$(pacman -Sgq cosmic | grep -vxE 'cosmic-(viewer|applets|osd|settings-daemon)')
+    # shellcheck disable=SC2086
+    sudo pacman -S --needed $cosmic lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon \
+        lishkara lishkara-viewer
+else
+    if pacman -Q cosmic-viewer >/dev/null 2>&1; then
+        echo "Lishkara Viewer takes the place of COSMIC's viewer: answer y when pacman asks to remove cosmic-viewer."
+    fi
+    sudo pacman -Sy --needed lishkara lishkara-viewer
+fi
+if [ "${ENABLE_GREETER:-0}" = 1 ]; then
+    sudo systemctl enable cosmic-greeter.service
+fi
 
 # Laptop speakers: lishkara-setup offers a safe sound profile with EasyEffects.
 if LC_ALL=C pactl list sinks 2>/dev/null | grep -q "analog-output-speaker:" \

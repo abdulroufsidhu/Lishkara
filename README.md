@@ -45,7 +45,14 @@ docs/              all documentation — start at docs/README.md
 
 ## Install
 
-On Arch Linux, with prebuilt packages: read and run
+A new computer, from the Arch install ISO, in one command (it erases the
+chosen disk; see [docs/install.md](docs/install.md)):
+
+```sh
+bash <(curl -sL https://raw.githubusercontent.com/abdulroufsidhu/Lishkara/master/scripts/install-from-iso.sh)
+```
+
+An Arch you already have, with prebuilt packages: read and run
 [`scripts/install-arch.sh`](scripts/install-arch.sh). It installs COSMIC if
 needed, Lishkara and Lishkara Viewer, then asks which AI features to use.
 See [docs/install.md](docs/install.md). Other distros are planned.

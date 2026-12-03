@@ -4,9 +4,45 @@ Lishkara's tools run on the COSMIC desktop. There are three ways to get them:
 
 | | For | Builds anything? |
 |---|---|---|
-| **Arch: `install-arch.sh`** | Using Lishkara on Arch | No: prebuilt packages |
+| **New computer: `install-from-iso.sh`** | Arch + COSMIC + all of Lishkara, from the Arch ISO, one command | No: prebuilt packages |
+| **Arch: `install-arch.sh`** | Adding Lishkara to an Arch you have | No: prebuilt packages |
 | `install-user.sh` + `install-viewer.sh` | Developing Lishkara | Yes, from this checkout, into `~/.local` |
 | More distros | Fedora, NixOS, Ubuntu/Debian | Planned ([roadmap](roadmap.md)) |
+
+## A new computer (or a virtual machine)
+
+Everything in one command, from the Arch install ISO. It **erases the disk
+you choose**.
+
+1. Download the ISO from [archlinux.org/download](https://archlinux.org/download/)
+   and boot it (a USB stick, or a virtual machine: GNOME Boxes → + → the ISO,
+   at least 4 GB of memory and 30 GB of disk).
+2. Connect to the internet: wired works by itself; for Wi-Fi run `iwctl`.
+3. Run:
+   ```sh
+   bash <(curl -sL https://raw.githubusercontent.com/abdulroufsidhu/Lishkara/master/scripts/install-from-iso.sh)
+   ```
+4. Answer: the disk, your login name and password, the computer's name, time
+   zone and keyboard, then type `ERASE`. It installs by itself (about 3 GB to
+   download).
+5. `umount -R /mnt && reboot`, remove the ISO, log in.
+
+You get Arch Linux, COSMIC with Lishkara's patched parts, Lishkara (clipboard
+history, copy text from the screen, the AI service and agents), Lishkara
+Viewer in place of COSMIC's viewer, the text model server and EasyEffects with
+the [speaker presets](sound.md). The first login finishes the setup with
+`lishkara-setup`'s suggestions (panel buttons, shortcuts, AI models, picture
+viewer, speaker sound); its log is `~/.local/state/lishkara/first-login.log`.
+
+UEFI computers get systemd-boot; older (BIOS) ones GRUB. Swap is zram.
+
+### Patched COSMIC
+
+`lishkara-cosmic-applets`, `lishkara-cosmic-osd` and
+`lishkara-cosmic-settings-daemon` are COSMIC's packages with Lishkara's patches
+(`packaging/cosmic`): a brightness slider that starts dark, the Sound effects
+switch. They take the stock packages' place and are built for one COSMIC
+version (now 1.12.0); a COSMIC update needs them rebuilt.
 
 ## Arch Linux
 

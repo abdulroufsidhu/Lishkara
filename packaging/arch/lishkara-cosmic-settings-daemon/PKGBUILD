@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# COSMIC's cosmic-settings-daemon with Lishkara's patches (packaging/cosmic/cosmic-settings-daemon/): Arch's
+# recipe for cosmic-settings-daemon 1.12.0 (gitlab.archlinux.org/archlinux/packaging), renamed,
+# standing in for the stock package (provides/conflicts). Built by
+# scripts/build-packages.sh. A newer COSMIC needs this updated: pkgver, and
+# the patches checked against it.
+
+pkgname=lishkara-cosmic-settings-daemon
+_name=cosmic-settings-daemon
+pkgver=1.12.0
+pkgrel=1
+epoch=1
+pkgdesc='Cosmic settings daemon, with the Lishkara patches'
+arch=(x86_64)
+url=https://github.com/pop-os/cosmic-settings-daemon
+license=(GPL-3.0-only)
+provides=("$_name=$epoch:$pkgver")
+conflicts=($_name)
+depends=(
+  acpid
+  adw-gtk-theme
+  alsa-utils
+  breeze-icons
+  libgcc
+  geoclue
+  glibc
+  libinput
+  libpulse
+  libpipewire
+  playerctl
+  cosmic-sound-theme
+  qt6ct
+  systemd-libs
+  wireplumber
+  xdg-utils
+)
+makedepends=(
+  clang
+  cargo
+  git
+  just
+  libxkbcommon
+  mold
+)
+optdepends=(
+  'pulseaudio-alsa: Media keys support'
+  'qt5ct: Theming support for Qt5 apps'
+)
+source=(
+  git+https://github.com/pop-os/cosmic-settings-daemon.git#tag=epoch-${pkgver}
+  cosmic-settings-daemon-lto.patch
+)
+b2sums=('SKIP' 'SKIP')
+
+prepare() {
+  cd cosmic-settings-daemon
+  for p in "$startdir/../../cosmic/$_name"/*.patch; do
+    patch -Np1 -i "$p"
+  done
+  patch -Np1 -i ../cosmic-settings-daemon-lto.patch
+  cargo fetch --locked
+  sed 's/sudo/wheel/g' -i data/polkit-1/rules.d/cosmic-settings-daemon.rules
+}
+
+build() {
+  cd cosmic-settings-daemon
+  export GEOCLUE_AGENT="/usr/lib/geoclue-2.0/demos/agent"
+
+  RUSTFLAGS+=" -C link-arg=-fuse-ld=mold"
+  just build-release --frozen
+}
+
+package() {
+  cd cosmic-settings-daemon
+  just rootdir="${pkgdir}" install
+}
+
+# vim: ts=2 sw=2 et:

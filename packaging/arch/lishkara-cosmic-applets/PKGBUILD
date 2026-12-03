@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# COSMIC's cosmic-applets with Lishkara's patches (packaging/cosmic/cosmic-applets/): Arch's
+# recipe for cosmic-applets 1.12.0 (gitlab.archlinux.org/archlinux/packaging), renamed,
+# standing in for the stock package (provides/conflicts). Built by
+# scripts/build-packages.sh. A newer COSMIC needs this updated: pkgver, and
+# the patches checked against it.
+
+pkgname=lishkara-cosmic-applets
+_name=cosmic-applets
+pkgver=1.12.0
+pkgrel=1
+epoch=1
+pkgdesc='Applets for COSMIC Panel, with the Lishkara patches'
+arch=(x86_64)
+url=https://github.com/pop-os/cosmic-applets
+license=(GPL-3.0-only)
+provides=("$_name=$epoch:$pkgver")
+conflicts=($_name)
+depends=(
+  cosmic-icon-theme
+  dbus
+  libgcc
+  glibc
+  libinput
+  libpipewire
+  libpulse
+  libxkbcommon
+  systemd-libs
+  util-linux
+)
+makedepends=(
+  cargo
+  clang
+  git
+  just
+  mold
+)
+source=(git+https://github.com/pop-os/cosmic-applets.git#tag=epoch-${pkgver})
+b2sums=('SKIP')
+
+prepare() {
+  cd cosmic-applets
+  for p in "$startdir/../../cosmic/$_name"/*.patch; do
+    patch -Np1 -i "$p"
+  done
+  cargo fetch --locked
+  sed 's/lto = "fat"/lto = "thin"/' -i Cargo.toml
+}
+
+build() {
+  cd cosmic-applets
+  RUSTFLAGS+=" -C link-arg=-fuse-ld=mold"
+  just build-release --frozen
+}
+
+package() {
+  cd cosmic-applets
+  just rootdir="${pkgdir}" install
+}
+
+# vim: ts=2 sw=2 et:

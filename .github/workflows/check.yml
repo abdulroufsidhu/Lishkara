@@ -23,7 +23,7 @@ jobs:
           base-devel git rustup pkgconf
           gtk4 libadwaita gtk4-layer-shell wayland libxkbcommon
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Rust (the version in rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install

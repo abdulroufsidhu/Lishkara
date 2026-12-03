@@ -9,6 +9,10 @@
 #
 #   lishkara-setup                  ask
 #   lishkara-setup --desktop-only   panel buttons and shortcuts only, no questions
+#   lishkara-setup --yes            take every suggestion, without asking
+#   lishkara-setup --first-login    --yes, once: what a new system's first login
+#                                   runs (install-from-iso.sh sets it up), then
+#                                   it removes itself
 #
 # Installed with Lishkara (the Arch package, or scripts/install-user.sh).
 # Docs: docs/install.md
@@ -27,11 +31,16 @@ COSMIC_KEYS="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSetting
 VIEWER_ID=io.github.abdulroufsidhu.Lishkara.Viewer
 
 # ask "Question?" y|n → true for yes. The default is used when nobody answers.
+YES=0
 ask() {
     hint="[Y/n]"; [ "$2" = n ] && hint="[y/N]"
     printf '%s %s ' "$1" "$hint"
     answer=""
-    if [ -r /dev/tty ]; then read -r answer < /dev/tty || answer=""; fi
+    if [ "$YES" = 1 ]; then
+        echo "$2"
+    elif [ -r /dev/tty ]; then
+        read -r answer < /dev/tty || answer=""
+    fi
     [ -n "$answer" ] || answer="$2"
     case "$answer" in [Yy]*) return 0 ;; *) return 1 ;; esac
 }
@@ -112,11 +121,23 @@ reload() {
         ReloadConfig >/dev/null 2>&1 || true
 }
 
-if [ "${1:-}" = --desktop-only ]; then
-    desktop
-    reload
-    exit 0
-fi
+case "${1:-}" in
+    --desktop-only)
+        desktop
+        reload
+        exit 0
+        ;;
+    --yes) YES=1 ;;
+    --first-login)
+        YES=1
+        # Once only, logged, and out of the way of the session starting.
+        rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/lishkara-first-login.desktop"
+        log="${XDG_STATE_HOME:-$HOME/.local/state}/lishkara/first-login.log"
+        mkdir -p "$(dirname "$log")"
+        sleep 5
+        exec > "$log" 2>&1
+        ;;
+esac
 
 echo "Lishkara setup. Press Enter to take the suggestion in capitals."
 echo

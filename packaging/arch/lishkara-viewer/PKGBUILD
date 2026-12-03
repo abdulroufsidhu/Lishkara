@@ -3,13 +3,16 @@
 # next to COSMIC's own (a fork: https://github.com/abdulroufsidhu/lishkara-viewer).
 pkgname=lishkara-viewer
 pkgver=1.10.0
-pkgrel=1
+pkgrel=2
 pkgdesc="COSMIC's image viewer with Live Text and on-device Enhance (Lishkara)"
 arch=(x86_64)
 url="https://github.com/abdulroufsidhu/lishkara-viewer"
 license=(GPL-3.0-only)
 # As Arch's cosmic-viewer.
 depends=(dav1d gcc-libs glibc hicolor-icon-theme libde265 libjpeg-turbo libxkbcommon)
+# It takes the place of COSMIC's viewer (it is that viewer, with more).
+provides=(cosmic-viewer)
+conflicts=(cosmic-viewer)
 makedepends=(cargo git just)
 optdepends=('lishkara: Live Text and Enhance (without it, the viewer works as COSMIC Viewer)')
 # The fork's commit for COSMIC Viewer 1.10.0 + Lishkara; VIEWER_SOURCE
