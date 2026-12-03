@@ -41,6 +41,7 @@ package() {
     install -Dm755 build/bin/llama-server "$pkgdir/usr/lib/lishkara/llama-server"
     # Its libraries and the CPU backends sit next to it: the rpath ($ORIGIN)
     # points there, and backends are looked for beside the program.
-    install -Dm755 -t "$pkgdir/usr/lib/lishkara" build/bin/*.so
+    # cp -a keeps the versioned names (libllama.so.0 …) and their links.
+    cp -a build/bin/*.so* "$pkgdir/usr/lib/lishkara/"
     install -Dm644 llama.cpp/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
