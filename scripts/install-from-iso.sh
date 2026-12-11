@@ -116,6 +116,24 @@ fi
 sed -i 's/^#ParallelDownloads.*/ParallelDownloads = 5/' /etc/pacman.conf
 pacman -Sy --noconfirm archlinux-keyring >/dev/null
 
+# The graphics driver for each display adapter in this computer. COSMIC needs
+# a Vulkan driver; left to itself pacman would pick the first one it finds
+# (NVIDIA's), so the right one is named here.
+gpu_drivers() {
+    local d drivers=""
+    for d in /sys/bus/pci/devices/*; do
+        case "$(cat "$d/class")" in 0x03*) ;; *) continue ;; esac
+        case "$(cat "$d/vendor")" in
+            0x8086) drivers="$drivers vulkan-intel intel-media-driver" ;;
+            0x1002) drivers="$drivers vulkan-radeon" ;;
+            0x10de) drivers="$drivers vulkan-nouveau" ;;
+        esac
+    done
+    # Virtual machines and anything else: Mesa's software driver.
+    [ -n "$drivers" ] || drivers=vulkan-swrast
+    echo "$drivers" | tr ' ' '\n' | sort -u | tr '\n' ' '
+}
+
 say "3/6  Installing Arch, COSMIC and Lishkara (the long part)"
 cosmic=$(pacman -Sgq cosmic | grep -vxF -f <(tr ' ' '\n' <<< "$REPLACED"))
 ucode=""
@@ -127,7 +145,7 @@ bootpkgs=""
 pacstrap -K -P /mnt \
     base linux linux-firmware $ucode $bootpkgs sudo nano networkmanager zram-generator \
     pipewire pipewire-pulse wireplumber \
-    $cosmic \
+    $cosmic mesa $(gpu_drivers) \
     lishkara lishkara-viewer lishkara-llama \
     lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon \
     easyeffects lsp-plugins-lv2 calf wl-clipboard libnotify xdg-utils

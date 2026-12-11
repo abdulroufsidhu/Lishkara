@@ -59,12 +59,30 @@ if ! grep -q "^\[$REPO_NAME\]" /etc/pacman.conf; then
         | sudo tee -a /etc/pacman.conf >/dev/null
 fi
 
+# The graphics driver for each display adapter in this computer. COSMIC needs
+# a Vulkan driver; left to itself pacman would pick the first one it finds
+# (NVIDIA's), so the right one is named here.
+gpu_drivers() {
+    local d drivers=""
+    for d in /sys/bus/pci/devices/*; do
+        case "$(cat "$d/class")" in 0x03*) ;; *) continue ;; esac
+        case "$(cat "$d/vendor")" in
+            0x8086) drivers="$drivers vulkan-intel intel-media-driver" ;;
+            0x1002) drivers="$drivers vulkan-radeon" ;;
+            0x10de) drivers="$drivers vulkan-nouveau" ;;
+        esac
+    done
+    # Virtual machines and anything else: Mesa's software driver.
+    [ -n "$drivers" ] || drivers=vulkan-swrast
+    echo "$drivers" | tr ' ' '\n' | sort -u | tr '\n' ' '
+}
+
 # 3. Lishkara and Lishkara Viewer (and COSMIC, if it's new).
 if [ "${NEW_COSMIC:-0}" = 1 ]; then
     sudo pacman -Sy
     cosmic=$(pacman -Sgq cosmic | grep -vxE 'cosmic-(viewer|applets|osd|settings-daemon)')
     # shellcheck disable=SC2086
-    sudo pacman -S --needed $cosmic lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon \
+    sudo pacman -S --needed $cosmic mesa $(gpu_drivers) lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon \
         lishkara lishkara-viewer
 else
     if pacman -Q cosmic-viewer >/dev/null 2>&1; then
