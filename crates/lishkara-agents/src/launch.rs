@@ -41,6 +41,25 @@ pub fn start(agent: &Agent, prompt: Option<&str>) -> Result<()> {
     Ok(())
 }
 
+/// Open a terminal running `agent`'s official installer, so its progress
+/// and any question it asks are on screen.
+pub fn install(agent: &Agent) -> Result<()> {
+    let Some(command) = agent.installer() else {
+        bail!("Lishkara doesn't know how to install {}", agent.name);
+    };
+    let name = agent.name;
+    let script = format!(
+        "echo 'Installing {name} with its official installer:'; echo '  {command}'; echo; \
+         if {command}; then echo; echo '{name} is installed. Start it from the AI agents \
+         menu in the panel, or with Super+Shift+A.'; else echo; echo 'The install did not \
+         finish (see above).'; fi; echo; printf 'Press Enter to close. '; read _"
+    );
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| "/".into());
+    in_terminal(&home, Path::new("/bin/sh"), &["-c".to_string(), script])
+}
+
 /// The folder agents start in: `[agents] workdir`, or your home folder if
 /// that doesn't exist.
 pub fn workdir() -> PathBuf {

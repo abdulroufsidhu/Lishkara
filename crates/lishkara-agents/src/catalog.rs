@@ -153,6 +153,16 @@ impl Agent {
         self.program().is_some()
     }
 
+    /// The command its makers give to install it for this user, for agents
+    /// that have one that needs nothing else (no npm, no root).
+    pub fn installer(&self) -> Option<&'static str> {
+        match self.id {
+            "claude" => Some("curl -fsSL https://claude.ai/install.sh | bash"),
+            "opencode" => Some("curl -fsSL https://opencode.ai/install | bash"),
+            _ => None,
+        }
+    }
+
     /// Installed and already downloaded. A tool manager like mise can offer
     /// an agent that it only downloads the first time it's started; that one
     /// is installed but not ready.

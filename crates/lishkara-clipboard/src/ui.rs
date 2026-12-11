@@ -522,7 +522,7 @@ impl App {
         let mut header = widget::row::with_capacity(10)
             .spacing(space.space_xs)
             .align_y(Alignment::Center)
-            .push(widget::text::heading("Clipboard"))
+            .push(widget::text::heading("Lishkara Clipboard"))
             .push(search);
         header = header.push(
             segmented_control::horizontal(&self.filters)

@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
+pub mod shortcut;
+
 /// D-Bus names shared by the service and its clients.
 pub mod dbus {
     pub const BUS_NAME: &str = "io.github.abdulroufsidhu.Lishkara.Assist";

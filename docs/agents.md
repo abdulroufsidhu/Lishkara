@@ -39,6 +39,15 @@ on-device AI (`lishkara-assistd`), which never leaves the machine.
   agent once, without changing the default.
 - **More agents** lists the agents your tool manager (mise, on Omarchy)
   offers but hasn't downloaded yet; the first start downloads one.
+- **Install** lists Claude Code and OpenCode while they aren't installed.
+  Clicking one opens a terminal running its makers' own installer
+  (`curl -fsSL https://claude.ai/install.sh | bash`,
+  `curl -fsSL https://opencode.ai/install | bash`), which puts it in your
+  home folder; no root needed. Sign in with your own account the first time
+  you start it. Other agents need npm or similar: install them your own way
+  and they show up in the menu.
+- With nothing installed, Super+Shift+A shows a notification pointing to
+  **Install**.
 - Agents start in their **normal mode**: they ask before they run a command
   or change a file. Lishkara never adds a "skip permissions" flag.
 - With no agent chosen, the first installed one in the list below is used.

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Clipboard
+Name=Lishkara Clipboard
 Comment=Open the clipboard history
 Exec=@BINDIR@/lishkara-clipboard-applet
 Icon=edit-paste-symbolic

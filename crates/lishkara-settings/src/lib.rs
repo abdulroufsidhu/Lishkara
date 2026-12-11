@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The settings page shown from the clipboard history (⚙): turn Lishkara's
 //! on-device AI on or off, choose features and the text model, download or
-//! remove models, and switch the clipboard history itself on or off.
+//! remove models, and switch the clipboard history itself on or off and
+//! choose its shortcut.
 //!
 //! A component, not an app: the host shows [`AiSettings::view`], passes
 //! messages to [`AiSettings::update`] and runs the tasks it returns.
@@ -15,6 +16,7 @@ use std::process::{Command, Stdio};
 use cosmic::iced::{self, Alignment, Task};
 use cosmic::widget::{self, settings};
 use cosmic::{Element, theme};
+use lishkara_config::shortcut::{self, Shortcut};
 use lishkara_config::{Config, Value, feature, paths};
 use lishkara_hwprobe::Tier;
 use lishkara_models::{Catalog, DownloadPolicy, Model};
@@ -38,8 +40,27 @@ pub struct AiSettings {
     languages: Vec<String>,
     /// Downloads in progress: model id → fraction done.
     downloading: HashMap<String, f32>,
+    /// The clipboard history's shortcut: the choices, their labels, the
+    /// current one.
+    shortcuts: Vec<Shortcut>,
+    shortcut_labels: Vec<String>,
+    shortcut: Option<usize>,
     /// The last problem, shown at the top.
     error: Option<String>,
+}
+
+/// The program the clipboard history shortcut starts.
+const CLIPBOARD: &str = "lishkara-clipboard";
+
+/// Shortcuts offered for the clipboard history; none of them is taken by
+/// COSMIC's own.
+fn shortcut_choices() -> Vec<Shortcut> {
+    vec![
+        Shortcut::new(&["Super"], "v"),
+        Shortcut::new(&["Super", "Shift"], "v"),
+        Shortcut::new(&["Super", "Alt"], "v"),
+        Shortcut::new(&["Ctrl", "Alt"], "v"),
+    ]
 }
 
 #[derive(Clone, Debug)]
@@ -54,6 +75,7 @@ pub enum Msg {
     Progress(String, f32),
     Downloaded(String, Result<(), String>),
     Remove(String),
+    Shortcut(usize),
     DismissError,
 }
 
@@ -103,9 +125,13 @@ impl AiSettings {
             labels: Vec::new(),
             languages: Vec::new(),
             downloading: HashMap::new(),
+            shortcuts: Vec::new(),
+            shortcut_labels: Vec::new(),
+            shortcut: None,
             error,
         };
         page.refresh_choices();
+        page.refresh_shortcut();
         page
     }
 
@@ -181,6 +207,22 @@ impl AiSettings {
                 }
                 self.refresh_choices();
             }
+            Msg::Shortcut(i) => {
+                if let Some(s) = self.shortcuts.get(i)
+                    && Some(i) != self.shortcut
+                {
+                    // Next to this program, where the package installed both.
+                    let command = std::env::current_exe()
+                        .ok()
+                        .and_then(|p| p.parent().map(|d| d.join(CLIPBOARD)))
+                        .filter(|p| p.is_file())
+                        .map_or_else(|| CLIPBOARD.to_string(), |p| p.display().to_string());
+                    if let Err(e) = shortcut::set(&command, "Clipboard history", s) {
+                        self.error = Some(format!("Couldn't change the shortcut: {e:#}"));
+                    }
+                    self.refresh_shortcut();
+                }
+            }
             Msg::DismissError => self.error = None,
         }
         Task::none()
@@ -252,14 +294,28 @@ impl AiSettings {
         }
         page = page.push(self.models_section());
         page = page.push(
-            settings::section().title("Clipboard history").add(
-                settings::item::builder("Save what you copy")
-                    .description(
-                        "Off: nothing new is saved; what's already saved stays until you \
-                         clear it.",
-                    )
-                    .toggler(self.config.clipboard.enabled, Msg::ClipboardHistory),
-            ),
+            settings::section()
+                .title("Clipboard history")
+                .add(
+                    settings::item::builder("Save what you copy")
+                        .description(
+                            "Off: nothing new is saved; what's already saved stays until you \
+                             clear it.",
+                        )
+                        .toggler(self.config.clipboard.enabled, Msg::ClipboardHistory),
+                )
+                .add(
+                    settings::item::builder("Shortcut")
+                        .description(
+                            "Opens the clipboard history. Any other key: COSMIC Settings → \
+                             Keyboard → Custom shortcuts.",
+                        )
+                        .control(widget::dropdown(
+                            &self.shortcut_labels,
+                            self.shortcut,
+                            Msg::Shortcut,
+                        )),
+                ),
         );
         page.into()
     }
@@ -415,6 +471,19 @@ impl AiSettings {
         if !self.languages.contains(&self.config.llm.translate_to) {
             self.languages.push(self.config.llm.translate_to.clone());
         }
+    }
+
+    /// Read the shortcut again (COSMIC Settings may have changed it).
+    fn refresh_shortcut(&mut self) {
+        self.shortcuts = shortcut_choices();
+        let current = shortcut::get(CLIPBOARD);
+        if let Some(c) = &current
+            && !self.shortcuts.contains(c)
+        {
+            self.shortcuts.insert(0, c.clone());
+        }
+        self.shortcut_labels = self.shortcuts.iter().map(Shortcut::label).collect();
+        self.shortcut = current.and_then(|c| self.shortcuts.iter().position(|s| *s == c));
     }
 
     fn selected_choice(&self) -> Option<usize> {

@@ -40,6 +40,8 @@ enum Msg {
     /// Start this agent (or the default one).
     Start(Option<&'static str>),
     SetDefault(&'static str),
+    /// Run this agent's installer in a terminal.
+    Install(&'static str),
     ToggleMore,
     CrashHelp(bool),
     Usage(Vec<Usage>),
@@ -86,8 +88,8 @@ impl Applet {
                     column![
                         text::heading("No AI agents installed"),
                         text::caption(
-                            "Install one, for example Claude Code (claude), Codex (codex), \
-                             OpenCode (opencode) or DeepSeek (dsh), and it shows up here."
+                            "Install one below, or any other (Codex, Gemini CLI, DeepSeek, …) \
+                             your own way, and it shows up here."
                         ),
                     ]
                     .spacing(4),
@@ -162,6 +164,38 @@ impl Applet {
                     }
                 }
             }
+        }
+
+        // Agents Lishkara can install, with their makers' installers.
+        let installable: Vec<&'static Agent> = AGENTS
+            .iter()
+            .filter(|a| a.installer().is_some() && !a.installed())
+            .collect();
+        if !installable.is_empty() {
+            content.push(separator());
+            content.push(padded_control(text::heading("Install")).into());
+            for agent in installable {
+                content.push(
+                    menu_button(
+                        row![
+                            icon::from_name("folder-download-symbolic").size(16),
+                            text::body(format!("Install {}", agent.name)),
+                        ]
+                        .spacing(8)
+                        .align_y(Alignment::Center),
+                    )
+                    .on_press(Msg::Install(agent.id))
+                    .into(),
+                );
+            }
+            content.push(
+                padded_control(text::caption(
+                    "Opens a terminal with its official installer. You sign in with \
+                     your own account the first time you start it.",
+                ))
+                .padding([0, 24, 4, 48])
+                .into(),
+            );
         }
 
         // Plan limits.
@@ -336,6 +370,19 @@ impl cosmic::Application for Applet {
                     && lishkara_agents::set_default(agent).is_ok()
                 {
                     self.default = Some(agent.id);
+                }
+            }
+            Msg::Install(id) => {
+                if let Some(agent) = lishkara_agents::catalog::find(id)
+                    && let Err(e) = lishkara_agents::launch::install(agent)
+                {
+                    lishkara_agents::launch::notify(
+                        &format!("Couldn't install {}", agent.name),
+                        &e.to_string(),
+                    );
+                }
+                if let Some(p) = self.popup.take() {
+                    return destroy_popup(p);
                 }
             }
             Msg::ToggleMore => self.show_more = !self.show_more,

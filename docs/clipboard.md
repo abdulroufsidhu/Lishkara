@@ -18,8 +18,14 @@ you can search screenshots by the words in them and copy their text.
 ## Using it
 
 **Super+V** opens it, or the **clipboard button** on the left of the top
-panel, or *Clipboard History* in the app launcher. Press Super+V (or the
+panel, or *Lishkara Clipboard* in the app launcher. Press Super+V (or the
 button) again, or Esc, to close it.
+
+To use another shortcut, open ⚙ in the clipboard history and choose one
+under **Clipboard history → Shortcut** (Super+V, Super+Shift+V, Super+Alt+V
+or Ctrl+Alt+V). Any other key works too, set in COSMIC Settings → Keyboard →
+Custom shortcuts; the ⚙ page and the panel button's tooltip show whatever
+is set there.
 
 | Action | Result |
 |---|---|
@@ -119,7 +125,9 @@ ocr       = true   # read the text in copied images
 - **Shortcut:** `scripts/install-user.sh` adds Super+V to COSMIC's custom
   shortcuts (`~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom`)
   only if you have none yet; otherwise add it in COSMIC Settings → Keyboard
-  → Custom shortcuts: command `lishkara-clipboard`.
+  → Custom shortcuts: command `lishkara-clipboard`. The ⚙ page changes the
+  key of that entry in the same file, or adds the entry if it's missing
+  (`lishkara-config`'s `shortcut` module).
 
 From a terminal:
 

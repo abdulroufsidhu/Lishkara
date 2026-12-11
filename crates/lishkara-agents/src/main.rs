@@ -54,9 +54,19 @@ fn main() -> Result<()> {
         Cmd::Start { agent, prompt } => {
             let agent = match agent {
                 Some(id) => installed(&id)?,
-                None => lishkara_agents::default_agent().context(
-                    "no agent is installed: install one (for example Claude Code or Codex)",
-                )?,
+                None => match lishkara_agents::default_agent() {
+                    Some(a) => a,
+                    None => {
+                        // Started from the hotkey, so say it where it's seen.
+                        launch::notify(
+                            "No AI agent installed",
+                            "Install Claude Code or OpenCode from the AI agents button in the panel.",
+                        );
+                        bail!(
+                            "no agent is installed: install one (for example Claude Code or Codex)"
+                        );
+                    }
+                },
             };
             if let Err(e) = launch::start(agent, prompt.as_deref()) {
                 launch::notify(&format!("Couldn't start {}", agent.name), &e.to_string());

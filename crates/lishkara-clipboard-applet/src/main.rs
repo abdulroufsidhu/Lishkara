@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A clipboard button for the COSMIC panel: click it to open the clipboard
-//! history (or close it when it's open), like Super+V.
+//! history (or close it when it's open), like its shortcut.
 
 use std::process::{Command, Stdio};
 
@@ -14,11 +14,22 @@ fn main() -> cosmic::iced::Result {
 
 struct Applet {
     core: Core,
+    /// "Lishkara Clipboard (Super+V)", with the shortcut set in COSMIC.
+    tooltip: String,
+}
+
+fn tooltip() -> String {
+    match lishkara_config::shortcut::get("lishkara-clipboard") {
+        Some(s) => format!("Lishkara Clipboard ({})", s.label()),
+        None => "Lishkara Clipboard".to_string(),
+    }
 }
 
 #[derive(Clone, Debug)]
 enum Msg {
     Open,
+    /// Read the shortcut again; it can be changed in settings at any time.
+    Refresh,
     Surface(surface::Action<Msg>),
 }
 
@@ -37,17 +48,33 @@ impl cosmic::Application for Applet {
     }
 
     fn init(core: Core, _: ()) -> (Self, Task<Msg>) {
-        (Applet { core }, Task::none())
+        (
+            Applet {
+                core,
+                tooltip: tooltip(),
+            },
+            Task::none(),
+        )
     }
 
     fn update(&mut self, msg: Msg) -> Task<Msg> {
         match msg {
             Msg::Open => open_history(),
+            Msg::Refresh => {
+                let t = tooltip();
+                if t != self.tooltip {
+                    self.tooltip = t;
+                }
+            }
             Msg::Surface(a) => {
                 return cosmic::task::message(cosmic::Action::Surface(a));
             }
         }
         Task::none()
+    }
+
+    fn subscription(&self) -> cosmic::iced::Subscription<Msg> {
+        cosmic::iced::time::every(std::time::Duration::from_secs(10)).map(|_| Msg::Refresh)
     }
 
     fn view(&self) -> Element<'_, Msg> {
@@ -58,13 +85,7 @@ impl cosmic::Application for Applet {
             .on_press(Msg::Open);
         self.core
             .applet
-            .applet_tooltip::<Msg>(
-                button,
-                "Clipboard history (Super+V)",
-                false,
-                Msg::Surface,
-                None,
-            )
+            .applet_tooltip::<Msg>(button, self.tooltip.clone(), false, Msg::Surface, None)
             .into()
     }
 

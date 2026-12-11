@@ -3707,6 +3707,7 @@ name = "lishkara-clipboard-applet"
 version = "0.1.0"
 dependencies = [
  "libcosmic",
+ "lishkara-config",
 ]
 
 [[package]]
