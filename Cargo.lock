@@ -3801,6 +3801,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "lishkara-sound-tuning"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "libcosmic",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "lishkaractl"
 version = "0.1.0"
 dependencies = [

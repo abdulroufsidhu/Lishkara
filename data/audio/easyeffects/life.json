@@ -8,7 +8,7 @@
         ],
         "equalizer#0": {
             "bypass": false,
-            "input-gain": -3.0,
+            "input-gain": -6.0,
             "output-gain": 0.0,
             "mode": "IIR",
             "decramp": "Off",
@@ -25,7 +25,7 @@
                     "solo": false,
                     "mute": false,
                     "gain": 0.0,
-                    "frequency": 120.0,
+                    "frequency": @HIPASS@,
                     "q": 0.707,
                     "width": 4.0
                 },
@@ -35,7 +35,7 @@
                     "slope": "x1",
                     "solo": false,
                     "mute": false,
-                    "gain": 2.0,
+                    "gain": 0.0,
                     "frequency": 250.0,
                     "q": 1.41,
                     "width": 4.0
@@ -46,7 +46,7 @@
                     "slope": "x1",
                     "solo": false,
                     "mute": false,
-                    "gain": 1.0,
+                    "gain": 0.0,
                     "frequency": 500.0,
                     "q": 1.41,
                     "width": 4.0
@@ -115,7 +115,7 @@
                     "solo": false,
                     "mute": false,
                     "gain": 0.0,
-                    "frequency": 120.0,
+                    "frequency": @HIPASS@,
                     "q": 0.707,
                     "width": 4.0
                 },
@@ -125,7 +125,7 @@
                     "slope": "x1",
                     "solo": false,
                     "mute": false,
-                    "gain": 2.0,
+                    "gain": 0.0,
                     "frequency": 250.0,
                     "q": 1.41,
                     "width": 4.0
@@ -136,7 +136,7 @@
                     "slope": "x1",
                     "solo": false,
                     "mute": false,
-                    "gain": 1.0,
+                    "gain": 0.0,
                     "frequency": 500.0,
                     "q": 1.41,
                     "width": 4.0
@@ -199,19 +199,19 @@
             }
         },
         "bass_enhancer#0": {
-            "bypass": false,
+            "bypass": true,
             "input-gain": 0.0,
             "output-gain": 0.0,
             "amount": 4.0,
             "harmonics": 8.5,
-            "scope": 120.0,
+            "scope": @HIPASS@,
             "floor": 20.0,
             "blend": 0.0,
             "floor-active": false
         },
         "limiter#0": {
             "bypass": false,
-            "input-gain": 6.0,
+            "input-gain": 0.0,
             "output-gain": 0.0,
             "mode": "Herm Thin",
             "oversampling": "Half x2/24 bit",
@@ -220,7 +220,7 @@
             "lookahead": 5.0,
             "attack": 5.0,
             "release": 20.0,
-            "threshold": -1.0,
+            "threshold": -3.0,
             "gain-boost": false,
             "sidechain-preamp": 0.0,
             "stereo-link": 100.0,

@@ -13,6 +13,7 @@
 use std::collections::HashMap;
 use std::process::{Command, Stdio};
 
+use cosmic::iced::keyboard::{Key, Modifiers, key::Named};
 use cosmic::iced::{self, Alignment, Task};
 use cosmic::widget::{self, settings};
 use cosmic::{Element, theme};
@@ -40,11 +41,12 @@ pub struct AiSettings {
     languages: Vec<String>,
     /// Downloads in progress: model id → fraction done.
     downloading: HashMap<String, f32>,
-    /// The clipboard history's shortcut: the choices, their labels, the
-    /// current one.
-    shortcuts: Vec<Shortcut>,
-    shortcut_labels: Vec<String>,
-    shortcut: Option<usize>,
+    /// The clipboard history's shortcut.
+    shortcut: Option<Shortcut>,
+    /// Waiting for the new shortcut to be pressed.
+    recording: bool,
+    /// Why the last shortcut pressed can't be used.
+    shortcut_note: Option<String>,
     /// The last problem, shown at the top.
     error: Option<String>,
 }
@@ -52,15 +54,72 @@ pub struct AiSettings {
 /// The program the clipboard history shortcut starts.
 const CLIPBOARD: &str = "lishkara-clipboard";
 
-/// Shortcuts offered for the clipboard history; none of them is taken by
-/// COSMIC's own.
-fn shortcut_choices() -> Vec<Shortcut> {
-    vec![
-        Shortcut::new(&["Super"], "v"),
-        Shortcut::new(&["Super", "Shift"], "v"),
-        Shortcut::new(&["Super", "Alt"], "v"),
-        Shortcut::new(&["Ctrl", "Alt"], "v"),
-    ]
+/// A key press as COSMIC writes shortcuts (`[Super, Shift]`, `"v"`), or why
+/// it can't be one. `None`: only a modifier so far, keep waiting.
+fn shortcut_from(key: &Key, modifiers: Modifiers) -> Option<Result<Shortcut, String>> {
+    let name = match key.as_ref() {
+        Key::Character(c) => match c.to_lowercase().as_str() {
+            c if c.chars().count() == 1 && c.chars().all(|ch| ch.is_alphanumeric()) => {
+                c.to_string()
+            }
+            " " => "space".into(),
+            "," => "comma".into(),
+            "." => "period".into(),
+            "/" => "slash".into(),
+            ";" => "semicolon".into(),
+            "'" => "apostrophe".into(),
+            "[" => "bracketleft".into(),
+            "]" => "bracketright".into(),
+            "\\" => "backslash".into(),
+            "-" => "minus".into(),
+            "=" => "equal".into(),
+            "`" => "grave".into(),
+            _ => return Some(Err("That key can't be used; try a letter.".into())),
+        },
+        Key::Named(n) => match n {
+            Named::Shift | Named::Control | Named::Alt | Named::Super | Named::Meta => {
+                return None;
+            }
+            Named::Enter => "Return".into(),
+            Named::Tab => "Tab".into(),
+            Named::Insert => "Insert".into(),
+            Named::Delete => "Delete".into(),
+            Named::Home => "Home".into(),
+            Named::End => "End".into(),
+            Named::PageUp => "Page_Up".into(),
+            Named::PageDown => "Page_Down".into(),
+            Named::ArrowLeft => "Left".into(),
+            Named::ArrowRight => "Right".into(),
+            Named::ArrowUp => "Up".into(),
+            Named::ArrowDown => "Down".into(),
+            Named::PrintScreen => "Print".into(),
+            other => match format!("{other:?}") {
+                f if f.len() <= 3 && f.starts_with('F') => f,
+                _ => return Some(Err("That key can't be used; try a letter.".into())),
+            },
+        },
+        _ => return Some(Err("That key can't be used; try a letter.".into())),
+    };
+    let mut mods = Vec::new();
+    if modifiers.logo() {
+        mods.push("Super");
+    }
+    if modifiers.control() {
+        mods.push("Ctrl");
+    }
+    if modifiers.alt() {
+        mods.push("Alt");
+    }
+    if modifiers.shift() {
+        mods.push("Shift");
+    }
+    let function_key = name.len() <= 3 && name.starts_with('F') && name.len() > 1;
+    if !function_key && !mods.iter().any(|m| *m != "Shift") {
+        return Some(Err(
+            "Hold Super, Ctrl or Alt with it, so typing never opens the history.".into(),
+        ));
+    }
+    Some(Ok(Shortcut::new(&mods, &name)))
 }
 
 #[derive(Clone, Debug)]
@@ -75,7 +134,10 @@ pub enum Msg {
     Progress(String, f32),
     Downloaded(String, Result<(), String>),
     Remove(String),
-    Shortcut(usize),
+    /// Wait for the new shortcut to be pressed.
+    RecordShortcut,
+    /// A key press, while recording (the host passes them on).
+    Pressed(Key, Modifiers),
     DismissError,
 }
 
@@ -125,9 +187,9 @@ impl AiSettings {
             labels: Vec::new(),
             languages: Vec::new(),
             downloading: HashMap::new(),
-            shortcuts: Vec::new(),
-            shortcut_labels: Vec::new(),
             shortcut: None,
+            recording: false,
+            shortcut_note: None,
             error,
         };
         page.refresh_choices();
@@ -149,6 +211,7 @@ impl AiSettings {
                 match name {
                     feature::OCR => self.config.features.ocr = on,
                     feature::EXPLAIN => self.config.features.explain = on,
+                    feature::ENHANCE => self.config.features.enhance = on,
                     _ => return Task::none(),
                 }
                 self.save(&[("features", name, on.into())]);
@@ -207,20 +270,39 @@ impl AiSettings {
                 }
                 self.refresh_choices();
             }
-            Msg::Shortcut(i) => {
-                if let Some(s) = self.shortcuts.get(i)
-                    && Some(i) != self.shortcut
-                {
-                    // Next to this program, where the package installed both.
-                    let command = std::env::current_exe()
-                        .ok()
-                        .and_then(|p| p.parent().map(|d| d.join(CLIPBOARD)))
-                        .filter(|p| p.is_file())
-                        .map_or_else(|| CLIPBOARD.to_string(), |p| p.display().to_string());
-                    if let Err(e) = shortcut::set(&command, "Clipboard history", s) {
-                        self.error = Some(format!("Couldn't change the shortcut: {e:#}"));
+            Msg::RecordShortcut => {
+                self.recording = true;
+                self.shortcut_note = None;
+            }
+            Msg::Pressed(key, modifiers) => {
+                if !self.recording {
+                    return Task::none();
+                }
+                if key == Key::Named(Named::Escape) {
+                    self.recording = false;
+                    return Task::none();
+                }
+                match shortcut_from(&key, modifiers) {
+                    None => {}
+                    Some(Err(why)) => self.shortcut_note = Some(why),
+                    Some(Ok(s)) => {
+                        if let Some(user) = shortcut::taken_by(&s, CLIPBOARD) {
+                            self.shortcut_note =
+                                Some(format!("{} is already used ({user}).", s.label()));
+                            return Task::none();
+                        }
+                        self.recording = false;
+                        // Next to this program, where the package installed both.
+                        let command = std::env::current_exe()
+                            .ok()
+                            .and_then(|p| p.parent().map(|d| d.join(CLIPBOARD)))
+                            .filter(|p| p.is_file())
+                            .map_or_else(|| CLIPBOARD.to_string(), |p| p.display().to_string());
+                        if let Err(e) = shortcut::set(&command, "Clipboard history", &s) {
+                            self.error = Some(format!("Couldn't change the shortcut: {e:#}"));
+                        }
+                        self.refresh_shortcut();
                     }
-                    self.refresh_shortcut();
                 }
             }
             Msg::DismissError => self.error = None,
@@ -286,6 +368,18 @@ impl AiSettings {
                             self.config.features.explain,
                             when_on(|b| Msg::Feature(feature::EXPLAIN, b)),
                         ),
+                )
+                .add(
+                    settings::item::builder("Enhance pictures")
+                        .description(format!(
+                            "Clean up, upscale, copy the subject, blur the background and \
+                             erase objects in Lishkara Viewer. {}",
+                            self.size_of_feature(feature::ENHANCE)
+                        ))
+                        .toggler_maybe(
+                            self.config.features.enhance,
+                            when_on(|b| Msg::Feature(feature::ENHANCE, b)),
+                        ),
                 ),
         );
 
@@ -304,18 +398,7 @@ impl AiSettings {
                         )
                         .toggler(self.config.clipboard.enabled, Msg::ClipboardHistory),
                 )
-                .add(
-                    settings::item::builder("Shortcut")
-                        .description(
-                            "Opens the clipboard history. Any other key: COSMIC Settings → \
-                             Keyboard → Custom shortcuts.",
-                        )
-                        .control(widget::dropdown(
-                            &self.shortcut_labels,
-                            self.shortcut,
-                            Msg::Shortcut,
-                        )),
-                ),
+                .add(self.shortcut_item()),
         );
         page.into()
     }
@@ -475,15 +558,38 @@ impl AiSettings {
 
     /// Read the shortcut again (COSMIC Settings may have changed it).
     fn refresh_shortcut(&mut self) {
-        self.shortcuts = shortcut_choices();
-        let current = shortcut::get(CLIPBOARD);
-        if let Some(c) = &current
-            && !self.shortcuts.contains(c)
-        {
-            self.shortcuts.insert(0, c.clone());
-        }
-        self.shortcut_labels = self.shortcuts.iter().map(Shortcut::label).collect();
-        self.shortcut = current.and_then(|c| self.shortcuts.iter().position(|s| *s == c));
+        self.shortcut = shortcut::get(CLIPBOARD);
+    }
+
+    /// Whether key presses should come here (the host passes them on as
+    /// [`Msg::Pressed`]; Esc then cancels instead of closing).
+    pub fn recording(&self) -> bool {
+        self.recording
+    }
+
+    fn shortcut_item(&self) -> Element<'_, Msg> {
+        let current = self
+            .shortcut
+            .as_ref()
+            .map_or_else(|| "None".to_string(), Shortcut::label);
+        let description = if self.recording {
+            self.shortcut_note.clone().unwrap_or_else(|| {
+                "Press the new shortcut, for example Super+V. Esc cancels.".to_string()
+            })
+        } else {
+            format!("Opens the clipboard history: {current}.")
+        };
+        let control: Element<Msg> = if self.recording {
+            widget::text::body("Waiting for keys…").into()
+        } else {
+            widget::button::standard("Change")
+                .on_press(Msg::RecordShortcut)
+                .into()
+        };
+        settings::item::builder("Shortcut")
+            .description(description)
+            .control(control)
+            .into()
     }
 
     fn selected_choice(&self) -> Option<usize> {
@@ -606,4 +712,34 @@ fn restart_assistd() {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn press(key: Key, modifiers: Modifiers) -> Option<Result<String, String>> {
+        shortcut_from(&key, modifiers).map(|r| r.map(|s| s.label()))
+    }
+
+    #[test]
+    fn records_shortcuts() {
+        let ch = |c: &str| Key::Character(c.into());
+        assert_eq!(
+            press(ch("v"), Modifiers::LOGO | Modifiers::SHIFT),
+            Some(Ok("Super+Shift+V".into()))
+        );
+        assert_eq!(
+            press(ch("."), Modifiers::CTRL | Modifiers::ALT),
+            Some(Ok("Ctrl+Alt+period".into()))
+        );
+        assert_eq!(
+            press(Key::Named(Named::F9), Modifiers::empty()),
+            Some(Ok("F9".into()))
+        );
+        // Waiting for the key itself, and keys that would fire while typing.
+        assert_eq!(press(Key::Named(Named::Super), Modifiers::LOGO), None);
+        assert!(matches!(press(ch("v"), Modifiers::empty()), Some(Err(_))));
+        assert!(matches!(press(ch("v"), Modifiers::SHIFT), Some(Err(_))));
+    }
 }

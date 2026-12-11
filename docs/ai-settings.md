@@ -1,9 +1,17 @@
 # Settings (AI and clipboard)
 
-One place to control Lishkara's on-device AI: open the
-[clipboard history](clipboard.md) (Super+V, or the clipboard button in the
-top panel) and click **⚙**. The settings open over the screen; **Esc** or ✕
-goes back to the cards. Changes apply right away; there's no Save button.
+One place to control Lishkara's on-device AI. Open it from:
+
+- **Lishkara AI Settings** in the app launcher (`lishkara-settings`), a
+  window of its own;
+- the [clipboard history](clipboard.md) (Super+V, or the clipboard button in
+  the top panel): click **⚙**. The settings open over the screen; **Esc** or
+  ✕ goes back to the cards;
+- **Lishkara Viewer**: View → *Lishkara AI settings…*, the bottom of the
+  Enhance menu, the *Lishkara AI* section of its settings, or the
+  **AI settings** button on the note a turned-off feature shows.
+
+Changes apply right away; there's no Save button.
 
 ```
 Settings                                                          ✕
@@ -41,11 +49,18 @@ Clipboard history
 | **Read text in images** | Live Text, OCR of screenshots and pictures | `[features] ocr` |
 | **Read copied images** | The clipboard history reads images as you copy them | `[clipboard] ocr` |
 | **Explain, summarize and translate** | The [assistant](explain.md) | `[features] explain` |
+| **Enhance pictures** | Clean up, upscale, copy the subject, blur the background and erase objects in Lishkara Viewer | `[features] enhance` |
 | **Model** | The text model. *Automatic* picks for this computer: a fast model for short text and one that reads long text faster. Choosing a model uses it for everything | `[llm] short_model`, `long_model` |
 | **Translate into** | The default language for Translate | `[llm] translate_to` |
 | **Save what you copy** | The clipboard history records new copies (what's saved stays) | `[clipboard] enabled` |
 
-Feature switches can be changed only while AI is on. If you've set different
+Feature switches can be changed only while AI is on.
+
+**In Lishkara Viewer**, a feature that's off keeps its button, dimmed: Live
+Text, and Enhance's AI edits (Clean up, Upscale, Copy subject, Blur
+background, Object eraser; Auto fix needs no AI and always works). Pressing
+one says the feature is off and offers **AI settings**. The viewer notices a
+change within 2 seconds, without restarting. If you've set different
 short and long models by hand, the Model list shows *Custom* and leaves them
 alone until you pick something else.
 

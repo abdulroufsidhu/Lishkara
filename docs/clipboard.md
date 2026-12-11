@@ -21,11 +21,12 @@ you can search screenshots by the words in them and copy their text.
 panel, or *Lishkara Clipboard* in the app launcher. Press Super+V (or the
 button) again, or Esc, to close it.
 
-To use another shortcut, open ⚙ in the clipboard history and choose one
-under **Clipboard history → Shortcut** (Super+V, Super+Shift+V, Super+Alt+V
-or Ctrl+Alt+V). Any other key works too, set in COSMIC Settings → Keyboard →
-Custom shortcuts; the ⚙ page and the panel button's tooltip show whatever
-is set there.
+To use another shortcut, open ⚙ in the clipboard history, click **Change**
+under **Clipboard history → Shortcut** and press the new one. It needs Super,
+Ctrl or Alt (or is an F key), so typing never opens the history, and one that
+COSMIC or another custom shortcut already uses is refused, with what uses it.
+Esc cancels. COSMIC Settings → Keyboard → Custom shortcuts changes the same
+entry; the ⚙ page and the panel button's tooltip show whatever is set.
 
 | Action | Result |
 |---|---|

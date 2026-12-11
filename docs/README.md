@@ -23,7 +23,7 @@ behind them are recorded separately in [`decisions/`](decisions/).
 | [clipboard.md](clipboard.md) | Clipboard history (Super+V), text in copied images, Live Text |
 | [agents.md](agents.md) | AI coding agents (Claude Code, Codex, DeepSeek, …) in COSMIC: panel menu, Super+Shift+A, plan limits, crash help |
 | [install.md](install.md) | Installing: Arch packages and `install-arch.sh`, `lishkara-setup`'s questions, from a checkout |
-| [sound.md](sound.md) | Laptop speaker sound: EasyEffects presets with a limiter that keeps the speakers safe |
+| [sound.md](sound.md) | Lishkara Sound Tuning: laptop speaker goals (Max bass, quality, volume, speaker life) and Advanced, always with a limiter that keeps the speakers safe |
 | [viewer.md](viewer.md) | Lishkara Viewer: COSMIC's image viewer with Live Text and Enhance, installed next to COSMIC's |
 | [livetext.md](livetext.md) | Live Text: select the text in any picture, in Lishkara Viewer and the clipboard |
 | [enhance.md](enhance.md) | Enhance in Lishkara Viewer: auto fix, upscaling, subject, eraser, on this computer |
@@ -37,7 +37,7 @@ behind them are recorded separately in [`decisions/`](decisions/).
 
 | Document | What it covers |
 |---|---|
-| [ai-settings.md](ai-settings.md) | Settings (⚙ in the clipboard history): turn AI on or off, features, text model, downloads |
+| [ai-settings.md](ai-settings.md) | Lishkara AI Settings (its own window, ⚙ in the clipboard history, or from Lishkara Viewer): turn AI on or off, features, text model, downloads |
 | [configuration.md](configuration.md) | Every config file and option, feature switches |
 | [memory-and-swap.md](memory-and-swap.md) | zram and swap file, live resizing, low-memory mode |
 | [browser.md](browser.md) | Chrome with sync, tuned for memory and battery |

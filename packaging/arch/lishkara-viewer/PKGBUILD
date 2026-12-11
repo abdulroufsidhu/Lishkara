@@ -3,7 +3,7 @@
 # next to COSMIC's own (a fork: https://github.com/abdulroufsidhu/lishkara-viewer).
 pkgname=lishkara-viewer
 pkgver=1.10.0
-pkgrel=2
+pkgrel=3
 pkgdesc="COSMIC's image viewer with Live Text and on-device Enhance (Lishkara)"
 arch=(x86_64)
 url="https://github.com/abdulroufsidhu/lishkara-viewer"
@@ -17,7 +17,7 @@ makedepends=(cargo git just)
 optdepends=('lishkara: Live Text and Enhance (without it, the viewer works as COSMIC Viewer)')
 # The fork's commit for COSMIC Viewer 1.10.0 + Lishkara; VIEWER_SOURCE
 # overrides it (a local checkout for test builds).
-_commit=6c8825327a1ed178ad2cb0fcd22f350f638dccc0
+_commit=fbaeb0d75c3c3409d8da179870b4224ceafd32d7
 source=("lishkara-viewer::${VIEWER_SOURCE:-git+$url.git#commit=$_commit}")
 sha256sums=('SKIP')
 options=(!lto)

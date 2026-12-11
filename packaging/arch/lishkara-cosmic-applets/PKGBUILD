@@ -8,7 +8,7 @@
 pkgname=lishkara-cosmic-applets
 _name=cosmic-applets
 pkgver=1.12.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Applets for COSMIC Panel, with the Lishkara patches'
 arch=(x86_64)
 url=https://github.com/pop-os/cosmic-applets

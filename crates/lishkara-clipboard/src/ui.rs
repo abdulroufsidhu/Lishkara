@@ -379,7 +379,12 @@ impl App {
     }
 
     fn key(&mut self, key: Key, modifiers: Modifiers) -> Task<Msg> {
-        if self.settings.is_some() {
+        if let Some((_, page)) = &self.settings {
+            if page.recording() {
+                return self.update(Msg::Settings(lishkara_settings::Msg::Pressed(
+                    key, modifiers,
+                )));
+            }
             return match key {
                 Key::Named(Named::Escape) => self.update(Msg::CloseSettings),
                 _ => Task::none(),

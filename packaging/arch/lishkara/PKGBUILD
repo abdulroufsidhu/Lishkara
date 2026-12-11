@@ -3,7 +3,7 @@
 # screen, explain/translate, AI agents, photo enhance (for Lishkara Viewer).
 # Built by scripts/build-packages.sh; per-user setup: lishkara-setup.
 pkgname=lishkara
-pkgver=0.1.2
+pkgver=0.1.3
 pkgrel=1
 pkgdesc="Lishkara: on-device AI tools for the COSMIC desktop (text from screen, clipboard history, explain, photo enhance)"
 arch=(x86_64)
@@ -21,7 +21,8 @@ optdepends=('cosmic-session: the COSMIC desktop Lishkara is made for'
             'xdg-utils: lishkara-setup can make Lishkara Viewer the picture viewer'
             'easyeffects: better, safe laptop speaker sound (with lsp-plugins-lv2 and calf)'
             'lsp-plugins-lv2: equalizer and limiter for the speaker presets'
-            'calf: bass enhancer for the speaker presets')
+            'calf: bass enhancer for the speaker presets'
+            'libpulse: the live sound behind Lishkara Sound Tuning (parec)')
 # LISHKARA_SOURCE overrides where the code comes from (a local checkout for
 # test builds); by default the release tag.
 source=("lishkara::${LISHKARA_SOURCE:-git+$url.git#tag=v$pkgver}")
@@ -49,7 +50,7 @@ package() {
     local bin
     for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist \
                lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-agent \
-               lishkara-agents-applet; do
+               lishkara-agents-applet lishkara-settings lishkara-sound-tuning; do
         install -Dm755 "target/release/$bin" "$pkgdir/usr/bin/$bin"
     done
     install -Dm755 scripts/lishkara-setup "$pkgdir/usr/bin/lishkara-setup"

@@ -1,0 +1,606 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Lishkara Sound Tuning: better sound from the laptop speakers, kept safe.
+//!
+//! The first page offers four goals, each tuned to this computer by
+//! `lishkara-sound`: Max bass, Max quality, Max volume and Max speaker life.
+//! Advanced changes the tuning by hand, with the live sound drawn behind the
+//! controls: on top as the apps play it, below as it leaves for the speakers.
+//!
+//! EasyEffects does the sound work; this is Lishkara's face for it.
+
+mod tuning;
+mod wave;
+
+use std::time::{Duration, Instant};
+
+use cosmic::app::{Core, Settings, Task};
+use cosmic::iced::widget::{responsive, stack};
+use cosmic::iced::{self, Alignment, Background, Border, Color, Length, Size, Subscription};
+use cosmic::widget::{self, settings, text};
+use cosmic::{ApplicationExt, Element, theme};
+
+use tuning::{GOALS, Tuning};
+use wave::Wave;
+
+fn main() -> cosmic::iced::Result {
+    let settings = Settings::default()
+        .size(Size::new(760.0, 680.0))
+        .size_limits(iced::Limits::NONE.min_width(440.0).min_height(420.0));
+    // `--advanced`: open on Advanced.
+    let advanced = std::env::args().any(|a| a == "--advanced");
+    cosmic::app::run::<App>(settings, advanced)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Control {
+    LowCut,
+    Band(usize),
+    Bass,
+    Boost,
+    Ceiling,
+}
+
+#[derive(Debug, Clone)]
+enum Msg {
+    /// What `lishkara-sound` reports: effects on/off/unavailable, the goal.
+    State(Option<bool>, Option<String>),
+    Effects(bool),
+    Goal(&'static str),
+    /// A `lishkara-sound` command finished.
+    Done(Result<(), String>),
+    Advanced(bool),
+    Set(Control, f32),
+    Reset,
+    Tick,
+    DismissError,
+}
+
+struct App {
+    core: Core,
+    /// Sound effects on or off; `None` when EasyEffects isn't installed.
+    effects: Option<bool>,
+    goal: Option<String>,
+    device: String,
+    /// Advanced is open, with the tuning being changed.
+    advanced: Option<Tuning>,
+    /// Changed by hand and not saved yet (saved once the slider rests).
+    changed_at: Option<Instant>,
+    /// The live sound: as played, and after tuning.
+    waves: Option<(Wave, Wave)>,
+    before: Vec<f32>,
+    after: Vec<f32>,
+    busy: bool,
+    error: Option<String>,
+}
+
+/// Ask `lishkara-sound` for the current state, in the background.
+fn refresh() -> Task<Msg> {
+    cosmic::task::future(async {
+        let state = tokio::task::spawn_blocking(|| {
+            let on = match tuning::lishkara_sound(&["status"]).as_deref() {
+                Ok("on") => Some(true),
+                Ok("off") => Some(false),
+                _ => None,
+            };
+            (on, tuning::current_goal())
+        })
+        .await
+        .unwrap_or((None, None));
+        Msg::State(state.0, state.1)
+    })
+}
+
+/// Run `lishkara-sound ARGS…` in turn, in the background.
+fn run(commands: Vec<Vec<&'static str>>) -> Task<Msg> {
+    cosmic::task::future(async move {
+        let result = tokio::task::spawn_blocking(move || {
+            for args in commands {
+                tuning::lishkara_sound(&args).map_err(|e| e.to_string())?;
+            }
+            Ok(())
+        })
+        .await
+        .unwrap_or_else(|e| Err(e.to_string()));
+        Msg::Done(result)
+    })
+}
+
+impl cosmic::Application for App {
+    type Executor = cosmic::executor::Default;
+    type Flags = bool;
+    type Message = Msg;
+    const APP_ID: &'static str = "io.github.abdulroufsidhu.Lishkara.SoundTuning";
+
+    fn core(&self) -> &Core {
+        &self.core
+    }
+
+    fn core_mut(&mut self) -> &mut Core {
+        &mut self.core
+    }
+
+    fn init(core: Core, advanced: bool) -> (Self, Task<Msg>) {
+        let mut app = App {
+            core,
+            effects: None,
+            goal: None,
+            device: tuning::device(),
+            advanced: None,
+            changed_at: None,
+            waves: None,
+            before: Vec::new(),
+            after: Vec::new(),
+            busy: true,
+            error: None,
+        };
+        let title = "Lishkara Sound Tuning".to_string();
+        app.set_header_title(title.clone());
+        let task = match app.core.main_window_id() {
+            Some(id) => app.set_window_title(title, id),
+            None => Task::none(),
+        };
+        let open = if advanced {
+            cosmic::task::message(Msg::Advanced(true))
+        } else {
+            Task::none()
+        };
+        (app, Task::batch([task, refresh(), open]))
+    }
+
+    fn update(&mut self, msg: Msg) -> Task<Msg> {
+        match msg {
+            Msg::State(effects, goal) => {
+                self.effects = effects;
+                self.goal = goal;
+                self.busy = false;
+            }
+            Msg::Effects(on) => {
+                self.effects = Some(on);
+                self.busy = true;
+                return run(vec![vec![if on { "on" } else { "off" }]]);
+            }
+            Msg::Goal(goal) => {
+                self.goal = Some(goal.to_string());
+                self.busy = true;
+                // Choosing a goal also turns the effects on, to hear it.
+                return run(vec![vec!["goal", goal], vec!["on"]]);
+            }
+            Msg::Done(result) => {
+                if let Err(e) = result {
+                    self.error = Some(e);
+                }
+                return refresh();
+            }
+            Msg::Advanced(true) => match tuning::load() {
+                Ok(t) => {
+                    self.advanced = Some(t);
+                    self.waves = wave::sinks().and_then(|(effects, speakers)| {
+                        Some((Wave::start(&effects)?, Wave::start(&speakers)?))
+                    });
+                }
+                Err(_) => {
+                    self.error = Some("Choose a goal first; Advanced starts from it.".to_string());
+                }
+            },
+            Msg::Advanced(false) => {
+                self.save_now();
+                self.advanced = None;
+                self.waves = None;
+                return refresh();
+            }
+            Msg::Set(control, value) => {
+                if let Some(t) = self.advanced.as_mut() {
+                    match control {
+                        Control::LowCut => t.low_cut = value,
+                        Control::Band(i) => {
+                            if let Some(b) = t.bands.get_mut(i) {
+                                b.1 = value;
+                            }
+                        }
+                        Control::Bass => t.bass = value,
+                        Control::Boost => t.boost = value,
+                        Control::Ceiling => t.ceiling = value,
+                    }
+                    self.changed_at = Some(Instant::now());
+                    self.goal = Some("custom".into());
+                }
+            }
+            Msg::Reset => {
+                self.changed_at = None;
+                self.busy = true;
+                let reload = cosmic::task::future(async {
+                    let _ = tokio::task::spawn_blocking(|| {
+                        tuning::lishkara_sound(&["goal", "quality"])
+                    })
+                    .await;
+                    Msg::Advanced(true)
+                });
+                return Task::batch([reload, refresh()]);
+            }
+            Msg::Tick => {
+                if let Some((before, after)) = &self.waves {
+                    self.before = before.peaks();
+                    self.after = after.peaks();
+                }
+                // Save once the slider has rested a moment, so EasyEffects
+                // isn't reloaded on every step of a drag.
+                if self
+                    .changed_at
+                    .is_some_and(|t| t.elapsed() > Duration::from_millis(250))
+                {
+                    self.save_now();
+                }
+            }
+            Msg::DismissError => self.error = None,
+        }
+        Task::none()
+    }
+
+    fn subscription(&self) -> Subscription<Msg> {
+        if self.advanced.is_some() || self.changed_at.is_some() {
+            iced::time::every(Duration::from_millis(40)).map(|_| Msg::Tick)
+        } else {
+            Subscription::none()
+        }
+    }
+
+    fn view(&self) -> Element<'_, Msg> {
+        let page = match &self.advanced {
+            Some(t) => self.advanced_page(t),
+            None => self.goals_page(),
+        };
+        let mut column = widget::column::with_capacity(2);
+        if let Some(e) = &self.error {
+            column = column.push(
+                widget::container(widget::warning(e.as_str()).on_close(Msg::DismissError))
+                    .padding([0, theme::spacing().space_l]),
+            );
+        }
+        column.push(page).into()
+    }
+}
+
+impl App {
+    fn save_now(&mut self) {
+        if self.changed_at.take().is_some()
+            && let Some(t) = &self.advanced
+            && let Err(e) = tuning::save(t)
+        {
+            self.error = Some(format!("Couldn't save the tuning: {e:#}"));
+        }
+    }
+
+    fn goals_page(&self) -> Element<'_, Msg> {
+        let space = theme::spacing();
+        let mut page = widget::column::with_capacity(6).spacing(space.space_m);
+
+        let Some(on) = self.effects else {
+            let note = if self.busy {
+                "Checking the sound…"
+            } else {
+                "Sound tuning needs EasyEffects: install the easyeffects, lsp-plugins-lv2 \
+                 and calf packages, then run lishkara-setup."
+            };
+            return widget::container(text::body(note))
+                .padding(space.space_l)
+                .into();
+        };
+
+        page = page.push(
+            settings::section().add(
+                settings::item::builder("Sound effects")
+                    .description(
+                        "Lishkara's tuning for the laptop speakers. Off: the sound is left as \
+                         it is. Headphones and Bluetooth are never changed.",
+                    )
+                    .toggler(on, Msg::Effects),
+            ),
+        );
+
+        let speakers = self.goal.is_some();
+        page = page.push(text::heading(if speakers {
+            format!("Auto-tuned for this {}", self.device)
+        } else {
+            "No built-in speakers set up".to_string()
+        }));
+        if !speakers {
+            page = page.push(text::body(
+                "Lishkara tunes built-in laptop speakers. Choose a goal to set them up.",
+            ));
+        }
+
+        let card = |i: usize| self.goal_card(i);
+        page = page.push(
+            widget::column::with_capacity(2)
+                .spacing(space.space_s)
+                .push(
+                    widget::row::with_capacity(2)
+                        .spacing(space.space_s)
+                        .push(card(0))
+                        .push(card(1)),
+                )
+                .push(
+                    widget::row::with_capacity(2)
+                        .spacing(space.space_s)
+                        .push(card(2))
+                        .push(card(3)),
+                ),
+        );
+
+        if self.goal.as_deref() == Some("custom") {
+            page = page.push(text::caption(
+                "Your own tuning from Advanced is in use. Choosing a goal replaces it.",
+            ));
+        }
+        page = page.push(
+            widget::row::with_capacity(2)
+                .push(text::caption(
+                    "Every goal ends in a limiter, so none can push the speakers past full level.",
+                ))
+                .push(widget::space::horizontal())
+                .push(
+                    widget::button::standard("Advanced")
+                        .trailing_icon(widget::icon::from_name("go-next-symbolic"))
+                        .on_press_maybe(speakers.then_some(Msg::Advanced(true))),
+                )
+                .align_y(Alignment::Center)
+                .spacing(space.space_s),
+        );
+
+        widget::scrollable(
+            widget::container(page)
+                .max_width(820)
+                .padding([space.space_m, space.space_l]),
+        )
+        .height(Length::Fill)
+        .into()
+    }
+
+    fn goal_card(&self, i: usize) -> Element<'_, Msg> {
+        let (id, name, about) = GOALS[i];
+        let selected = self.goal.as_deref() == Some(id);
+        let space = theme::spacing();
+        let mark: Element<Msg> = if selected {
+            widget::icon::from_name("object-select-symbolic")
+                .size(16)
+                .into()
+        } else {
+            widget::space::horizontal()
+                .width(Length::Fixed(16.0))
+                .into()
+        };
+        let content = widget::column::with_capacity(2)
+            .spacing(space.space_xxs)
+            .push(
+                widget::row::with_capacity(3)
+                    .push(text::title4(name))
+                    .push(widget::space::horizontal())
+                    .push(mark)
+                    .align_y(Alignment::Center),
+            )
+            .push(text::body(about));
+        let card = widget::container(content)
+            .padding(space.space_m)
+            .width(Length::Fill)
+            .height(Length::Fixed(132.0))
+            .class(theme::Container::custom(move |theme| {
+                let cosmic = theme.cosmic();
+                let component = &cosmic.background(false).component;
+                widget::container::Style {
+                    background: Some(Background::Color(if selected {
+                        Color::from(cosmic.accent_color()).scale_alpha(0.15)
+                    } else {
+                        component.base.into()
+                    })),
+                    border: Border {
+                        radius: cosmic.radius_m().into(),
+                        width: if selected { 2.0 } else { 1.0 },
+                        color: if selected {
+                            cosmic.accent_color().into()
+                        } else {
+                            component.divider.into()
+                        },
+                    },
+                    ..Default::default()
+                }
+            }));
+        widget::mouse_area(card)
+            .interaction(iced::mouse::Interaction::Pointer)
+            .on_press(Msg::Goal(id))
+            .into()
+    }
+
+    fn advanced_page<'a>(&'a self, t: &'a Tuning) -> Element<'a, Msg> {
+        let space = theme::spacing();
+        let slider = |label: String,
+                      about: &'static str,
+                      (lo, hi): (f32, f32),
+                      step: f32,
+                      value: f32,
+                      shown: String,
+                      control: Control| {
+            settings::item::builder(label).description(about).control(
+                widget::row::with_capacity(2)
+                    .spacing(space.space_s)
+                    .align_y(Alignment::Center)
+                    .push(
+                        widget::slider(lo..=hi, value, move |v| Msg::Set(control, v))
+                            .step(step)
+                            .width(Length::Fixed(200.0)),
+                    )
+                    .push(text::body(shown).width(Length::Fixed(64.0))),
+            )
+        };
+        let db = |v: f32| format!("{v:+.1} dB");
+
+        let speakers = settings::section()
+            .title("Speakers")
+            .add(slider(
+                "Low cut".into(),
+                "The speakers get nothing below this. Higher is safer, lower has more bass.",
+                tuning::LOW_CUT,
+                5.0,
+                t.low_cut,
+                format!("{:.0} Hz", t.low_cut),
+                Control::LowCut,
+            ))
+            .add(slider(
+                "Bass enhancer".into(),
+                "Adds overtones the ear hears as the bass the speakers can't play.",
+                tuning::BASS,
+                0.5,
+                t.bass,
+                if t.bass <= 0.0 {
+                    "Off".into()
+                } else {
+                    format!("{:.1}", t.bass)
+                },
+                Control::Bass,
+            ))
+            .add(slider(
+                "Loudness".into(),
+                "Extra level into the limiter: louder, with the peaks held under the ceiling.",
+                tuning::BOOST,
+                0.5,
+                t.boost,
+                db(t.boost),
+                Control::Boost,
+            ))
+            .add(slider(
+                "Ceiling".into(),
+                "The limiter keeps everything under this. Lower is gentler on the speakers.",
+                tuning::CEILING,
+                0.5,
+                t.ceiling,
+                format!("{:.1} dB", t.ceiling),
+                Control::Ceiling,
+            ));
+
+        let mut eq = settings::section().title("Equalizer");
+        for (i, (hz, gain)) in t.bands.iter().enumerate() {
+            let label = if *hz >= 1000.0 {
+                format!("{:.0} kHz", hz / 1000.0)
+            } else {
+                format!("{hz:.0} Hz")
+            };
+            eq = eq.add(slider(
+                label,
+                "",
+                tuning::BAND_GAIN,
+                0.5,
+                *gain,
+                db(*gain),
+                Control::Band(i),
+            ));
+        }
+
+        let header = widget::row::with_capacity(3)
+            .spacing(space.space_s)
+            .align_y(Alignment::Center)
+            .push(
+                widget::button::icon(widget::icon::from_name("go-previous-symbolic"))
+                    .on_press(Msg::Advanced(false)),
+            )
+            .push(text::title3("Advanced"))
+            .push(widget::space::horizontal())
+            .push(widget::button::standard("Reset to Max quality").on_press(Msg::Reset));
+        let hint = if self.waves.is_none() {
+            "The live sound can't be shown: EasyEffects isn't running."
+        } else if self.effects == Some(false) {
+            "Sound effects are off, so both waves are the same. Turn them on to hear the tuning."
+        } else {
+            "Play something. Behind: the sound as played (top) and after tuning (bottom). \
+             Changes are heard at once."
+        };
+
+        let controls = widget::column::with_capacity(4)
+            .spacing(space.space_m)
+            .push(header)
+            .push(text::caption(hint))
+            .push(speakers)
+            .push(eq);
+        let card = widget::container(controls)
+            .padding(space.space_m)
+            .max_width(720)
+            .class(theme::Container::custom(|theme| {
+                let cosmic = theme.cosmic();
+                let base: Color = cosmic.background(false).base.into();
+                widget::container::Style {
+                    background: Some(Background::Color(base.scale_alpha(0.72))),
+                    border: Border {
+                        radius: cosmic.radius_m().into(),
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                }
+            }));
+        let front = widget::scrollable(
+            widget::container(card)
+                .width(Length::Fill)
+                .center_x(Length::Fill)
+                .padding([space.space_s, space.space_l]),
+        )
+        .height(Length::Fill);
+
+        stack![self.waves_view(), front].into()
+    }
+
+    /// The live sound behind Advanced: as played on top, after tuning below.
+    fn waves_view(&self) -> Element<'_, Msg> {
+        responsive(move |size| {
+            let half = (size.height / 2.0).max(1.0);
+            let strip = |peaks: &[f32], label: &'static str, tuned: bool| {
+                let height = half - 24.0;
+                let mut bars = widget::row::with_capacity(wave::SLICES)
+                    .spacing(1)
+                    .align_y(Alignment::Center)
+                    .height(Length::Fixed(height.max(1.0)));
+                for &p in peaks {
+                    // Square root: quiet passages still show.
+                    let h = (p.sqrt().min(1.0) * height * 0.95).max(1.0);
+                    bars = bars.push(
+                        widget::container(widget::space::horizontal())
+                            .width(Length::FillPortion(1))
+                            .height(Length::Fixed(h))
+                            .class(theme::Container::custom(move |theme| {
+                                let cosmic = theme.cosmic();
+                                let color: Color = if tuned {
+                                    cosmic.accent_color().into()
+                                } else {
+                                    cosmic.palette.neutral_6.into()
+                                };
+                                widget::container::Style {
+                                    background: Some(Background::Color(color.scale_alpha(0.8))),
+                                    ..Default::default()
+                                }
+                            })),
+                    );
+                }
+                widget::column::with_capacity(2)
+                    .push(
+                        widget::container(text::caption(label))
+                            .padding([4, 12])
+                            .height(Length::Fixed(24.0)),
+                    )
+                    .push(bars)
+                    .height(Length::Fixed(half))
+            };
+            let blank = vec![0.0; wave::SLICES];
+            let before = if self.before.is_empty() {
+                &blank
+            } else {
+                &self.before
+            };
+            let after = if self.after.is_empty() {
+                &blank
+            } else {
+                &self.after
+            };
+            widget::column::with_capacity(2)
+                .push(strip(before, "Original", false))
+                .push(strip(after, "Tuned", true))
+                .into()
+        })
+        .into()
+    }
+}

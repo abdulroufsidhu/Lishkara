@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Lishkara AI Settings
+GenericName=AI settings
+Comment=Turn Lishkara's on-device AI and its features on or off, and manage its models
+Keywords=AI;OCR;Live Text;model;enhance;clipboard;settings;
+Exec=@BINDIR@/lishkara-settings
+Icon=preferences-system
+Categories=Settings;Utility;
+StartupNotify=true

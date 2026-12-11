@@ -17,6 +17,7 @@ members = [
     "crates/lishkara-agents",
     "crates/lishkara-agents-applet",
     "crates/lishkara-enhance",
+    "crates/lishkara-sound-tuning",
 ]
 
 [workspace.package]

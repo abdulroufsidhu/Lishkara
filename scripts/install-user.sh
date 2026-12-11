@@ -24,7 +24,7 @@ COSMIC_KEYS="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSetting
 
 cargo build --release --bins
 
-for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-agent lishkara-agents-applet; do
+for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-agent lishkara-agents-applet lishkara-settings lishkara-sound-tuning; do
     install -Dm755 "target/release/$bin" "$BINDIR/$bin"
 done
 mkdir -p "$UNITDIR" "$DBUSDIR"
@@ -39,6 +39,10 @@ fi
 mkdir -p "$APPDIR" "$AUTODIR"
 sed "s|@BINDIR@|$BINDIR|g" data/applications/io.github.abdulroufsidhu.Lishkara.Clipboard.desktop.in \
     > "$APPDIR/io.github.abdulroufsidhu.Lishkara.Clipboard.desktop"
+sed "s|@BINDIR@|$BINDIR|g" data/applications/io.github.abdulroufsidhu.Lishkara.SoundTuning.desktop.in \
+    > "$APPDIR/io.github.abdulroufsidhu.Lishkara.SoundTuning.desktop"
+sed "s|@BINDIR@|$BINDIR|g" data/applications/io.github.abdulroufsidhu.Lishkara.Settings.desktop.in \
+    > "$APPDIR/io.github.abdulroufsidhu.Lishkara.Settings.desktop"
 sed "s|@BINDIR@|$BINDIR|g" data/applications/io.github.abdulroufsidhu.Lishkara.ClipboardApplet.desktop.in \
     > "$APPDIR/io.github.abdulroufsidhu.Lishkara.ClipboardApplet.desktop"
 # Live Text and Enhance are in Lishkara Viewer (scripts/install-viewer.sh);

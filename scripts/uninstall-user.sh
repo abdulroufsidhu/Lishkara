@@ -9,7 +9,7 @@ DBUSDIR="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
 
 systemctl --user stop lishkara-assistd.service 2>/dev/null || true
 systemctl --user disable --now lishkara-models-sync.timer 2>/dev/null || true
-for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-livetext lishkara-agent lishkara-agents-applet lishkara-setup lishkara-sound; do
+for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-livetext lishkara-agent lishkara-agents-applet lishkara-settings lishkara-sound-tuning lishkara-setup lishkara-sound; do
     rm -f "$BINDIR/$bin"
 done
 rm -f "$UNITDIR/lishkara-assistd.service" "$UNITDIR/lishkara-models-sync.service" \
@@ -21,6 +21,8 @@ rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidh
     "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidhu.Lishkara.LiveText.desktop" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidhu.Lishkara.ClipboardApplet.desktop" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidhu.Lishkara.AgentsApplet.desktop" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidhu.Lishkara.Settings.desktop" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.abdulroufsidhu.Lishkara.SoundTuning.desktop" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/lishkara-agents-symbolic.svg" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/lishkara-live-text-symbolic.svg" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/symbolic/apps/lishkara-enhance-symbolic.svg" \

@@ -121,6 +121,65 @@ fn with(text: &str, program: &str, command: &str, description: &str, s: &Shortcu
     }
 }
 
+/// What already uses `shortcut`, in COSMIC's own shortcuts or the custom
+/// ones (other than `program`): `None` when it's free.
+pub fn taken_by(shortcut: &Shortcut, program: &str) -> Option<String> {
+    let system = std::path::Path::new("/usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1");
+    for path in [
+        file(),
+        system.join("defaults"),
+        system.join("system_actions"),
+    ] {
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        for (s, action) in entries(&text) {
+            if same(&s, shortcut)
+                && !action.contains(&format!("/{program}\""))
+                && !action.contains(&format!("\"{program}\""))
+            {
+                return Some(action);
+            }
+        }
+    }
+    None
+}
+
+/// Every shortcut in a COSMIC shortcuts file, with what it does (as written
+/// there: `Spawn("…")`, `Focus(Left)`, …).
+fn entries(text: &str) -> Vec<(Shortcut, String)> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while let Some(at) = text[i..].find("modifiers:") {
+        let start = i + at;
+        i = start + 10;
+        let Some(close) = text[start..].find("):") else {
+            break;
+        };
+        let Some(s) = parse(&text[start..start + close]) else {
+            continue;
+        };
+        let rest = &text[start + close + 2..];
+        let action = rest
+            .lines()
+            .next()
+            .unwrap_or("")
+            .trim()
+            .trim_end_matches(',');
+        out.push((s, action.to_string()));
+    }
+    out
+}
+
+/// The same keys, whatever order the modifiers are written in.
+fn same(a: &Shortcut, b: &Shortcut) -> bool {
+    let mut x = a.modifiers.clone();
+    let mut y = b.modifiers.clone();
+    x.sort();
+    y.sort();
+    x == y && a.key.eq_ignore_ascii_case(&b.key)
+}
+
 /// Where the key of the entry that spawns `program` is: from its `(` to its
 /// `)`, the part before `: Spawn(…)`.
 fn find(text: &str, program: &str) -> Option<(usize, usize)> {
@@ -234,6 +293,18 @@ mod tests {
             out,
             "{(modifiers: [Ctrl, Alt], key: \"v\"): Spawn(\"lishkara-clipboard\")}"
         );
+    }
+
+    #[test]
+    fn finds_what_uses_a_shortcut() {
+        let system = "{\n    (modifiers: [Super], key: \"h\"): Focus(Left),\n    (modifiers: [Super, Shift], key: \"h\"): Move(Left),\n}";
+        let all = entries(system);
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[1].1, "Move(Left)");
+        assert!(same(&all[1].0, &Shortcut::new(&["Shift", "Super"], "H")));
+        let custom = entries(FILE);
+        assert_eq!(custom[0].1, "Spawn(\"/usr/bin/lishkara-clipboard\")");
+        assert_eq!(custom[1].0.label(), "Super+Shift+A");
     }
 
     #[test]

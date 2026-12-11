@@ -1,30 +1,38 @@
 diff --git i/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl w/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl
-index bb13bf4..dffa690 100644
+index bb13bf4..143d3a5 100644
 --- i/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl
 +++ w/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,12 @@
  output = Output
  input = Input
  show-media-controls = Show media controls on panel
 +sound-effects = Sound effects
++sound-goal-bass = Max bass
++sound-goal-quality = Max quality
++sound-goal-loud = Max volume
++sound-goal-life = Max speaker life
++sound-tuning = Sound tuning…
  sound-settings = Sound Settings...
  disconnected = PulseAudio Disconnected
  no-device = No device selected
 diff --git i/cosmic-applet-audio/src/lib.rs w/cosmic-applet-audio/src/lib.rs
-index 4d40a88..0702bb9 100644
+index 4d40a88..32b7cf7 100644
 --- i/cosmic-applet-audio/src/lib.rs
 +++ w/cosmic-applet-audio/src/lib.rs
-@@ -90,6 +90,9 @@ pub struct Audio {
+@@ -90,6 +90,12 @@ pub struct Audio {
      token_tx: Option<calloop::channel::Sender<TokenRequest>>,
      rectangle_tracker: Option<RectangleTracker<u32>>,
      rectangle: Option<iced::Rectangle>,
 +    /// Lishkara: whether the sound effects (EasyEffects, through
 +    /// `lishkara-sound`) are on; `None` where they aren't available.
 +    sound_effects: Option<bool>,
++    /// Lishkara: what the laptop speakers are tuned for (`lishkara-sound
++    /// goal`); `None` where they aren't set up.
++    sound_goal: Option<String>,
  }
  
  impl Audio {
-@@ -151,6 +154,10 @@ pub enum Message {
+@@ -151,6 +157,16 @@ pub enum Message {
      SetSinkVolume(u32),
      SetSinkVolumeScroll(u32),
      SetSourceVolume(u32),
@@ -32,31 +40,43 @@ index 4d40a88..0702bb9 100644
 +    SetSoundEffects(bool),
 +    /// Lishkara: the sound effects' state, from `lishkara-sound`.
 +    SoundEffects(Option<bool>),
++    /// Lishkara: tune the laptop speakers for a goal.
++    SetSoundGoal(&'static str),
++    /// Lishkara: the speakers' goal, from `lishkara-sound`.
++    SoundGoal(Option<String>),
++    /// Lishkara: open Lishkara Sound Tuning.
++    OpenSoundTuning,
      Subscription(audio_client::Event),
      Surface(surface::Action<Message>),
      ToggleMediaControlsInTopPanel(bool),
-@@ -299,6 +306,7 @@ impl cosmic::Application for Audio {
+@@ -299,6 +315,8 @@ impl cosmic::Application for Audio {
                  popup: None,
                  rectangle: None,
                  rectangle_tracker: None,
 +                sound_effects: None,
++                sound_goal: None,
                  token_tx: None,
              },
              Task::none(),
-@@ -339,7 +347,11 @@ impl cosmic::Application for Audio {
+@@ -339,7 +357,16 @@ impl cosmic::Application for Audio {
                          p,
                      ));
                  } else {
 -                    return cosmic::surface::surface_task(cosmic::surface::action::app_popup(
 +                    // Lishkara: look up the sound effects' state as the popup opens.
-+                    let sound_effects = cosmic::Task::future(async {
-+                        Message::SoundEffects(lishkara_sound("status").await).into()
-+                    });
++                    let sound_effects = cosmic::Task::batch([
++                        cosmic::Task::future(async {
++                            Message::SoundEffects(lishkara_sound("status").await).into()
++                        }),
++                        cosmic::Task::future(async {
++                            Message::SoundGoal(lishkara_sound_goal(None).await).into()
++                        }),
++                    ]);
 +                    let popup = cosmic::surface::surface_task(cosmic::surface::action::app_popup(
                          |_| Default::default(),
                          |app: &mut Self| {
                              let new_id = window::Id::unique();
-@@ -377,6 +389,7 @@ impl cosmic::Application for Audio {
+@@ -377,6 +404,7 @@ impl cosmic::Application for Audio {
                          },
                          None,
                      ));
@@ -64,11 +84,33 @@ index 4d40a88..0702bb9 100644
                  }
              }
  
-@@ -499,6 +512,15 @@ impl cosmic::Application for Audio {
+@@ -499,6 +527,37 @@ impl cosmic::Application for Audio {
                  }
              }
  
 +            Message::SoundEffects(state) => self.sound_effects = state,
++            Message::SoundGoal(goal) => self.sound_goal = goal,
++            Message::OpenSoundTuning => {
++                if let Ok(mut child) = std::process::Command::new("lishkara-sound-tuning")
++                    .stdin(std::process::Stdio::null())
++                    .stdout(std::process::Stdio::null())
++                    .stderr(std::process::Stdio::null())
++                    .spawn()
++                {
++                    std::thread::spawn(move || child.wait());
++                }
++                if let Some(p) = self.popup.take() {
++                    return cosmic::surface::surface_task(cosmic::surface::action::destroy_popup(
++                        p,
++                    ));
++                }
++            }
++            Message::SetSoundGoal(goal) => {
++                self.sound_goal = Some(goal.to_string());
++                return cosmic::Task::future(async move {
++                    Message::SoundGoal(lishkara_sound_goal(Some(goal)).await).into()
++                });
++            }
 +            Message::SetSoundEffects(on) => {
 +                self.sound_effects = Some(on);
 +                return cosmic::Task::future(async move {
@@ -80,7 +122,7 @@ index 4d40a88..0702bb9 100644
              Message::ToggleMediaControlsInTopPanel(enabled) => {
                  self.config.show_media_controls_in_top_panel = enabled;
                  if let Ok(helper) =
-@@ -934,19 +956,38 @@ impl cosmic::Application for Audio {
+@@ -934,19 +993,65 @@ impl cosmic::Application for Audio {
                  .padding(menu_control_padding()),
              );
          }
@@ -95,11 +137,38 @@ index 4d40a88..0702bb9 100644
 +                    .width(Length::Fill),
 +            )
 +        });
++        // Lishkara: what the laptop speakers are tuned for, while the
++        // effects are on.
++        let sound_goals = self
++            .sound_goal
++            .as_deref()
++            .filter(|_| self.sound_effects == Some(true))
++            .map(|current| {
++                column(SOUND_GOALS.iter().map(|&id| {
++                    let mark: Element<'_, Message> = if current == id {
++                        icon::from_name("object-select-symbolic").size(16).into()
++                    } else {
++                        space::horizontal().width(Length::Fixed(16.0)).into()
++                    };
++                    menu_button(
++                        row![mark, text::body(sound_goal_label(id))]
++                            .spacing(8)
++                            .align_y(Alignment::Center),
++                    )
++                    .on_press(Message::SetSoundGoal(id))
++                    .into()
++                }))
++                .push(
++                    menu_button(text::body(fl!("sound-tuning")))
++                        .on_press(Message::OpenSoundTuning),
++                )
++            });
          let content = column![
              audio_content,
              padded_control(divider::horizontal::default()).padding([space_xxs, space_s]),
 +        ]
 +        .push_maybe(sound_effects)
++        .push_maybe(sound_goals)
 +        .extend([
              padded_control(
                  toggler(self.config.show_media_controls_in_top_panel)
@@ -123,10 +192,37 @@ index 4d40a88..0702bb9 100644
          .align_x(Alignment::Start)
          .padding([8, 0]);
  
-@@ -996,3 +1037,18 @@ fn revealer_head(
+@@ -996,3 +1101,45 @@ fn revealer_head(
          .apply(menu_button)
          .on_press(toggle)
  }
++
++/// Lishkara: the laptop speakers' goals, as `lishkara-sound goal` names them.
++const SOUND_GOALS: [&str; 4] = ["bass", "quality", "loud", "life"];
++
++/// Lishkara: a goal's name in the menu.
++fn sound_goal_label(goal: &str) -> String {
++    match goal {
++        "bass" => fl!("sound-goal-bass"),
++        "quality" => fl!("sound-goal-quality"),
++        "loud" => fl!("sound-goal-loud"),
++        _ => fl!("sound-goal-life"),
++    }
++}
++
++/// Lishkara: runs `lishkara-sound goal [GOAL]`, which prints the goal (nothing
++/// when the speakers aren't set up).
++async fn lishkara_sound_goal(goal: Option<&'static str>) -> Option<String> {
++    let out = tokio::process::Command::new("lishkara-sound")
++        .arg("goal")
++        .args(goal)
++        .output()
++        .await
++        .ok()?;
++    let goal = String::from_utf8_lossy(&out.stdout).trim().to_string();
++    // A goal, or "custom" (tuned by hand in Lishkara Sound Tuning).
++    (SOUND_GOALS.contains(&goal.as_str()) || goal == "custom").then_some(goal)
++}
 +
 +/// Lishkara: runs `lishkara-sound status|on|off`, which prints on, off or
 +/// unavailable. `None` when it isn't installed or EasyEffects isn't.
