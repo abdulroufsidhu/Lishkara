@@ -36,12 +36,17 @@ fi
 
 ALL="lishkara-llama lishkara-viewer lishkara lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon"
 deps=""
+# Build outside this checkout: a Rust package without its own [workspace]
+# (cosmic-osd) would otherwise take Lishkara's Cargo.toml for its workspace.
+BUILDDIR=$(mktemp -d "${TMPDIR:-/tmp}/lishkara-build.XXXXXX")
+export BUILDDIR
+trap 'rm -rf "$BUILDDIR"' EXIT
 [ "${SYNCDEPS:-}" = 1 ] && deps="--syncdeps"
 for pkg in ${PACKAGES:-$ALL}; do
     echo "== $pkg"
     (cd "packaging/arch/$pkg" && PKGDEST="$OUT" makepkg --force --cleanbuild --noconfirm $deps)
     # makepkg leaves its source and build folders next to the PKGBUILD.
-    rm -rf "packaging/arch/$pkg/src" "packaging/arch/$pkg/pkg" "packaging/arch/$pkg"/*/
+    rm -rf "$BUILDDIR/$pkg" "packaging/arch/$pkg/src" "packaging/arch/$pkg/pkg" "packaging/arch/$pkg"/*/
 done
 rm -f "$OUT"/*-debug-*.pkg.tar.zst
 repo-add --new --remove "$OUT/lishkara.db.tar.gz" "$OUT"/*.pkg.tar.zst
