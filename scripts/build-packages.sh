@@ -49,5 +49,10 @@ for pkg in ${PACKAGES:-$ALL}; do
     rm -rf "$BUILDDIR/$pkg" "packaging/arch/$pkg/src" "packaging/arch/$pkg/pkg" "packaging/arch/$pkg"/*/
 done
 rm -f "$OUT"/*-debug-*.pkg.tar.zst
+# GitHub renames release files with a colon (an epoch in the version), and
+# pacman then can't find them: never publish such names.
+for f in "$OUT"/*.pkg.tar.zst; do
+    case "$(basename "$f")" in *:*) echo "A package file name has a colon (epoch): $f" >&2; exit 1 ;; esac
+done
 repo-add --new --remove "$OUT/lishkara.db.tar.gz" "$OUT"/*.pkg.tar.zst
 ls -l "$OUT"

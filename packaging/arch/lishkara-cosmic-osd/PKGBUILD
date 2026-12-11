@@ -9,12 +9,12 @@ pkgname=lishkara-cosmic-osd
 _name=cosmic-osd
 pkgver=1.12.0
 pkgrel=1
-epoch=1
 pkgdesc='COSMIC On-Screen Display, with the Lishkara patches'
 arch=(x86_64)
 url=https://github.com/pop-os/cosmic-osd
 license=(GPL-3.0-only)
-provides=("$_name=$epoch:$pkgver")
+# Stands in for the stock package (whose version has epoch 1).
+provides=("$_name=1:$pkgver")
 conflicts=($_name)
 depends=(
   libgcc
