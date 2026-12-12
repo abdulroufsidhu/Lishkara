@@ -39,10 +39,12 @@ UEFI computers get systemd-boot; older (BIOS) ones GRUB. Swap is zram.
 ### Patched COSMIC
 
 `lishkara-cosmic-applets`, `lishkara-cosmic-osd`,
-`lishkara-cosmic-settings-daemon` and `lishkara-cosmic-comp` are COSMIC's
-packages with Lishkara's patches (`packaging/cosmic`): a brightness slider
-that starts dark, the Sound effects switch, three-finger swipes between
-workspaces (COSMIC uses four). They take the stock packages' place and are built for one COSMIC
+`lishkara-cosmic-settings-daemon`, `lishkara-cosmic-comp` and
+`lishkara-cosmic-settings` are COSMIC's packages with Lishkara's patches
+(`packaging/cosmic`): a brightness slider that starts dark, the Sound
+effects switch, the battery charge limit on any laptop that has one,
+three-finger swipes between workspaces (COSMIC uses four), and each
+display's colours ([display-colors.md](display-colors.md)). They take the stock packages' place and are built for one COSMIC
 version (now 1.12.0); a COSMIC update needs them rebuilt.
 
 ## Arch Linux

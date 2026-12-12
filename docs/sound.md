@@ -119,10 +119,12 @@ boosts can't clip. Changes are heard as soon as a slider rests; they're saved
 to the device's preset, as goal *custom*. **Reset to Max quality** starts
 over.
 
-Behind the controls, the live sound: on top **as the apps play it** (the
-monitor of the chain's input, `lishkara_sound`), below **after tuning**
-(the device's monitor), the last 4 seconds, so you can see what the tuning
-does. It's read with `parec` (libpulse) only while Advanced is open, and
+The live sound stays in view: at the bottom of the main page and at the
+top of Advanced, above the controls. **Original** is the sound as the apps
+play it (the monitor of the chain's input, `lishkara_sound`), **Tuned** is
+what reaches the device (its monitor), the last 4 seconds, so you can see
+what each goal or slider does. With the effects off both show the device.
+It's read with `parec` (libpulse) only while the window is open, and
 nothing is kept.
 
 ## On and off

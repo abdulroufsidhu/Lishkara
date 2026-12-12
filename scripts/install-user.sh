@@ -66,6 +66,7 @@ sed "s|@BINDIR@|$BINDIR|g" data/autostart/lishkara-agent-crashes.desktop.in \
 # models). Here only the buttons and shortcuts; run it yourself for the rest.
 install -Dm755 scripts/lishkara-setup "$BINDIR/lishkara-setup"
 install -Dm755 scripts/lishkara-sound "$BINDIR/lishkara-sound"
+install -Dm755 scripts/lishkara-battery "$BINDIR/lishkara-battery"
 SETUPDIR="${XDG_DATA_HOME:-$HOME/.local/share}/lishkara/setup"
 install -Dm755 scripts/panel-applet.sh "$SETUPDIR/panel-applet.sh"
 install -Dm644 data/cosmic/shortcuts-custom.ron.in "$SETUPDIR/shortcuts-custom.ron.in"

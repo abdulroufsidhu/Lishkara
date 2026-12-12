@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The live sound, for the before/after waves behind Advanced: what the apps
+//! The live sound, for the before/after waves (always in view): what the apps
 //! play (the monitor of the engine's input, `lishkara_sound`) and what
 //! reaches the device after the tuning (the device's monitor).
 //!
 //! Each is read with `parec` (from libpulse, which PipeWire answers), small
 //! and mono, and kept as the loudness of each 1/50 s for the last 4 s. Only
-//! while Advanced is open; nothing is stored.
+//! while the window is open; nothing is stored. With the effects off both are
+//! the device.
 
 use std::collections::VecDeque;
 use std::io::Read;

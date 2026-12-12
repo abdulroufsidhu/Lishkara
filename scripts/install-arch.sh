@@ -80,9 +80,9 @@ gpu_drivers() {
 # 3. Lishkara and Lishkara Viewer (and COSMIC, if it's new).
 if [ "${NEW_COSMIC:-0}" = 1 ]; then
     sudo pacman -Sy
-    cosmic=$(pacman -Sgq cosmic | grep -vxE 'cosmic-(viewer|applets|osd|settings-daemon|comp)')
+    cosmic=$(pacman -Sgq cosmic | grep -vxE 'cosmic-(viewer|applets|osd|settings|settings-daemon|comp)')
     # shellcheck disable=SC2086
-    sudo pacman -S --needed $cosmic mesa $(gpu_drivers) lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon lishkara-cosmic-comp \
+    sudo pacman -S --needed $cosmic mesa $(gpu_drivers) lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon lishkara-cosmic-comp lishkara-cosmic-settings \
         lishkara lishkara-viewer dconf
 else
     if pacman -Q cosmic-viewer >/dev/null 2>&1; then

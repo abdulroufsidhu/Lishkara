@@ -1,0 +1,171 @@
+--- a/cosmic-applet-battery/src/backend/mod.rs
++++ b/cosmic-applet-battery/src/backend/mod.rs
+@@ -212,14 +212,14 @@
+     Error(String),
+ }
+ 
+-// check if battery charging thresholds is set
+-pub async fn get_charging_limit() -> anyhow::Result<bool> {
++// check if battery charging thresholds is set; and the charge it stops at
++pub async fn get_charging_limit() -> anyhow::Result<(bool, u32)> {
+     if let Ok(conn) = Connection::system().await {
+         if let Ok(backend) = get_power_backend(&conn, &BackendType::S76PowerDaemon).await {
+             match backend {
+                 Backend::S76PowerDaemon(proxy) => {
+                     if let Ok((start, end)) = proxy.get_charge_thresholds().await {
+-                        return Ok(end > start && end < 100);
++                        return Ok((end > start && end < 100, 80));
+                     }
+                 }
+                 Backend::PowerProfilesDaemon(_) => {
+@@ -227,10 +227,72 @@
+                 }
+             }
+         }
++        // Lishkara: elsewhere, UPower's charge limit (laptops whose firmware
++        // the kernel can set: ThinkPads, many ASUS, Dell, Huawei, LG,
++        // Framework…).
++        if let Some(battery) = upower_battery(&conn).await {
++            let enabled: bool = battery
++                .get_property("ChargeThresholdEnabled")
++                .await
++                .unwrap_or(false);
++            let end: u32 = battery
++                .get_property("ChargeEndThreshold")
++                .await
++                .unwrap_or(80);
++            return Ok((enabled, end));
++        }
+     }
+     anyhow::bail!("Unsupported")
+ }
+ 
++/// Lishkara: the battery UPower can limit the charge of.
++async fn upower_battery(conn: &Connection) -> Option<zbus::Proxy<'static>> {
++    let upower = zbus::Proxy::new(
++        conn,
++        "org.freedesktop.UPower",
++        "/org/freedesktop/UPower",
++        "org.freedesktop.UPower",
++    )
++    .await
++    .ok()?;
++    let devices: Vec<zbus::OwnedObjectPath> =
++        upower.call("EnumerateDevices", &()).await.ok()?;
++    for path in devices {
++        let Ok(device) = zbus::Proxy::new(
++            conn,
++            "org.freedesktop.UPower",
++            path,
++            "org.freedesktop.UPower.Device",
++        )
++        .await
++        else {
++            continue;
++        };
++        // Type 2: a battery that powers the computer.
++        let kind: u32 = device.get_property("Type").await.unwrap_or(0);
++        let supported: bool = device
++            .get_property("ChargeThresholdSupported")
++            .await
++            .unwrap_or(false);
++        if kind == 2 && supported {
++            return Some(device);
++        }
++    }
++    None
++}
++
++/// Lishkara: turn UPower's charge limit on or off (allowed to the user at
++/// the computer, without a password).
++async fn upower_charging_limit(conn: &Connection, enable: bool) -> bool {
++    match upower_battery(conn).await {
++        Some(battery) => battery
++            .call::<_, _, ()>("EnableChargeThreshold", &(enable,))
++            .await
++            .is_ok(),
++        None => false,
++    }
++}
++
+ // set battery charging thresholds via s76 power_daemon
+ pub async fn set_charging_limit() -> Result<()> {
+     if let Ok(conn) = Connection::system().await {
+@@ -240,11 +302,11 @@
+                     let _ = proxy.set_charge_thresholds(&(70, 80)).await;
+                 }
+                 Backend::PowerProfilesDaemon(_) => {
+-                    tracing::info!(
+-                        "Setting charging limit via Power Profiles Daemon is not supported."
+-                    );
++                    upower_charging_limit(&conn, true).await;
+                 }
+             }
++        } else {
++            upower_charging_limit(&conn, true).await;
+         }
+     }
+     Ok(())
+@@ -259,11 +321,11 @@
+                     let _ = proxy.set_charge_thresholds(&(90, 100)).await;
+                 }
+                 Backend::PowerProfilesDaemon(_) => {
+-                    tracing::info!(
+-                        "Unsetting charging limit via Power Profiles Daemon is not supported."
+-                    );
++                    upower_charging_limit(&conn, false).await;
+                 }
+             }
++        } else {
++            upower_charging_limit(&conn, false).await;
+         }
+     }
+     Ok(())
+--- a/cosmic-applet-battery/src/app.rs
++++ b/cosmic-applet-battery/src/app.rs
+@@ -77,6 +77,8 @@
+     icon_name: String,
+     display_icon_name: String,
+     charging_limit: Option<bool>,
++    /// Lishkara: the charge the limit stops at, in percent.
++    charge_end: u32,
+     battery_percent: f64,
+     no_battery: bool,
+     on_battery: bool,
+@@ -205,7 +207,7 @@
+     SetKbdBrightnessDebounced,
+     SetScreenBrightnessDebounced,
+     ReleaseScreenBrightness,
+-    InitChargingLimit(Option<bool>),
++    InitChargingLimit(Option<(bool, u32)>),
+     SetChargingLimit(bool),
+     KeyboardBacklight(KeyboardBacklightUpdate),
+     UpowerDevice(DeviceDbusEvent),
+@@ -335,8 +337,9 @@
+                     }
+                 }
+             }
+-            Message::InitChargingLimit(enable) => {
+-                if let Some(enable) = enable {
++            Message::InitChargingLimit(limit) => {
++                if let Some((enable, end)) = limit {
++                    self.charge_end = end;
+                     self.set_charging_limit(enable);
+                 }
+             }
+@@ -776,7 +779,7 @@
+                 padded_control(
+                     toggler(charging_limit)
+                         .on_toggle(Message::SetChargingLimit)
+-                        .label(fl!("max-charge"))
++                        .label(fl!("max-charge-at", percent = self.charge_end))
+                         .text_size(14)
+                         .width(Length::Fill),
+                 )
+--- a/cosmic-applet-battery/i18n/en/cosmic_applet_battery.ftl
++++ b/cosmic-applet-battery/i18n/en/cosmic_applet_battery.ftl
+@@ -12,3 +12,4 @@
+ power-settings = Power & Battery settings...
+ dgpu-running = Discrete GPU is active and can reduce battery life
+ dgpu-applications = Applications using {$gpu_name} discrete GPU
++max-charge-at = Increase the lifespan of your battery by stopping charging at { $percent }%

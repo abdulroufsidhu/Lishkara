@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# COSMIC Settings with Lishkara's patches (packaging/cosmic/cosmic-settings/):
+# Arch's recipe for cosmic-settings 1.12.0 (gitlab.archlinux.org/archlinux/packaging),
+# renamed, standing in for the stock package (provides/conflicts). Built by
+# scripts/build-packages.sh. A newer COSMIC needs this updated: pkgver, and
+# the patches checked against it.
+
+pkgname=lishkara-cosmic-settings
+_name=cosmic-settings
+pkgver=1.12.0
+pkgrel=1
+pkgdesc='The settings application for the COSMIC desktop environment, with the Lishkara patches'
+arch=(x86_64)
+url=https://github.com/pop-os/cosmic-settings
+license=(GPL-3.0-only)
+# Stands in for the stock package (whose version has epoch 1).
+provides=("$_name=1:$pkgver")
+conflicts=($_name)
+depends=(
+  accountsservice
+  adw-gtk-theme
+  cosmic-icon-theme
+  cosmic-theme-bundles
+  cosmic-randr
+  fontconfig
+  libgcc
+  glibc
+  iso-codes
+  libinput
+  libpipewire
+  libpulse
+  libxkbcommon
+  networkmanager
+  nm-connection-editor
+  pipewire-pulse
+  systemd-libs
+  ttf-opensans
+  wayland
+)
+makedepends=(
+  cargo
+  clang
+  git
+  just
+  mold
+)
+optdepends=('power-profiles-daemon: power profiles support')
+source=(git+https://github.com/pop-os/cosmic-settings.git#tag=epoch-${pkgver})
+b2sums=('SKIP')
+
+prepare() {
+  cd cosmic-settings
+  for p in "$startdir/../../cosmic/$_name"/*.patch; do
+    patch -Np1 -i "$p"
+  done
+  cargo fetch --locked
+}
+
+build() {
+  cd cosmic-settings
+  RUSTFLAGS+=" -C link-arg=-fuse-ld=mold"
+  just build-release --frozen
+}
+
+package() {
+  cd cosmic-settings
+  just rootdir="${pkgdir}" install
+}
+
+# vim: ts=2 sw=2 et:

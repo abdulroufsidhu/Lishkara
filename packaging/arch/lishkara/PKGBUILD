@@ -3,7 +3,7 @@
 # screen, explain/translate, AI agents, photo enhance (for Lishkara Viewer).
 # Built by scripts/build-packages.sh; per-user setup: lishkara-setup.
 pkgname=lishkara
-pkgver=0.1.6
+pkgver=0.1.7
 pkgrel=1
 pkgdesc="Lishkara: on-device AI tools for the COSMIC desktop (text from screen, clipboard history, explain, photo enhance)"
 arch=(x86_64)
@@ -58,6 +58,7 @@ package() {
     done
     install -Dm755 scripts/lishkara-setup "$pkgdir/usr/bin/lishkara-setup"
     install -Dm755 scripts/lishkara-sound "$pkgdir/usr/bin/lishkara-sound"
+    install -Dm755 scripts/lishkara-battery "$pkgdir/usr/bin/lishkara-battery"
 
     local f
     sub() { sed 's|@BINDIR@|/usr/bin|g' "$1"; }

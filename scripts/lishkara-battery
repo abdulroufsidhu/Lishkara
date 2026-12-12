@@ -1,0 +1,35 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Battery protection: stop charging before the battery is full, so it lasts
+# longer (a battery ages fastest kept full, and warm). UPower's charge limit:
+# on laptops whose firmware the kernel can set (ThinkPads, many ASUS, Dell,
+# Huawei, LG, Framework…); UPower keeps it across restarts. COSMIC's battery
+# menu has the same switch. docs/battery.md
+#
+#   lishkara-battery status   on 75%, off 75% or unsupported (exit 0 only when on)
+#   lishkara-battery on | off
+set -eu
+
+battery() {
+    for dev in $(busctl --system call org.freedesktop.UPower /org/freedesktop/UPower \
+            org.freedesktop.UPower EnumerateDevices --json=short 2>/dev/null \
+            | tr -d '[]{}"' | tr ',' '\n' | grep -o '/org/freedesktop/UPower/devices/[^ ]*'); do
+        prop() { busctl --system get-property org.freedesktop.UPower "$dev" org.freedesktop.UPower.Device "$1" | cut -d' ' -f2; }
+        [ "$(prop Type)" = 2 ] && [ "$(prop ChargeThresholdSupported)" = true ] && { echo "$dev"; return 0; }
+    done
+    return 1
+}
+
+dev=$(battery) || { echo unsupported; exit 2; }
+get() { busctl --system get-property org.freedesktop.UPower "$dev" org.freedesktop.UPower.Device "$1" | cut -d' ' -f2; }
+set_limit() {
+    busctl --system call org.freedesktop.UPower "$dev" org.freedesktop.UPower.Device EnableChargeThreshold b "$1"
+}
+
+case "${1:-status}" in
+    status) if [ "$(get ChargeThresholdEnabled)" = true ]; then echo "on $(get ChargeEndThreshold)%"; else echo "off $(get ChargeEndThreshold)%"; exit 1; fi ;;
+    on) set_limit true; echo "on: charging stops at $(get ChargeEndThreshold)% and starts again below $(get ChargeStartThreshold)%" ;;
+    off) set_limit false; echo "off: charging to full" ;;
+    *) echo "usage: lishkara-battery [status|on|off]" >&2; exit 2 ;;
+esac

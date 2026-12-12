@@ -29,7 +29,8 @@ inputs() {
     case "$1" in
         lishkara)
             echo Cargo.toml Cargo.lock crates data docs scripts/lishkara-setup \
-                scripts/lishkara-sound scripts/panel-applet.sh packaging/arch/lishkara ;;
+                scripts/lishkara-sound scripts/lishkara-battery scripts/panel-applet.sh \
+                packaging/arch/lishkara ;;
         lishkara-cosmic-*)
             echo "packaging/arch/$1 packaging/cosmic/${1#lishkara-}" ;;
         *)

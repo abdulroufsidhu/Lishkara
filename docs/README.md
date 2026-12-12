@@ -24,6 +24,8 @@ behind them are recorded separately in [`decisions/`](decisions/).
 | [agents.md](agents.md) | AI coding agents (Claude Code, Codex, DeepSeek, …) in COSMIC: panel menu, Super+Shift+A, plan limits, crash help |
 | [install.md](install.md) | Installing: Arch packages and `install-arch.sh`, `lishkara-setup`'s questions, from a checkout |
 | [sound.md](sound.md) | Lishkara Sound Tuning: goals (Max bass, quality, volume, speaker life, Safest for ears) tuned to each output device as it plays, Advanced, and a limiter that keeps them safe |
+| [battery.md](battery.md) | Battery protection: a charge limit so the battery lasts longer (COSMIC battery menu, `lishkara-battery`) |
+| [display-colors.md](display-colors.md) | Each display's colours: presets tuned to the display, saturation and warmth (Settings › Displays) |
 | [viewer.md](viewer.md) | Lishkara Viewer: COSMIC's image viewer with Live Text and Enhance, installed next to COSMIC's |
 | [livetext.md](livetext.md) | Live Text: select the text in any picture, in Lishkara Viewer and the clipboard |
 | [enhance.md](enhance.md) | Enhance in Lishkara Viewer: auto fix, upscaling, subject, eraser, on this computer |

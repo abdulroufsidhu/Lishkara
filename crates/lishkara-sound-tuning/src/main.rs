@@ -27,7 +27,6 @@ mod wave;
 use std::time::{Duration, Instant};
 
 use cosmic::app::{Core, Settings, Task};
-use cosmic::iced::widget::{responsive, stack};
 use cosmic::iced::{self, Alignment, Background, Border, Color, Length, Size, Subscription};
 use cosmic::widget::{self, settings, text};
 use cosmic::{ApplicationExt, Element, theme};
@@ -130,6 +129,10 @@ struct App {
     changed_at: Option<Instant>,
     /// The live sound: as played, and after tuning.
     waves: Option<(Wave, Wave)>,
+    /// What the waves listen to: the device and whether the effects are on.
+    waves_for: Option<(String, bool)>,
+    /// `--advanced`: open Advanced once the device is known.
+    open_advanced: bool,
     before: Vec<f32>,
     after: Vec<f32>,
     busy: bool,
@@ -207,6 +210,8 @@ impl cosmic::Application for App {
             advanced: None,
             changed_at: None,
             waves: None,
+            waves_for: None,
+            open_advanced: advanced,
             before: Vec::new(),
             after: Vec::new(),
             busy: true,
@@ -218,12 +223,7 @@ impl cosmic::Application for App {
             Some(id) => app.set_window_title(title, id),
             None => Task::none(),
         };
-        let open = if advanced {
-            cosmic::task::message(Msg::Advanced(true))
-        } else {
-            Task::none()
-        };
-        (app, Task::batch([task, refresh(), open]))
+        (app, Task::batch([task, refresh()]))
     }
 
     fn update(&mut self, msg: Msg) -> Task<Msg> {
@@ -237,6 +237,11 @@ impl cosmic::Application for App {
                 // While changing by hand, the goal shown stays "custom".
                 if self.changed_at.is_none() {
                     self.goal = goal;
+                }
+                self.follow_waves();
+                if self.open_advanced && self.device.is_some() {
+                    self.open_advanced = false;
+                    return self.update(Msg::Advanced(true));
                 }
                 // Another device: Advanced shows its tuning instead.
                 if other && self.advanced.is_some() {
@@ -279,17 +284,13 @@ impl cosmic::Application for App {
                     tuning::load(&d)
                 });
                 match tuned {
-                    Ok(t) => {
-                        self.advanced = Some(t);
-                        self.waves = Wave::start(tuning::ENGINE_NODE).zip(Wave::start(&d.sink));
-                    }
+                    Ok(t) => self.advanced = Some(t),
                     Err(e) => self.error = Some(format!("Couldn't read the tuning: {e:#}")),
                 }
             }
             Msg::Advanced(false) => {
                 self.save_now();
                 self.advanced = None;
-                self.waves = None;
                 return refresh();
             }
             Msg::Set(control, value) => {
@@ -344,7 +345,7 @@ impl cosmic::Application for App {
     fn subscription(&self) -> Subscription<Msg> {
         // Follow the output device as it changes.
         let poll = iced::time::every(Duration::from_secs(2)).map(|_| Msg::Poll);
-        if self.advanced.is_some() || self.changed_at.is_some() {
+        if self.waves.is_some() || self.changed_at.is_some() {
             Subscription::batch([
                 poll,
                 iced::time::every(Duration::from_millis(40)).map(|_| Msg::Tick),
@@ -378,6 +379,32 @@ impl App {
             && let Err(e) = tuning::save_custom(d, t)
         {
             self.error = Some(format!("Couldn't save the tuning: {e:#}"));
+        }
+    }
+
+    /// Listen to the sound of the device playing, as played and after
+    /// tuning, for the waves; again when the device or the effects change.
+    /// With the effects off nothing is tuned: both show the device.
+    fn follow_waves(&mut self) {
+        let wanted = self
+            .device
+            .as_ref()
+            .map(|d| (d.key(), self.effects == Some(true)));
+        if wanted == self.waves_for {
+            return;
+        }
+        self.waves_for = wanted;
+        self.waves = self.device.as_ref().and_then(|d| {
+            let before = if self.effects == Some(true) {
+                tuning::ENGINE_NODE
+            } else {
+                d.sink.as_str()
+            };
+            Wave::start(before).zip(Wave::start(&d.sink))
+        });
+        if self.waves.is_none() {
+            self.before.clear();
+            self.after.clear();
         }
     }
 
@@ -454,13 +481,21 @@ impl App {
                 .spacing(space.space_s),
         );
 
-        widget::scrollable(
+        let goals = widget::scrollable(
             widget::container(page)
                 .max_width(820)
                 .padding([space.space_m, space.space_l]),
         )
-        .height(Length::Fill)
-        .into()
+        .height(Length::Fill);
+        // The live sound, always in view below the goals.
+        widget::column::with_capacity(2)
+            .push(goals)
+            .push(
+                widget::container(self.waves_view())
+                    .max_width(820)
+                    .padding([space.space_s, space.space_l, space.space_m, space.space_l]),
+            )
+            .into()
     }
 
     fn goal_card(&self, id: &'static str) -> Element<'_, Msg> {
@@ -614,13 +649,11 @@ impl App {
             .push(text::title3("Advanced"))
             .push(widget::space::horizontal())
             .push(widget::button::standard("Reset to Max quality").on_press(Msg::Reset));
-        let hint = if self.waves.is_none() {
-            "The live sound can't be shown: sound effects are off. Changes are heard once they're on."
-        } else if self.effects == Some(false) {
+        let hint = if self.effects != Some(true) {
             "Sound effects are off, so both waves are the same. Turn them on to hear the tuning."
         } else {
-            "Play something. Behind: the sound as played (top) and after tuning (bottom). \
-             Changes are heard at once."
+            "Play something: above, the sound as played and after tuning. Changes are heard \
+             at once."
         };
 
         let controls = widget::column::with_capacity(4)
@@ -630,87 +663,87 @@ impl App {
             .push(speakers)
             .push(eq);
         let card = widget::container(controls)
-            .padding(space.space_m)
-            .max_width(720)
-            .class(theme::Container::custom(|theme| {
-                let cosmic = theme.cosmic();
-                let base: Color = cosmic.background(false).base.into();
-                widget::container::Style {
-                    background: Some(Background::Color(base.scale_alpha(0.72))),
-                    border: Border {
-                        radius: cosmic.radius_m().into(),
-                        ..Default::default()
-                    },
-                    ..Default::default()
-                }
-            }));
+            .padding([space.space_s, space.space_l])
+            .max_width(720);
         let front = widget::scrollable(
             widget::container(card)
                 .width(Length::Fill)
-                .center_x(Length::Fill)
-                .padding([space.space_s, space.space_l]),
+                .center_x(Length::Fill),
         )
         .height(Length::Fill);
 
-        stack![self.waves_view(), front].into()
+        // The live sound, always in view above the controls.
+        widget::column::with_capacity(2)
+            .push(
+                widget::container(
+                    widget::container(self.waves_view())
+                        .max_width(720)
+                        .padding([space.space_s, space.space_l, 0, space.space_l]),
+                )
+                .center_x(Length::Fill),
+            )
+            .push(front)
+            .into()
     }
 
-    /// The live sound behind Advanced: as played on top, after tuning below.
+    /// The live sound: as played on top, after tuning below; a strip that
+    /// stays in view.
     fn waves_view(&self) -> Element<'_, Msg> {
-        responsive(move |size| {
-            let half = (size.height / 2.0).max(1.0);
-            let strip = |peaks: &[f32], label: &'static str, tuned: bool| {
-                let height = half - 24.0;
-                let mut bars = widget::row::with_capacity(wave::SLICES)
-                    .spacing(1)
-                    .align_y(Alignment::Center)
-                    .height(Length::Fixed(height.max(1.0)));
-                for &p in peaks {
-                    // Square root: quiet passages still show.
-                    let h = (p.sqrt().min(1.0) * height * 0.95).max(1.0);
-                    bars = bars.push(
-                        widget::container(widget::space::horizontal())
-                            .width(Length::FillPortion(1))
-                            .height(Length::Fixed(h))
-                            .class(theme::Container::custom(move |theme| {
-                                let cosmic = theme.cosmic();
-                                let color: Color = if tuned {
-                                    cosmic.accent_color().into()
-                                } else {
-                                    cosmic.palette.neutral_6.into()
-                                };
-                                widget::container::Style {
-                                    background: Some(Background::Color(color.scale_alpha(0.8))),
-                                    ..Default::default()
-                                }
-                            })),
-                    );
-                }
+        const HEIGHT: f32 = 48.0;
+        let strip = |peaks: &[f32], label: &'static str, tuned: bool| {
+            let mut bars = widget::row::with_capacity(wave::SLICES)
+                .spacing(1)
+                .align_y(Alignment::Center)
+                .height(Length::Fixed(HEIGHT));
+            for &p in peaks {
+                // Square root: quiet passages still show.
+                let h = (p.sqrt().min(1.0) * HEIGHT * 0.95).max(1.0);
+                bars = bars.push(
+                    widget::container(widget::space::horizontal())
+                        .width(Length::FillPortion(1))
+                        .height(Length::Fixed(h))
+                        .class(theme::Container::custom(move |theme| {
+                            let cosmic = theme.cosmic();
+                            let color: Color = if tuned {
+                                cosmic.accent_color().into()
+                            } else {
+                                cosmic.palette.neutral_6.into()
+                            };
+                            widget::container::Style {
+                                background: Some(Background::Color(color.scale_alpha(0.8))),
+                                ..Default::default()
+                            }
+                        })),
+                );
+            }
+            widget::row::with_capacity(2)
+                .spacing(8)
+                .align_y(Alignment::Center)
+                .push(widget::container(text::caption(label)).width(Length::Fixed(64.0)))
+                .push(bars)
+        };
+        let blank = vec![0.0; wave::SLICES];
+        let before = if self.before.is_empty() {
+            &blank
+        } else {
+            &self.before
+        };
+        let after = if self.after.is_empty() {
+            &blank
+        } else {
+            &self.after
+        };
+        {
+            widget::container(
                 widget::column::with_capacity(2)
-                    .push(
-                        widget::container(text::caption(label))
-                            .padding([4, 12])
-                            .height(Length::Fixed(24.0)),
-                    )
-                    .push(bars)
-                    .height(Length::Fixed(half))
-            };
-            let blank = vec![0.0; wave::SLICES];
-            let before = if self.before.is_empty() {
-                &blank
-            } else {
-                &self.before
-            };
-            let after = if self.after.is_empty() {
-                &blank
-            } else {
-                &self.after
-            };
-            widget::column::with_capacity(2)
-                .push(strip(before, "Original", false))
-                .push(strip(after, "Tuned", true))
-                .into()
-        })
-        .into()
+                    .spacing(4)
+                    .push(strip(before, "Original", false))
+                    .push(strip(after, "Tuned", true)),
+            )
+            .padding(8)
+            .width(Length::Fill)
+            .class(theme::Container::Card)
+            .into()
+        }
     }
 }

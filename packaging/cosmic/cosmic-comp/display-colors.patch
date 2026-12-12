@@ -1,0 +1,490 @@
+diff --git a/cosmic-comp-config/src/display_color.rs b/cosmic-comp-config/src/display_color.rs
+new file mode 100644
+index 0000000..ebd9411
+--- /dev/null
++++ b/cosmic-comp-config/src/display_color.rs
+@@ -0,0 +1,277 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Lishkara: each display's colours (Settings > Displays > Colours).
++//! The compositor turns them into a colour matrix the display hardware
++//! applies (the CRTC's CTM: no rendering cost).
++
++use serde::{Deserialize, Serialize};
++
++#[derive(Debug, Default, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
++pub enum ColorPreset {
++    /// Tuned to the display from its EDID: true colours on a wide-gamut
++    /// panel, a little richer on a limited one.
++    #[default]
++    Automatic,
++    /// As close to standard (sRGB) colours as the display can show.
++    Natural,
++    /// Richer, more saturated colours.
++    Vivid,
++    /// Warmer whites, easier on the eyes.
++    Warm,
++    /// Cooler, bluer whites.
++    Cool,
++    /// The display's own colours, unchanged.
++    Native,
++}
++
++#[derive(Debug, Default, Copy, Clone, PartialEq, Serialize, Deserialize)]
++#[serde(default)]
++pub struct DisplayColor {
++    pub preset: ColorPreset,
++    /// Added to the preset's saturation: -0.5 (muted) to 0.5 (vivid).
++    pub saturation: f32,
++    /// Added to the preset's warmth: -1 (cool) to 1 (warm).
++    pub warmth: f32,
++}
++
++/// The key a display's colours are stored under: its make, model and
++/// serial number (each empty when unknown), so they follow the display
++/// from port to port.
++pub fn display_key(make: &str, model: &str, serial: &str) -> String {
++    let known = |s: &str| if s == "Unknown" { String::new() } else { s.to_string() };
++    format!("{}|{}|{}", known(make), known(model), known(serial))
++}
++
++/// A display's colour primaries and white point (CIE xy), from its EDID.
++#[derive(Debug, Copy, Clone, PartialEq)]
++pub struct Gamut {
++    pub red: (f64, f64),
++    pub green: (f64, f64),
++    pub blue: (f64, f64),
++    pub white: (f64, f64),
++}
++
++pub const SRGB: Gamut = Gamut {
++    red: (0.64, 0.33),
++    green: (0.30, 0.60),
++    blue: (0.15, 0.06),
++    white: (0.3127, 0.3290),
++};
++
++/// Above this share of sRGB's area a panel is wide-gamut: unmanaged
++/// colours look oversaturated on it.
++pub const WIDE: f64 = 1.15;
++/// Below it a panel is limited (many budget laptop panels, around 45% NTSC):
++/// colours look washed out.
++pub const LIMITED: f64 = 0.85;
++
++impl Gamut {
++    /// The chromaticity block of an EDID (bytes 25 to 34).
++    pub fn from_edid(edid: &[u8]) -> Option<Gamut> {
++        if edid.len() < 128 || edid[..8] != [0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0] {
++            return None;
++        }
++        let lo = |byte: u8, shift: u8| u16::from((edid[byte as usize] >> shift) & 3);
++        let v = |hi: usize, low: u16| f64::from((u16::from(edid[hi]) << 2) | low) / 1024.0;
++        let g = Gamut {
++            red: (v(27, lo(25, 6)), v(28, lo(25, 4))),
++            green: (v(29, lo(25, 2)), v(30, lo(25, 0))),
++            blue: (v(31, lo(26, 6)), v(32, lo(26, 4))),
++            white: (v(33, lo(26, 2)), v(34, lo(26, 0))),
++        };
++        // Missing or nonsense chromaticities: no gamut.
++        let ok = |(x, y): (f64, f64)| x > 0.0 && y > 0.0 && x + y < 1.0;
++        (ok(g.red) && ok(g.green) && ok(g.blue) && ok(g.white) && g.area() > 0.01).then_some(g)
++    }
++
++    fn area(&self) -> f64 {
++        let (r, g, b) = (self.red, self.green, self.blue);
++        ((g.0 - r.0) * (b.1 - r.1) - (b.0 - r.0) * (g.1 - r.1)).abs() / 2.0
++    }
++
++    /// The panel's colour area, as a share of sRGB's.
++    pub fn size(&self) -> f64 {
++        self.area() / SRGB.area()
++    }
++
++    /// RGB to XYZ for these primaries, with `white` as RGB 1, 1, 1.
++    fn rgb_to_xyz(&self, white: (f64, f64)) -> [[f64; 3]; 3] {
++        let col = |(x, y): (f64, f64)| [x / y, 1.0, (1.0 - x - y) / y];
++        let (r, g, b, w) = (col(self.red), col(self.green), col(self.blue), col(white));
++        let m = [[r[0], g[0], b[0]], [r[1], g[1], b[1]], [r[2], g[2], b[2]]];
++        let s = mul_vec(&invert(&m), w);
++        let mut out = m;
++        for row in &mut out {
++            for (c, scale) in row.iter_mut().zip(s) {
++                *c *= scale;
++            }
++        }
++        out
++    }
++}
++
++/// What Automatic does on a display of this gamut (`None`: unknown).
++pub fn automatic(gamut: Option<&Gamut>) -> ColorPreset {
++    match gamut.map(Gamut::size) {
++        Some(s) if s >= WIDE => ColorPreset::Natural,
++        _ => ColorPreset::Automatic,
++    }
++}
++
++/// The colour matrix (row-major, applied to RGB) for these settings on a
++/// display of this gamut; `None` when it changes nothing.
++pub fn matrix(color: &DisplayColor, gamut: Option<&Gamut>) -> Option<[f64; 9]> {
++    let size = gamut.map_or(1.0, Gamut::size);
++    let wide = size >= WIDE;
++    // Limited panels get up to 20% more saturation, scaled by how limited.
++    let lift = if size < LIMITED { ((LIMITED - size) * 0.6).min(0.2) } else { 0.0 };
++    let natural = || match gamut {
++        Some(g) if wide => Some(srgb_on(g)),
++        _ => None,
++    };
++    let (base, saturation, warmth) = match color.preset {
++        ColorPreset::Automatic => (natural(), 1.0 + lift, 0.0),
++        ColorPreset::Natural => (natural(), 1.0, 0.0),
++        ColorPreset::Vivid => (None, if wide { 1.1 } else { 1.15 + lift }, 0.0),
++        ColorPreset::Warm => (natural(), 1.0 + lift, 0.5),
++        ColorPreset::Cool => (natural(), 1.0 + lift, -0.5),
++        ColorPreset::Native => (None, 1.0, 0.0),
++    };
++    let saturation = (saturation + f64::from(color.saturation)).clamp(0.0, 2.0);
++    let warmth = (warmth + f64::from(color.warmth)).clamp(-1.0, 1.0);
++
++    let mut m = base.unwrap_or(IDENTITY);
++    m = mul(&saturate(saturation), &m);
++    m = mul(&gains(warmth), &m);
++    let changed = m
++        .iter()
++        .flatten()
++        .zip(IDENTITY.iter().flatten())
++        .any(|(a, b)| (a - b).abs() > 1e-4);
++    changed.then(|| {
++        let mut out = [0.0; 9];
++        for (i, v) in m.iter().flatten().enumerate() {
++            out[i] = *v;
++        }
++        out
++    })
++}
++
++const IDENTITY: [[f64; 3]; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
++
++/// sRGB content shown in a wide-gamut panel's primaries: true colours.
++/// Both share the panel's white, so white stays white (and no channel
++/// goes above full).
++fn srgb_on(panel: &Gamut) -> [[f64; 3]; 3] {
++    mul(&invert(&panel.rgb_to_xyz(panel.white)), &SRGB.rgb_to_xyz(panel.white))
++}
++
++/// Saturation around each colour's own luminance (Rec. 709 weights).
++fn saturate(s: f64) -> [[f64; 3]; 3] {
++    let l = [0.2126, 0.7152, 0.0722];
++    let mut m = [[0.0; 3]; 3];
++    for (i, row) in m.iter_mut().enumerate() {
++        for (j, c) in row.iter_mut().enumerate() {
++            *c = (1.0 - s) * l[j] + if i == j { s } else { 0.0 };
++        }
++    }
++    m
++}
++
++/// Warmer (less blue) or cooler (less red) whites; never above full.
++fn gains(w: f64) -> [[f64; 3]; 3] {
++    let (r, g, b) = if w >= 0.0 {
++        (1.0, 1.0 - 0.07 * w, 1.0 - 0.2 * w)
++    } else {
++        (1.0 + 0.12 * w, 1.0 + 0.05 * w, 1.0)
++    };
++    [[r, 0.0, 0.0], [0.0, g, 0.0], [0.0, 0.0, b]]
++}
++
++fn mul(a: &[[f64; 3]; 3], b: &[[f64; 3]; 3]) -> [[f64; 3]; 3] {
++    let mut m = [[0.0; 3]; 3];
++    for i in 0..3 {
++        for j in 0..3 {
++            m[i][j] = (0..3).map(|k| a[i][k] * b[k][j]).sum();
++        }
++    }
++    m
++}
++
++fn mul_vec(a: &[[f64; 3]; 3], v: [f64; 3]) -> [f64; 3] {
++    [0, 1, 2].map(|i| (0..3).map(|k| a[i][k] * v[k]).sum())
++}
++
++fn invert(m: &[[f64; 3]; 3]) -> [[f64; 3]; 3] {
++    let [[a, b, c], [d, e, f], [g, h, i]] = *m;
++    let det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
++    [
++        [(e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det],
++        [(f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det],
++        [(d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det],
++    ]
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const P3: Gamut = Gamut {
++        red: (0.68, 0.32),
++        green: (0.265, 0.69),
++        blue: (0.15, 0.06),
++        white: (0.3127, 0.3290),
++    };
++
++    fn apply(m: &[f64; 9], rgb: [f64; 3]) -> [f64; 3] {
++        [0, 1, 2].map(|i| (0..3).map(|k| m[i * 3 + k] * rgb[k]).sum())
++    }
++
++    #[test]
++    fn native_and_plain_displays_are_left_alone() {
++        let native = DisplayColor { preset: ColorPreset::Native, ..Default::default() };
++        assert_eq!(matrix(&native, Some(&P3)), None);
++        assert_eq!(matrix(&DisplayColor::default(), Some(&SRGB)), None);
++        assert_eq!(matrix(&DisplayColor::default(), None), None);
++    }
++
++    #[test]
++    fn white_stays_white_and_never_goes_above_full() {
++        for preset in [ColorPreset::Automatic, ColorPreset::Natural, ColorPreset::Vivid] {
++            let m = matrix(&DisplayColor { preset, ..Default::default() }, Some(&P3)).unwrap();
++            for v in apply(&m, [1.0, 1.0, 1.0]) {
++                assert!((v - 1.0).abs() < 1e-6, "{preset:?}: {v}");
++            }
++        }
++        let warm = DisplayColor { preset: ColorPreset::Warm, warmth: 0.5, ..Default::default() };
++        let w = apply(&matrix(&warm, None).unwrap(), [1.0, 1.0, 1.0]);
++        assert!(w[0] <= 1.0 && w[2] < w[1] && w[1] < w[0]);
++    }
++
++    #[test]
++    fn wide_gamut_red_is_pulled_in_and_limited_panels_get_richer() {
++        let m = matrix(&DisplayColor::default(), Some(&P3)).unwrap();
++        let red = apply(&m, [1.0, 0.0, 0.0]);
++        assert!(red[0] < 1.0 && red[1] > 0.0, "{red:?}");
++
++        let tn = Gamut {
++            red: (0.59, 0.35),
++            green: (0.33, 0.56),
++            blue: (0.16, 0.13),
++            white: (0.3127, 0.3290),
++        };
++        assert!(tn.size() < LIMITED);
++        let m = matrix(&DisplayColor::default(), Some(&tn)).unwrap();
++        let red = apply(&m, [1.0, 0.0, 0.0]);
++        assert!(red[0] > 1.0 && red[1] < 0.0, "{red:?}");
++    }
++
++    #[test]
++    fn reads_an_edid() {
++        let edid = std::fs::read("/sys/class/drm/card1-eDP-1/edid").unwrap_or_default();
++        if let Some(g) = Gamut::from_edid(&edid) {
++            eprintln!("{g:?}: {:.0}% of sRGB", g.size() * 100.0);
++            assert!(g.size() > 0.3 && g.size() < 2.0);
++        }
++    }
++}
+diff --git a/cosmic-comp-config/src/lib.rs b/cosmic-comp-config/src/lib.rs
+index e020edc..545b0a5 100644
+--- a/cosmic-comp-config/src/lib.rs
++++ b/cosmic-comp-config/src/lib.rs
+@@ -7,6 +7,7 @@ use std::time::Duration;
+ 
+ use crate::input::TouchpadOverride;
+ 
++pub mod display_color;
+ pub mod input;
+ #[cfg(feature = "output")]
+ pub mod output;
+@@ -115,6 +116,8 @@ pub struct CosmicCompConfig {
+     pub cursor_size: Option<u32>,
+     pub activation_policy: ActivationPolicy,
+     pub decoration_preference: DecorationPreference,
++    /// Lishkara: each display's colours, by `display_color::display_key`.
++    pub display_colors: HashMap<String, display_color::DisplayColor>,
+ }
+ 
+ impl Default for CosmicCompConfig {
+@@ -156,6 +159,7 @@ impl Default for CosmicCompConfig {
+             cursor_size: None,
+             activation_policy: ActivationPolicy::default(),
+             decoration_preference: DecorationPreference::default(),
++            display_colors: HashMap::new(),
+         }
+     }
+ }
+diff --git a/src/backend/kms/drm_helpers.rs b/src/backend/kms/drm_helpers.rs
+index 4e2b2a7..df6e7d8 100644
+--- a/src/backend/kms/drm_helpers.rs
++++ b/src/backend/kms/drm_helpers.rs
+@@ -348,6 +348,48 @@ pub fn clear_gamma(dev: &impl ControlDevice, crtc: crtc::Handle) -> Result<()> {
+         .map_err(Into::<anyhow::Error>::into)
+ }
+ 
++/// Lishkara: the connector's raw EDID.
++pub fn edid_blob(device: &impl ControlDevice, connector: connector::Handle) -> Option<Vec<u8>> {
++    let edid_prop = get_prop(device, connector, "EDID").ok()?;
++    let props = device.get_properties(connector).ok()?;
++    let (ids, vals) = props.as_props_and_values();
++    let val = ids.iter().zip(vals).find(|(id, _)| **id == edid_prop)?.1;
++    let info = device.get_property(edid_prop).ok()?;
++    match info.value_type().convert_value(*val) {
++        property::Value::Blob(blob) if blob != 0 => device.get_property_blob(blob).ok(),
++        _ => None,
++    }
++}
++
++/// Lishkara: set the CRTC's colour matrix (row-major, applied to RGB) in the
++/// display hardware; `None` turns it off. Displays without one (some
++/// drivers) are left as they are.
++pub fn set_ctm(dev: &impl ControlDevice, crtc: crtc::Handle, matrix: Option<[f64; 9]>) -> Result<()> {
++    let Ok(prop) = get_prop(dev, crtc, "CTM") else {
++        debug!("{:?} Crtc {:?} has no CTM", dev.dev_path(), crtc);
++        return Ok(());
++    };
++    let Some(matrix) = matrix else {
++        return dev
++            .set_property(crtc, prop, property::Value::Blob(0u64).into())
++            .map_err(Into::into);
++    };
++    // struct drm_color_ctm: S31.32 sign-magnitude fixed point.
++    #[repr(C)]
++    struct Ctm([u64; 9]);
++    let ctm = Ctm(matrix.map(|v| {
++        let magnitude = (v.abs() * (1u64 << 32) as f64) as u64 & !(1u64 << 63);
++        magnitude | if v < 0.0 { 1u64 << 63 } else { 0 }
++    }));
++    let blob = dev.create_property_blob(&ctm)?;
++    let result = dev.set_property(crtc, prop, blob.into());
++    // The CRTC keeps its own reference.
++    if let property::Value::Blob(id) = blob {
++        let _ = dev.destroy_property_blob(id);
++    }
++    result.map_err(Into::into)
++}
++
+ pub fn panel_orientation(dev: &impl ControlDevice, conn: connector::Handle) -> Result<Transform> {
+     let (val_type, val) = get_property_val(dev, conn, "panel orientation")?;
+     match val_type.convert_value(val) {
+diff --git a/src/backend/kms/mod.rs b/src/backend/kms/mod.rs
+index df06dd6..4771820 100644
+--- a/src/backend/kms/mod.rs
++++ b/src/backend/kms/mod.rs
+@@ -14,6 +14,7 @@ use calloop::{
+     timer::{TimeoutAction, Timer},
+ };
+ use cosmic_comp_config::output::comp::{AdaptiveSync, OutputState};
++use cosmic_comp_config::display_color::{self, display_key, DisplayColor, Gamut};
+ use indexmap::IndexMap;
+ use render::gles::GbmGlowBackend;
+ use smithay::{
+@@ -83,6 +84,9 @@ pub struct KmsState {
+ 
+     pub syncobj_state: Option<DrmSyncobjState>,
+     pub dmabuf_global: Option<DmabufGlobal>,
++
++    /// Lishkara: each display's colours (Settings > Displays).
++    pub display_colors: HashMap<String, DisplayColor>,
+ }
+ 
+ pub struct KmsGuard<'a> {
+@@ -90,6 +94,7 @@ pub struct KmsGuard<'a> {
+     pub primary_node: Arc<RwLock<Option<DrmNode>>>,
+     api: &'a mut GpuManager<GbmGlowBackend<DrmDeviceFd>>,
+     session: &'a LibSeatSession,
++    display_colors: &'a HashMap<String, DisplayColor>,
+ }
+ 
+ pub fn init_backend(
+@@ -141,6 +146,7 @@ pub fn init_backend(
+ 
+         syncobj_state: None,
+         dmabuf_global: None,
++        display_colors: state.common.config.cosmic_conf.display_colors.clone(),
+     });
+ 
+     // manually add already present gpus
+@@ -801,6 +807,11 @@ impl KmsState {
+             .copied()
+     }
+ 
++    /// Lishkara: give each display its colours, tuned to its EDID.
++    pub fn apply_display_colors(&mut self) {
++        self.lock_devices().apply_display_colors();
++    }
++
+     pub fn update_screen_filter(&mut self, screen_filter: &ScreenFilter) -> Result<()> {
+         for device in self.drm_devices.values_mut() {
+             for surface in device.inner.surfaces.values_mut() {
+@@ -881,6 +892,7 @@ impl KmsState {
+             primary_node: self.primary_node.clone(),
+             api: &mut self.api,
+             session: &self.session,
++            display_colors: &self.display_colors,
+         }
+     }
+ }
+@@ -953,6 +965,27 @@ impl KmsGuard<'_> {
+             .collect()
+     }
+ 
++    /// Lishkara: give each display its colours, tuned to its EDID.
++    pub fn apply_display_colors(&mut self) {
++        if !self.session.is_active() {
++            return;
++        }
++        for device in self.drm_devices.values_mut() {
++            let drm = device.drm.device();
++            for (crtc, surface) in device.inner.surfaces.iter() {
++                let physical = surface.output.physical_properties();
++                let key = display_key(&physical.make, &physical.model, &physical.serial_number);
++                let color = self.display_colors.get(&key).copied().unwrap_or_default();
++                let gamut = drm_helpers::edid_blob(drm, surface.connector)
++                    .and_then(|edid| Gamut::from_edid(&edid));
++                let matrix = display_color::matrix(&color, gamut.as_ref());
++                if let Err(err) = drm_helpers::set_ctm(drm, *crtc, matrix) {
++                    warn!(?err, "Failed to set the colours of {}", surface.output.name());
++                }
++            }
++        }
++    }
++
+     pub fn apply_config_for_outputs(
+         &mut self,
+         test_only: bool,
+@@ -1370,6 +1403,10 @@ impl KmsGuard<'_> {
+             }
+         }
+ 
++        if !test_only {
++            self.apply_display_colors();
++        }
++
+         Ok(())
+     }
+ }
+diff --git a/src/config/mod.rs b/src/config/mod.rs
+index 4d47576..61d5705 100644
+--- a/src/config/mod.rs
++++ b/src/config/mod.rs
+@@ -48,6 +48,7 @@ mod types;
+ 
+ use cosmic::config::CosmicTk;
+ pub use cosmic_comp_config::EdidProduct;
++use cosmic_comp_config::display_color::DisplayColor;
+ use cosmic_comp_config::{
+     ActivationPolicy, AppearanceConfig, CosmicCompConfig, CursorHideConfig, DecorationPreference,
+     KeyboardConfig, TileBehavior, XkbConfig, XwaylandDescaling, XwaylandEavesdropping, ZoomConfig,
+@@ -903,6 +904,15 @@ fn config_changed(config: cosmic_config::Config, keys: Vec<String>, state: &mut
+                     get_config::<WorkspaceConfig>(&config, "workspaces");
+                 state.common.update_config();
+             }
++            // Lishkara: Settings > Displays > Colours.
++            "display_colors" => {
++                let colors = get_config::<HashMap<String, DisplayColor>>(&config, "display_colors");
++                state.common.config.cosmic_conf.display_colors = colors.clone();
++                if let BackendData::Kms(kms) = &mut state.backend {
++                    kms.display_colors = colors;
++                    kms.apply_display_colors();
++                }
++            }
+             "autotile" => {
+                 let new = get_config::<bool>(&config, "autotile");
+                 if new != state.common.config.cosmic_conf.autotile {

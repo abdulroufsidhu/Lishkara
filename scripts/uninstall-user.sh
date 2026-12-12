@@ -10,7 +10,7 @@ DBUSDIR="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
 systemctl --user stop lishkara-assistd.service 2>/dev/null || true
 systemctl --user disable --now lishkara-models-sync.timer 2>/dev/null || true
 systemctl --user disable --now lishkara-sound-watch.service lishkara-sound-engine.service 2>/dev/null || true
-for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-livetext lishkara-agent lishkara-agents-applet lishkara-settings lishkara-sound-tuning lishkara-setup lishkara-sound; do
+for bin in lishkara-assistd lishkaractl lishkara-hwprobe lishkara-shell lishkara-assist lishkara-launcher lishkara-clipboard lishkara-clipboard-applet lishkara-livetext lishkara-agent lishkara-agents-applet lishkara-settings lishkara-sound-tuning lishkara-setup lishkara-sound lishkara-battery; do
     rm -f "$BINDIR/$bin"
 done
 rm -f "$UNITDIR/lishkara-assistd.service" "$UNITDIR/lishkara-models-sync.service" \

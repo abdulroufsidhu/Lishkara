@@ -4,7 +4,8 @@
 # Set up Lishkara for the current user, with a few plain questions:
 # COSMIC panel buttons and shortcuts, which AI features to use, when to
 # download their models, Lishkara Viewer as the picture viewer, and better
-# sound for the speakers and each headphone or device (Lishkara Sound Tuning).
+# sound for the speakers and each headphone or device (Lishkara Sound Tuning),
+# and battery protection (a charge limit).
 # Run it again any time to change the answers.
 #
 #   lishkara-setup                  ask
@@ -65,6 +66,18 @@ keyboard() {
     mkdir -p "$(dirname "$conf")"
     printf '(\n    rules: "",\n    model: "",\n    layout: "%s",\n    variant: "",\n    options: None,\n    repeat_delay: 600,\n    repeat_rate: 25,\n)\n' \
         "$layout" > "$conf"
+}
+
+# Battery protection: stop charging before full, so the battery lasts longer
+# (UPower's charge limit, where the laptop's firmware supports it; COSMIC's
+# battery menu has the same switch). Docs: docs/battery.md
+battery() {
+    status=$("$BINDIR/lishkara-battery" status 2>/dev/null) && return 0
+    case "$status" in off*) ;; *) return 0 ;; esac
+    echo
+    if ask "Protect the battery: stop charging at ${status#off }, so it lasts longer (switch it off before a trip)?" y; then
+        "$BINDIR/lishkara-battery" on | sed 's/^/  /'
+    fi
 }
 
 # The COSMIC panel buttons and shortcuts (only where COSMIC is installed).
@@ -229,6 +242,7 @@ for dir in /usr/share/applications "${XDG_DATA_HOME:-$HOME/.local/share}/applica
 done
 
 sound
+battery
 
 reload
 echo

@@ -34,7 +34,7 @@ if [ -n "${PKGVER:-}" ]; then
     sed -i "s/^pkgver=.*/pkgver=$PKGVER/" packaging/arch/lishkara/PKGBUILD
 fi
 
-ALL="lishkara-llama lishkara-viewer lishkara lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon lishkara-cosmic-comp"
+ALL="lishkara-llama lishkara-viewer lishkara lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon lishkara-cosmic-comp lishkara-cosmic-settings"
 deps=""
 # Build outside this checkout: a Rust package without its own [workspace]
 # (cosmic-osd) would otherwise take Lishkara's Cargo.toml for its workspace.
