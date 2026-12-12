@@ -94,12 +94,21 @@ if [ "${ENABLE_GREETER:-0}" = 1 ]; then
     sudo systemctl enable cosmic-greeter.service
 fi
 
-# Laptop speakers: lishkara-setup offers a safe sound profile with EasyEffects.
-if LC_ALL=C pactl list sinks 2>/dev/null | grep -q "analog-output-speaker:" \
-        && ! pacman -Q easyeffects lsp-plugins-lv2 calf >/dev/null 2>&1; then
+# Sound: lishkara-setup turns on Lishkara Sound Tuning, which needs EasyEffects.
+if ! pacman -Q easyeffects lsp-plugins-lv2 calf >/dev/null 2>&1; then
     echo
-    if ask "Better sound from the laptop speakers? (EasyEffects, about 15 MB)" y; then
+    if ask "Better, safe sound for the speakers and headphones? (EasyEffects, about 15 MB)" y; then
         sudo pacman -S --needed easyeffects lsp-plugins-lv2 calf
+    fi
+fi
+
+# A web browser: Firefox, set up by the lishkara package for battery and
+# memory (/etc/firefox/policies/policies.json), with uBlock Origin, since
+# ads and trackers are most of the work a web page makes the computer do.
+if ! pacman -Q firefox >/dev/null 2>&1; then
+    echo
+    if ask "Install Firefox, set up for battery life and low memory, with uBlock Origin?" y; then
+        sudo pacman -S --needed firefox firefox-ublock-origin
     fi
 fi
 

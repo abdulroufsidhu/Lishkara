@@ -22,7 +22,11 @@ optdepends=('cosmic-session: the COSMIC desktop Lishkara is made for'
             'easyeffects: Lishkara Sound Tuning (with lsp-plugins-lv2 and calf)'
             'lsp-plugins-lv2: equalizer and limiter for the speaker presets'
             'calf: bass enhancer for the speaker presets'
-            'libpulse: the live sound behind Lishkara Sound Tuning (parec)')
+            'libpulse: the live sound behind Lishkara Sound Tuning (parec)'
+            'firefox: the web browser, set up for battery and memory (policies.json)'
+            'firefox-ublock-origin: blocks ads and trackers, the biggest battery saving on the web')
+# Lishkara's Firefox settings; kept if changed.
+backup=(etc/firefox/policies/policies.json)
 # LISHKARA_SOURCE overrides where the code comes from (a local checkout for
 # test builds); by default the release tag.
 source=("lishkara::${LISHKARA_SOURCE:-git+$url.git#tag=v$pkgver}")
@@ -62,6 +66,9 @@ package() {
     sub data/systemd/lishkara-assistd.service.in > lishkara-assistd.service
     sub data/systemd/lishkara-models-sync.service.in > lishkara-models-sync.service
     # Sound Tuning following the output device (lishkara-setup enables it).
+    # Firefox, set up for battery and memory: hardware video decoding, 4 content
+    # processes, tabs unloaded when memory runs low, no telemetry or studies.
+    install -Dm644 data/firefox/policies.json "$pkgdir/etc/firefox/policies/policies.json"
     sub data/systemd/lishkara-sound-watch.service.in > lishkara-sound-watch.service
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" lishkara-assistd.service \
         lishkara-models-sync.service data/systemd/lishkara-models-sync.timer \

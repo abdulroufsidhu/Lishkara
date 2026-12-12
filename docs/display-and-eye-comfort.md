@@ -70,7 +70,7 @@ source checks the curve (ends at 0 and full, half-way = 30%, every one of the
 
 One system-wide switch, through the **freedesktop `color-scheme`** setting
 (`org.freedesktop.appearance color-scheme`). GTK4/libadwaita apps, Qt apps,
-Chrome and websites (`prefers-color-scheme`) all follow it.
+Firefox and websites (`prefers-color-scheme`) all follow it.
 
 Modes: **Light / Dark / Automatic** (at sunset or on a schedule).
 

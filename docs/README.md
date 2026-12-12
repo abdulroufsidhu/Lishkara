@@ -40,7 +40,7 @@ behind them are recorded separately in [`decisions/`](decisions/).
 | [ai-settings.md](ai-settings.md) | Lishkara AI Settings (its own window, ⚙ in the clipboard history, or from Lishkara Viewer): turn AI on or off, features, text model, downloads |
 | [configuration.md](configuration.md) | Every config file and option, feature switches |
 | [memory-and-swap.md](memory-and-swap.md) | zram and swap file, live resizing, low-memory mode |
-| [browser.md](browser.md) | Chrome with sync, tuned for memory and battery |
+| [browser.md](browser.md) | Firefox, tuned for battery and memory, with uBlock Origin |
 | [display-and-eye-comfort.md](display-and-eye-comfort.md) | Brightness slider that reaches zero, warm white point schedule, light/dark, palette rules, wallpapers |
 
 ## Reference

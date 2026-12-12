@@ -12,8 +12,9 @@ supersedes the old one.
 | [0004](0004-on-demand-assistd.md) | One on-demand model service over D-Bus | Accepted |
 | [0005](0005-ocrs-first.md) | ocrs as the first OCR engine | Accepted |
 | [0006](0006-pocket-tts.md) | Pocket TTS for speech and voice cloning | Accepted |
-| [0007](0007-chrome-with-sync.md) | Google Chrome as the default browser | Accepted |
+| [0007](0007-chrome-with-sync.md) | Google Chrome as the default browser | Superseded by 0010 |
 | [0008](0008-model-selection.md) | Automatic, measured model selection with deferred downloads | Accepted |
 | [0009](0009-llm-server-child-process.md) | Run the text model as a `llama-server` child process | Accepted |
+| [0010](0010-firefox.md) | Firefox as the default browser | Accepted |
 
 New record: copy [template.md](template.md).

@@ -148,7 +148,8 @@ pacstrap -K -P /mnt \
     $cosmic mesa $(gpu_drivers) \
     lishkara lishkara-viewer lishkara-llama \
     lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon \
-    easyeffects lsp-plugins-lv2 calf wl-clipboard libnotify xdg-utils
+    easyeffects lsp-plugins-lv2 calf firefox firefox-ublock-origin \
+    wl-clipboard libnotify xdg-utils
 
 genfstab -U /mnt >> /mnt/etc/fstab
 

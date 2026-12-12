@@ -10,7 +10,7 @@
 | Intelligence | Off | Off, or OCR only | Full |
 | Experience | Desktop, files, settings, light apps | Comfortable everyday browsing | Everything, smooth |
 
-**Why 512 MB isn't enough for browsing:** Chrome needs about 150 MB just to start, and
+**Why 512 MB isn't enough for browsing:** A browser needs about 150 MB just to start, and
 100–400 MB per modern website. The desktop itself fits, but the web doesn't.
 
 ### Notes for very old machines (e.g. Intel i3-2100)
@@ -42,7 +42,7 @@ Other defaults that follow the tier:
 |---|---|---|---|
 | Animations and effects | Off | On (no blur) | On |
 | zram | 100% of RAM | 75% | 50% |
-| Chrome | Low-end device mode, aggressive Memory Saver | Balanced | Balanced |
+| Firefox | 4 content processes, tabs unloaded on low memory | The same | The same |
 | btrfs snapshots | Off below 32 GB disk | On | On |
 
 ## The probe

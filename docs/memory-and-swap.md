@@ -47,4 +47,4 @@ Turned on automatically:
 - **systemd-oomd** enabled, so a runaway process is killed before the system
   freezes.
 - No animations or blur.
-- Chrome started in low-end device mode.
+- Firefox unloads background tabs when memory runs low (always on).

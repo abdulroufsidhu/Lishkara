@@ -1,6 +1,6 @@
 # 0007: Google Chrome as the default browser
 
-- **Status:** Accepted
+- **Status:** Superseded by [0010](0010-firefox.md)
 - **Date:** 2026-11-22
 
 ## Context

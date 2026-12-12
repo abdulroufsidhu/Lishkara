@@ -232,6 +232,6 @@ features. The intelligence button becomes a COSMIC panel applet.
 
 - Compositor choice for the Lishkara session (Hyprland / niri / labwc), effects tiers
 - Eye-comfort white point schedule, wallpapers with light and dark variants
-- Chrome packaging with policies and flags
+- Firefox with policies for battery and memory, and uBlock Origin (done)
 - Installer: hardware probe, zram and swap sliders, legacy BIOS + UEFI
 - Package repository (PKGBUILDs), x86-64 baseline plus optional v3
