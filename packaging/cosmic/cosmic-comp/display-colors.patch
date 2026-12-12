@@ -1,9 +1,9 @@
 diff --git a/cosmic-comp-config/src/display_color.rs b/cosmic-comp-config/src/display_color.rs
 new file mode 100644
-index 0000000..ebd9411
+index 0000000..51ed4d4
 --- /dev/null
 +++ b/cosmic-comp-config/src/display_color.rs
-@@ -0,0 +1,277 @@
+@@ -0,0 +1,283 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Lishkara: each display's colours (Settings > Displays > Colours).
@@ -40,12 +40,18 @@ index 0000000..ebd9411
 +    pub warmth: f32,
 +}
 +
-+/// The key a display's colours are stored under: its make, model and
-+/// serial number (each empty when unknown), so they follow the display
-+/// from port to port.
-+pub fn display_key(make: &str, model: &str, serial: &str) -> String {
-+    let known = |s: &str| if s == "Unknown" { String::new() } else { s.to_string() };
-+    format!("{}|{}|{}", known(make), known(model), known(serial))
++/// The key a display's colours are stored under: its EDID's maker, product
++/// and serial number, so they follow the display from port to port (and
++/// Settings and the compositor, reading the same EDID, always agree); the
++/// connector's name when it has no EDID.
++pub fn display_key(edid: Option<&[u8]>, connector: &str) -> String {
++    match edid {
++        Some(e) if e.len() >= 16 && e[..8] == [0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0] => {
++            let id: String = e[8..16].iter().map(|b| format!("{b:02x}")).collect();
++            format!("edid-{id}")
++        }
++        _ => connector.to_string(),
++    }
 +}
 +
 +/// A display's colour primaries and white point (CIE xy), from its EDID.
@@ -311,10 +317,10 @@ index e020edc..545b0a5 100644
      }
  }
 diff --git a/src/backend/kms/drm_helpers.rs b/src/backend/kms/drm_helpers.rs
-index 4e2b2a7..df6e7d8 100644
+index 4e2b2a7..3b6d064 100644
 --- a/src/backend/kms/drm_helpers.rs
 +++ b/src/backend/kms/drm_helpers.rs
-@@ -348,6 +348,48 @@ pub fn clear_gamma(dev: &impl ControlDevice, crtc: crtc::Handle) -> Result<()> {
+@@ -348,6 +348,52 @@ pub fn clear_gamma(dev: &impl ControlDevice, crtc: crtc::Handle) -> Result<()> {
          .map_err(Into::<anyhow::Error>::into)
  }
  
@@ -332,17 +338,20 @@ index 4e2b2a7..df6e7d8 100644
 +}
 +
 +/// Lishkara: set the CRTC's colour matrix (row-major, applied to RGB) in the
-+/// display hardware; `None` turns it off. Displays without one (some
-+/// drivers) are left as they are.
-+pub fn set_ctm(dev: &impl ControlDevice, crtc: crtc::Handle, matrix: Option<[f64; 9]>) -> Result<()> {
++/// display hardware; `None` turns it off. `false`: the CRTC has none (some
++/// drivers), and its colours stay as they are.
++pub fn set_ctm(
++    dev: &impl ControlDevice,
++    crtc: crtc::Handle,
++    matrix: Option<[f64; 9]>,
++) -> Result<bool> {
 +    let Ok(prop) = get_prop(dev, crtc, "CTM") else {
 +        debug!("{:?} Crtc {:?} has no CTM", dev.dev_path(), crtc);
-+        return Ok(());
++        return Ok(false);
 +    };
 +    let Some(matrix) = matrix else {
-+        return dev
-+            .set_property(crtc, prop, property::Value::Blob(0u64).into())
-+            .map_err(Into::into);
++        dev.set_property(crtc, prop, property::Value::Blob(0u64).into())?;
++        return Ok(true);
 +    };
 +    // struct drm_color_ctm: S31.32 sign-magnitude fixed point.
 +    #[repr(C)]
@@ -357,21 +366,22 @@ index 4e2b2a7..df6e7d8 100644
 +    if let property::Value::Blob(id) = blob {
 +        let _ = dev.destroy_property_blob(id);
 +    }
-+    result.map_err(Into::into)
++    result?;
++    Ok(true)
 +}
 +
  pub fn panel_orientation(dev: &impl ControlDevice, conn: connector::Handle) -> Result<Transform> {
      let (val_type, val) = get_property_val(dev, conn, "panel orientation")?;
      match val_type.convert_value(val) {
 diff --git a/src/backend/kms/mod.rs b/src/backend/kms/mod.rs
-index df06dd6..4771820 100644
+index df06dd6..0c6c62c 100644
 --- a/src/backend/kms/mod.rs
 +++ b/src/backend/kms/mod.rs
 @@ -14,6 +14,7 @@ use calloop::{
      timer::{TimeoutAction, Timer},
  };
  use cosmic_comp_config::output::comp::{AdaptiveSync, OutputState};
-+use cosmic_comp_config::display_color::{self, display_key, DisplayColor, Gamut};
++use cosmic_comp_config::display_color::{self, DisplayColor, Gamut, display_key};
  use indexmap::IndexMap;
  use render::gles::GbmGlowBackend;
  use smithay::{
@@ -421,7 +431,7 @@ index df06dd6..4771820 100644
          }
      }
  }
-@@ -953,6 +965,27 @@ impl KmsGuard<'_> {
+@@ -953,6 +965,38 @@ impl KmsGuard<'_> {
              .collect()
      }
  
@@ -433,14 +443,25 @@ index df06dd6..4771820 100644
 +        for device in self.drm_devices.values_mut() {
 +            let drm = device.drm.device();
 +            for (crtc, surface) in device.inner.surfaces.iter() {
-+                let physical = surface.output.physical_properties();
-+                let key = display_key(&physical.make, &physical.model, &physical.serial_number);
++                let name = surface.output.name();
++                let edid = drm_helpers::edid_blob(drm, surface.connector);
++                let key = display_key(edid.as_deref(), &name);
 +                let color = self.display_colors.get(&key).copied().unwrap_or_default();
-+                let gamut = drm_helpers::edid_blob(drm, surface.connector)
-+                    .and_then(|edid| Gamut::from_edid(&edid));
++                let gamut = edid.as_deref().and_then(Gamut::from_edid);
 +                let matrix = display_color::matrix(&color, gamut.as_ref());
-+                if let Err(err) = drm_helpers::set_ctm(drm, *crtc, matrix) {
-+                    warn!(?err, "Failed to set the colours of {}", surface.output.name());
++                match drm_helpers::set_ctm(drm, *crtc, matrix) {
++                    // Warnings: release builds log nothing less, and this
++                    // only happens when a display or its colours change.
++                    Ok(true) => warn!(
++                        "Display colours of {name} ({key}): {:?}, saturation {:+.2}, warmth {:+.2}, gamut {:.0}% of sRGB: {}",
++                        color.preset,
++                        color.saturation,
++                        color.warmth,
++                        gamut.map_or(0.0, |g| g.size() * 100.0),
++                        if matrix.is_some() { "matrix set" } else { "unchanged" },
++                    ),
++                    Ok(false) => warn!("{name} has no colour matrix (CTM): its colours can't be changed"),
++                    Err(err) => warn!(?err, "Failed to set the colours of {name}"),
 +                }
 +            }
 +        }
@@ -449,7 +470,7 @@ index df06dd6..4771820 100644
      pub fn apply_config_for_outputs(
          &mut self,
          test_only: bool,
-@@ -1370,6 +1403,10 @@ impl KmsGuard<'_> {
+@@ -1370,6 +1414,10 @@ impl KmsGuard<'_> {
              }
          }
  

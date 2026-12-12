@@ -8,7 +8,7 @@
 pkgname=lishkara-cosmic-comp
 _name=cosmic-comp
 pkgver=1.12.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Compositor for the COSMIC desktop environment, with the Lishkara patches'
 arch=(x86_64)
 url=https://github.com/pop-os/cosmic-comp

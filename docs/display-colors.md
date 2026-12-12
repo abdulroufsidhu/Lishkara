@@ -1,9 +1,11 @@
 # Display colours
 
 **Settings › Displays › Colours** sets each display's colours: a preset,
-and Saturation and Warmth to fine-tune it. Each display keeps its own,
-following it from port to port (stored by make, model and serial number in
-COSMIC's compositor settings, `display_colors`).
+and Saturation and Warmth to fine-tune them (the undo button next to each
+puts it back to 0). Each display keeps its own, following it from port to
+port: they're stored by the maker, product and serial number in its EDID
+(the port's name for a display without one), in COSMIC's compositor
+settings, `display_colors`. Changes show at once.
 
 | Preset | What it does |
 |---|---|
@@ -42,3 +44,15 @@ patch (`packaging/cosmic/cosmic-settings/display-colors.patch`).
 The matrix works on the display signal as it is (gamma-encoded), as night
 lights do; it isn't a calibrated colour profile, which needs a
 colorimeter.
+
+## When nothing changes
+
+The compositor logs each display's colours as it sets them:
+
+```sh
+journalctl -b | grep -i "display colours\|colour matrix"
+```
+
+No line at all: the compositor running isn't Lishkara's (`pacman -Q
+lishkara-cosmic-comp`; log out and in after installing it). "has no colour
+matrix (CTM)": that display's driver can't change colours.

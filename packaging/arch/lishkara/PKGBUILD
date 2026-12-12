@@ -4,15 +4,18 @@
 # Built by scripts/build-packages.sh; per-user setup: lishkara-setup.
 pkgname=lishkara
 pkgver=0.1.7
-pkgrel=1
+pkgrel=2
 pkgdesc="Lishkara: on-device AI tools for the COSMIC desktop (text from screen, clipboard history, explain, photo enhance)"
 arch=(x86_64)
 url="https://github.com/abdulroufsidhu/Lishkara"
 license=(GPL-3.0-or-later)
 depends=(gcc-libs glibc gtk4 gtk4-layer-shell libadwaita libxkbcommon wayland
          wl-clipboard hicolor-icon-theme
-         # Lishkara Sound Tuning's limiter (the rest of the chain is PipeWire's own).
-         swh-plugins)
+         # lishkara-setup's panel buttons (scripts/panel-applet.sh).
+         perl
+         # Lishkara Sound Tuning: its engine (PipeWire's filter-chain), the
+         # limiter, and pactl and parec (the devices, the live waves).
+         pipewire wireplumber swh-plugins libpulse)
 makedepends=(cargo git)
 optdepends=('cosmic-session: the COSMIC desktop Lishkara is made for'
             'lishkara-viewer: the image viewer with Live Text and Enhance'
@@ -21,7 +24,6 @@ optdepends=('cosmic-session: the COSMIC desktop Lishkara is made for'
             'grim: copy text from a screen region (Hyprland)'
             'slurp: copy text from a screen region (Hyprland)'
             'xdg-utils: lishkara-setup can make Lishkara Viewer the picture viewer'
-            'libpulse: the live sound behind Lishkara Sound Tuning (parec)'
             'firefox: the web browser, set up for battery and memory (policies.json)'
             'firefox-ublock-origin: blocks ads and trackers, the biggest battery saving on the web')
 # Lishkara's Firefox settings; kept if changed.

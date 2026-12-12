@@ -1,9 +1,9 @@
 diff --git a/cosmic-settings/src/pages/display/color.rs b/cosmic-settings/src/pages/display/color.rs
 new file mode 100644
-index 0000000..b2cf6bb
+index 0000000..1170178
 --- /dev/null
 +++ b/cosmic-settings/src/pages/display/color.rs
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,221 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Lishkara: each display's colours (Settings > Displays > Colours): a copy of
@@ -42,12 +42,18 @@ index 0000000..b2cf6bb
 +    pub warmth: f32,
 +}
 +
-+/// The key a display's colours are stored under: its make, model and
-+/// serial number (each empty when unknown), so they follow the display
-+/// from port to port.
-+pub fn display_key(make: &str, model: &str, serial: &str) -> String {
-+    let known = |s: &str| if s == "Unknown" { String::new() } else { s.to_string() };
-+    format!("{}|{}|{}", known(make), known(model), known(serial))
++/// The key a display's colours are stored under: its EDID's maker, product
++/// and serial number, so they follow the display from port to port (and
++/// Settings and the compositor, reading the same EDID, always agree); the
++/// connector's name when it has no EDID.
++pub fn display_key(edid: Option<&[u8]>, connector: &str) -> String {
++    match edid {
++        Some(e) if e.len() >= 16 && e[..8] == [0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0] => {
++            let id: String = e[8..16].iter().map(|b| format!("{b:02x}")).collect();
++            format!("edid-{id}")
++        }
++        _ => connector.to_string(),
++    }
 +}
 +
 +/// A display's colour primaries and white point (CIE xy), from its EDID.
@@ -220,7 +226,7 @@ index 0000000..b2cf6bb
 +    ]
 +}
 diff --git a/cosmic-settings/src/pages/display/mod.rs b/cosmic-settings/src/pages/display/mod.rs
-index bb78816..1fdea50 100644
+index bb78816..12a061a 100644
 --- a/cosmic-settings/src/pages/display/mod.rs
 +++ b/cosmic-settings/src/pages/display/mod.rs
 @@ -2,6 +2,8 @@
@@ -284,19 +290,20 @@ index bb78816..1fdea50 100644
  impl From<Message> for app::Message {
      fn from(message: Message) -> Self {
          let page_message = crate::pages::Message::Displays(message);
-@@ -153,6 +184,11 @@ pub struct Page {
+@@ -153,6 +184,12 @@ pub struct Page {
      dialog_countdown: usize,
      show_display_options: bool,
      adjusted_scale: u32,
 +    /// Lishkara: each display's colours (cosmic-comp's `display_colors`).
 +    comp_config: Option<cosmic_config::Config>,
 +    display_colors: std::collections::HashMap<String, color::DisplayColor>,
-+    /// Lishkara: each output's colour gamut, from its EDID, by output name.
-+    gamuts: std::collections::HashMap<String, Option<color::Gamut>>,
++    /// Lishkara: each output's colours key and gamut, from its EDID, by
++    /// output name.
++    gamuts: std::collections::HashMap<String, (String, Option<color::Gamut>)>,
  }
  
  impl Default for Page {
-@@ -175,6 +211,9 @@ impl Default for Page {
+@@ -175,6 +212,9 @@ impl Default for Page {
              dialog_countdown: 0,
              show_display_options: true,
              adjusted_scale: 0,
@@ -306,7 +313,7 @@ index bb78816..1fdea50 100644
          }
      }
  }
-@@ -658,6 +697,29 @@ impl Page {
+@@ -658,6 +698,29 @@ impl Page {
              Message::Surface(a) => {
                  return cosmic::task::message(crate::app::Message::Surface(a));
              }
@@ -336,18 +343,18 @@ index bb78816..1fdea50 100644
          }
  
          self.last_pan = 0.5;
-@@ -675,8 +737,82 @@ impl Page {
+@@ -675,8 +738,88 @@ impl Page {
      //     column().into()
      // }
  
 +    /// Lishkara: the key the active display's colours are stored under.
 +    fn display_color_key(&self) -> Option<String> {
 +        let output = self.list.outputs.get(self.active_display)?;
-+        Some(color::display_key(
-+            output.make.as_deref().unwrap_or_default(),
-+            &output.model,
-+            &output.serial_number,
-+        ))
++        Some(
++            self.gamuts
++                .get(&output.name)
++                .map_or_else(|| output.name.clone(), |(key, _)| key.clone()),
++        )
 +    }
 +
 +    /// Lishkara: the active display's colours.
@@ -378,7 +385,8 @@ index bb78816..1fdea50 100644
 +            .list
 +            .outputs
 +            .get(self.active_display)
-+            .and_then(|output| self.gamuts.get(&output.name).copied().flatten());
++            .and_then(|output| self.gamuts.get(&output.name))
++            .and_then(|(_, gamut)| *gamut);
 +        let percent = gamut.map_or(0, |g| (g.size() * 100.0).round() as u32);
 +        let size = gamut.map(|g| g.size());
 +        match preset {
@@ -407,7 +415,12 @@ index bb78816..1fdea50 100644
 +        self.gamuts = list
 +            .outputs
 +            .values()
-+            .map(|output| (output.name.clone(), read_gamut(&output.name)))
++            .map(|output| {
++                let edid = read_edid(&output.name);
++                let key = color::display_key(edid.as_deref(), &output.name);
++                let gamut = edid.as_deref().and_then(color::Gamut::from_edid);
++                (output.name.clone(), (key, gamut))
++            })
 +            .collect();
 +        if self.comp_config.is_none() {
 +            self.comp_config = cosmic_config::Config::new("com.system76.CosmicComp", 1).ok();
@@ -419,7 +432,7 @@ index bb78816..1fdea50 100644
          let active_display_name = self
              .display_tabs
              .text_remove(self.display_tabs.active())
-@@ -1247,6 +1383,11 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
+@@ -1247,6 +1390,11 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
          enable_label = fl!("display", "enable");
          options_label = fl!("display", "options");
          mirroring_label = fl!("mirroring");
@@ -431,7 +444,7 @@ index bb78816..1fdea50 100644
      });
  
      Section::default()
-@@ -1354,6 +1495,51 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
+@@ -1354,6 +1502,53 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                      ),
                  ]);
  
@@ -464,7 +477,8 @@ index bb78816..1fdea50 100644
 +                        .push(
 +                            widget::slider(-50..=50, saturation, Message::ColorSaturation)
 +                                .width(Length::Fixed(200.0)),
-+                        ),
++                        )
++                        .push(reset_button(saturation, Message::ColorSaturation(0))),
 +                ));
 +                let warmth = (display_color.warmth * 100.0).round() as i32;
 +                items.push(widget::settings::item(
@@ -477,35 +491,55 @@ index bb78816..1fdea50 100644
 +                            widget::slider(-100..=100, warmth, Message::ColorWarmth)
 +                                .width(Length::Fixed(200.0)),
 +                        )
-+                        .push(text::caption(&descriptions[warmer_label])),
++                        .push(text::caption(&descriptions[warmer_label]))
++                        .push(reset_button(warmth, Message::ColorWarmth(0))),
 +                ));
 +
                  items
              });
  
-@@ -1414,6 +1600,17 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
+@@ -1414,6 +1609,36 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
          })
  }
  
-+/// Lishkara: an output's colour gamut, from its EDID in sysfs.
-+fn read_gamut(name: &str) -> Option<color::Gamut> {
++/// Lishkara: a button putting a colour adjustment back to 0, shown only
++/// once it's changed (a space of its size otherwise, so the slider stays put).
++fn reset_button<'a>(value: i32, reset: Message) -> Element<'a, Message> {
++    if value == 0 {
++        return widget::space::horizontal()
++            .width(Length::Fixed(32.0))
++            .into();
++    }
++    widget::tooltip(
++        widget::button::icon(widget::icon::from_name("edit-undo-symbolic"))
++            .extra_small()
++            .on_press(reset),
++        text::body(fl!("display-colors", "reset")),
++        widget::tooltip::Position::Top,
++    )
++    .into()
++}
++
++/// Lishkara: an output's EDID, from sysfs (the same bytes the compositor
++/// reads from the connector).
++fn read_edid(name: &str) -> Option<Vec<u8>> {
 +    let suffix = format!("-{name}");
 +    std::fs::read_dir("/sys/class/drm")
 +        .ok()?
 +        .flatten()
 +        .find(|entry| entry.file_name().to_string_lossy().ends_with(&suffix))
 +        .and_then(|entry| std::fs::read(entry.path().join("edid")).ok())
-+        .and_then(|edid| color::Gamut::from_edid(&edid))
++        .filter(|edid| !edid.is_empty())
 +}
 +
  fn cache_rates(cached_rates: &mut Vec<String>, rates: &[u32]) {
      cached_rates.clear();
  
 diff --git a/i18n/en/cosmic_settings.ftl b/i18n/en/cosmic_settings.ftl
-index 59f94c5..c8e18d0 100644
+index 59f94c5..a16d429 100644
 --- a/i18n/en/cosmic_settings.ftl
 +++ b/i18n/en/cosmic_settings.ftl
-@@ -621,6 +621,28 @@ mirroring = Mirroring
+@@ -621,6 +621,29 @@ mirroring = Mirroring
          *[other] displays
      }
  
@@ -530,6 +564,7 @@ index 59f94c5..c8e18d0 100644
 +    .warmth = Warmth
 +    .cooler = Cooler
 +    .warmer = Warmer
++    .reset = Back to 0
 +
  night-light = Night light
      .auto = Automatic (sunset to sunrise)

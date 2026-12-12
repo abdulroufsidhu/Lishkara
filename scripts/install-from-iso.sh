@@ -11,13 +11,18 @@
 #
 # It ERASES the disk you choose. You get:
 #   - Arch Linux, COSMIC, and Lishkara's patched COSMIC parts
-#     (lishkara-cosmic-applets, -osd, -settings-daemon: brightness that starts
-#     dark, the Sound effects switch)
+#     (lishkara-cosmic-applets, -osd, -settings-daemon, -comp, -settings:
+#     brightness that starts dark, the Sound effects switch, the battery
+#     charge limit, three-finger workspace swipes, each display's colours)
+#   - Only the graphics drivers and firmware this computer needs; Bluetooth,
+#     battery, power profiles and the keyring
 #   - Lishkara: clipboard history, copy text from the screen, the AI service
 #     and agents; Lishkara Viewer in place of COSMIC's viewer; the text model
-#     server; Lishkara Sound Tuning (safe sound for each output device)
-#   - On the first login, lishkara-setup takes its suggestions (panel buttons,
-#     shortcuts, AI features and their models, picture viewer, speaker sound)
+#     server; Lishkara Sound Tuning (safe sound for each output device);
+#     Firefox set up for battery and memory, with uBlock Origin
+#   - On the first login, lishkara-setup takes its suggestions (keyboard
+#     layout, panel buttons, shortcuts, AI features and their models, picture
+#     viewer, speaker sound, battery protection)
 #
 # Docs: docs/install.md
 set -euo pipefail
