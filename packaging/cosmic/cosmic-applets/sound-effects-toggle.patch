@@ -282,3 +282,22 @@ index 4d40a88..0fb294d 100644
 +        _ => None,
 +    }
 +}
+diff --git i/cosmic-applet-audio/src/model.rs w/cosmic-applet-audio/src/model.rs
+index 5aff7ba..199af48 100644
+--- i/cosmic-applet-audio/src/model.rs
++++ w/cosmic-applet-audio/src/model.rs
+@@ -155,6 +155,14 @@ impl Model {
+                 }
+             }
+ 
++            // Lishkara: EasyEffects' own input and output (where Lishkara Sound
++            // Tuning takes the sound in) aren't devices to choose: choosing
++            // one would send the sound into itself.
++            audio_client::Event::Node(node_id, node)
++                if matches!(node.name.as_str(), "easyeffects_sink" | "easyeffects_source") =>
++            {
++                self.node_devices.insert(node_id, node.device_id);
++            }
+             audio_client::Event::Node(node_id, node) => {
+                 self.node_devices.insert(node_id, node.device_id);
+                 if node.is_sink {

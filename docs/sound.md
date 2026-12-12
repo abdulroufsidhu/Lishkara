@@ -129,6 +129,11 @@ To hear the difference, turn the effects off and on:
 - **COSMIC:** the **Sound effects** switch in the sound menu on the panel
   (a Lishkara patch to COSMIC's sound applet, which also lists the goals,
   `packaging/cosmic/cosmic-applets/sound-effects-toggle.patch`).
+  The same patch keeps EasyEffects' own input and output (`easyeffects_sink`,
+  `easyeffects_source`) out of the menu's device lists: they aren't devices,
+  and choosing one would send the sound into itself. On Omarchy, list them in
+  `/usr/share/omarchy-platform/audio.json` (`{ "hidden": [...] }`) for the
+  same effect.
 - **Anywhere:** `lishkara-sound toggle` (or `on`, `off`, `status`).
 
 Off is EasyEffects' bypass: the sound passes through untouched, and EasyEffects
