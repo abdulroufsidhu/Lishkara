@@ -45,6 +45,28 @@ ask() {
     case "$answer" in [Yy]*) return 0 ;; *) return 1 ;; esac
 }
 
+# COSMIC's keyboard layout. COSMIC starts with none set (Pop!_OS's installer
+# sets it; Arch's doesn't), which leaves the keyboard layout button in the
+# panel and on the lock screen empty, so invisible. Set it, once, from the
+# system's: the X11 layout, else the console keymap chosen at install.
+keyboard() {
+    command -v cosmic-comp >/dev/null || return 0
+    conf="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicComp/v1/xkb_config"
+    if [ -s "$conf" ] && ! grep -q 'layout: *""' "$conf"; then
+        return 0
+    fi
+    layout=$(LC_ALL=C localectl status 2>/dev/null | sed -n 's/^ *X11 Layout: *//p')
+    if [ -z "$layout" ]; then
+        keymap=$(sed -n 's/^KEYMAP=//p' /etc/vconsole.conf 2>/dev/null | tr -d '"')
+        # Console keymaps are named like the X11 layouts, mostly: de-latin1 is de.
+        layout=${keymap%%-*}
+        case "$layout" in uk) layout=gb ;; ""|"/"*) layout=us ;; esac
+    fi
+    mkdir -p "$(dirname "$conf")"
+    printf '(\n    rules: "",\n    model: "",\n    layout: "%s",\n    variant: "",\n    options: None,\n    repeat_delay: 600,\n    repeat_rate: 25,\n)\n' \
+        "$layout" > "$conf"
+}
+
 # The COSMIC panel buttons and shortcuts (only where COSMIC is installed).
 desktop() {
     command -v cosmic-panel >/dev/null || return 0
@@ -70,43 +92,44 @@ desktop() {
     fi
 }
 
-# Sound: Lishkara Sound Tuning (EasyEffects underneath) tunes each output
-# device on its own: the built-in speakers to the computer (a low cut so they
-# don't strain on bass they can't play, a bass enhancer, a gentle EQ),
-# headphones and other devices for themselves, and always a limiter last, so
-# nothing is played clipped. A user service tunes each device as it starts
-# playing (lishkara-sound-watch.service). Docs: docs/sound.md
+# Sound: Lishkara Sound Tuning tunes each output device on its own: the
+# built-in speakers to the computer (a low cut so they don't strain on bass
+# they can't play, a bass shelf, a gentle EQ), headphones and other devices
+# for themselves, and always a limiter last, so nothing is played clipped.
+# The engine is a small PipeWire filter-chain (lishkara-sound-engine.service,
+# about 10 MB); a watch service tunes each device as it starts playing
+# (lishkara-sound-watch.service). Docs: docs/sound.md
 sound() {
-    command -v easyeffects >/dev/null 2>&1 && command -v pactl >/dev/null 2>&1 || return 0
+    command -v pactl >/dev/null 2>&1 || return 0
     [ -x "$BINDIR/lishkara-sound-tuning" ] || return 0
+    [ -e /usr/lib/ladspa/fast_lookahead_limiter_1913.so ] || {
+        echo
+        echo "Lishkara Sound Tuning needs its limiter: install swh-plugins, then run lishkara-setup again."
+        return 0
+    }
 
     echo
     ask "Better, safe sound, tuned for the speakers and for each headphone or device you use (Lishkara Sound Tuning)?" y || return 0
 
-    # EasyEffects starts with the session (the file its own setting writes).
-    auto="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
-    mkdir -p "$auto"
-    printf '[Desktop Entry]\nName=Easy Effects\nComment=Easy Effects Service\nExec=easyeffects --hide-window --service-mode\nIcon=com.github.wwmm.easyeffects\nStartupNotify=false\nTerminal=false\nType=Application\nX-GNOME-Autostart-Phase=Application\n' \
-        > "$auto/com.github.wwmm.easyeffects.desktop"
-    pgrep -u "$(id -u)" -x easyeffects >/dev/null 2>&1 \
-        || setsid easyeffects --hide-window --service-mode >/dev/null 2>&1 < /dev/null &
+    # Earlier versions ran EasyEffects (about 100-250 MB) for this: it hands over.
+    auto="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/com.github.wwmm.easyeffects.desktop"
+    grep -q '^Exec=easyeffects --hide-window --service-mode$' "$auto" 2>/dev/null && rm -f "$auto"
+    if pgrep -u "$(id -u)" -x easyeffects >/dev/null 2>&1; then
+        easyeffects -q >/dev/null 2>&1 || true
+    fi
 
-    # Tune the device playing now; the service tunes the others as they play.
-    "$BINDIR/lishkara-sound-tuning" goal >/dev/null 2>&1 || true
+    # Tune the device playing now, start the engine, and the watch service
+    # for the devices to come.
     systemctl --user daemon-reload 2>/dev/null || true
+    "$BINDIR/lishkara-sound" on >/dev/null 2>&1 || true
     systemctl --user enable --now lishkara-sound-watch.service >/dev/null 2>&1 || true
 
-    # Lishkara Sound Tuning is the face of EasyEffects: keep EasyEffects' own
-    # window out of the app launcher (it still runs, without a window).
-    apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-    for f in /usr/share/applications/com.github.wwmm.easyeffects.desktop; do
-        [ -r "$f" ] || continue
-        mkdir -p "$apps"
-        sed '/^\[Desktop Entry\]/a NoDisplay=true' "$f" > "$apps/$(basename "$f")"
-    done
     echo "  On, tuned for: $("$BINDIR/lishkara-sound-tuning" device 2>/dev/null | head -1)."
     echo "  Choose Max bass, Max quality, Max volume, Max speaker life or Safest for ears"
     echo "  in Lishkara Sound Tuning or the sound menu of the panel."
+    if pacman -Q easyeffects >/dev/null 2>&1; then
+        echo "  EasyEffects isn't needed any more: sudo pacman -Rns easyeffects calf lsp-plugins-lv2"
+    fi
 }
 
 # Turn a feature switch in the config on or off, keeping its comments.
@@ -141,6 +164,7 @@ esac
 
 echo "Lishkara setup. Press Enter to take the suggestion in capitals."
 echo
+keyboard
 
 if command -v cosmic-panel >/dev/null \
     && ask "Add Lishkara's buttons to COSMIC's top panel, and the shortcuts Super+V (clipboard history) and Super+Shift+A (AI agent)?" y; then

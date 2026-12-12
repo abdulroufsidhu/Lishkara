@@ -1,13 +1,20 @@
 # Arch packages for a release: push a tag like v0.1.0 (or run it by hand).
-# Builds packaging/arch/* on Arch Linux and publishes them, with the pacman
-# repository database, on the "repo" release, where scripts/install-arch.sh
-# points pacman (Server = …/releases/download/repo).
+# Builds the packages of packaging/arch/* whose version isn't published yet
+# (scripts/release-plan.sh) on Arch Linux, and publishes them, with the
+# pacman repository database, on the "repo" release, where
+# scripts/install-arch.sh points pacman (Server = …/releases/download/repo).
+# The packages already there stay as they are.
 name: Packages
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: "Build these packages even if their version is published (space-separated)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -28,6 +35,25 @@ jobs:
           dav1d libde265 libjpeg-turbo
 
       - uses: actions/checkout@v5
+        with:
+          # The plan compares each package's files with the commit it was built from.
+          fetch-depth: 0
+
+      - name: The repository as it is
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p /out /plan
+          gh release view repo >/dev/null 2>&1 || gh release create repo --latest=false \
+            --title "Arch package repository" \
+            --notes "Lishkara's pacman repository; see scripts/install-arch.sh. Updated by each release."
+          gh release view repo --json assets --jq '.assets[].name' > /plan/assets
+          # The database (the new packages are added to it) and the build record.
+          for f in lishkara.db.tar.gz lishkara.files.tar.gz built.txt; do
+            grep -qxF "$f" /plan/assets && gh release download repo -p "$f" -D /out
+          done
+          touch /out/built.txt
 
       - name: "Build (as a normal user: makepkg won't run as root)"
         run: |
@@ -37,31 +63,46 @@ jobs:
           git config --system --add safe.directory '*'
           cp -r "$GITHUB_WORKSPACE" /home/builder/lishkara
           chown -R builder: /home/builder/lishkara
-          mkdir -p /out && chown builder: /out
+          chown -R builder: /out /plan
           version="${GITHUB_REF_NAME#v}"
           case "$GITHUB_REF_TYPE" in tag) ;; *) version="";; esac
           su builder -c "
             set -eu
+            cd ~/lishkara
+            [ -z '$version' ] || sed -i 's/^pkgver=.*/pkgver=$version/' packaging/arch/lishkara/PKGBUILD
+            REBUILD='${{ inputs.rebuild }}' scripts/release-plan.sh /plan/assets /out/built.txt > /plan/build
+          "
+          echo "To build: $(tr '\n' ' ' < /plan/build)"
+          [ -s /plan/build ] || { echo "Every package's version is published already: nothing to build."; exit 0; }
+          su builder -c "
+            set -eu
             export CARGO_NET_GIT_FETCH_WITH_CLI=true PKGVER='$version' SYNCDEPS=1
+            export PACKAGES='$(tr '\n' ' ' < /plan/build)'
             rustup default stable
             cd ~/lishkara && scripts/build-packages.sh /out --local
           "
+          # Record what each new version was built from.
+          commit=$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)
+          for f in /out/*.pkg.tar.zst; do
+            pkg=$(pacman -Qip "$f" | sed -n 's/^Name *: //p')
+            ver=$(pacman -Qip "$f" | sed -n 's/^Version *: //p')
+            echo "$pkg $ver $commit" >> /out/built.txt
+          done
 
       - name: Publish on the "repo" release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          [ -s /plan/build ] || exit 0
           cd /out
           # GitHub can't hold symlinks: the names pacman asks for are copies.
           cp -L lishkara.db lishkara.db.real && mv lishkara.db.real lishkara.db
           cp -L lishkara.files lishkara.files.real && mv lishkara.files.real lishkara.files
-          gh release view repo >/dev/null 2>&1 || gh release create repo --latest=false \
-            --title "Arch package repository" \
-            --notes "Lishkara's pacman repository; see scripts/install-arch.sh. Updated by each release."
           gh release upload repo --clobber ./*.pkg.tar.zst lishkara.db lishkara.db.tar.gz \
-            lishkara.files lishkara.files.tar.gz
-          # Remove packages the repository no longer lists (older versions).
+            lishkara.files lishkara.files.tar.gz built.txt
+          # Remove package files the database no longer lists (older versions).
+          tar -xOzf lishkara.db.tar.gz --wildcards '*/desc' | awk '/^%FILENAME%$/ {getline; print}' > listed
           for asset in $(gh release view repo --json assets --jq '.assets[].name'); do
-            [ -e "$asset" ] || gh release delete-asset repo "$asset" --yes
+            case "$asset" in *.pkg.tar.zst) grep -qxF "$asset" listed || gh release delete-asset repo "$asset" --yes ;; esac
           done

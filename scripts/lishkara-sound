@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Turn the sound effects (EasyEffects: Lishkara's speaker presets, or yours)
-# on or off. Used by the panel toggles; docs/sound.md.
+# Turn Lishkara's sound effects (Lishkara Sound Tuning) on or off, and
+# choose a goal. Used by the panel toggles; docs/sound.md.
 #
 #   lishkara-sound status    prints on, off or unavailable (exit 0 only when on)
 #   lishkara-sound on | off | toggle
@@ -11,53 +11,44 @@
 #                            tune the device playing for that goal
 #   lishkara-sound goals     the goals for this device: id, a tab, its name
 #
-# Off is EasyEffects' global bypass: the sound passes through untouched, and
-# EasyEffects keeps running, so on is instant.
+# The effects are a small PipeWire filter-chain, lishkara-sound-engine.service:
+# on starts it (and keeps it on at every login), off stops it, and the sound
+# goes straight to the device.
 set -eu
 
-# Only talk to EasyEffects once it's listening: any easyeffects command,
-# even a query, starts a whole new EasyEffects when none answers.
-SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/EasyEffectsServer"
-running() { pgrep -u "$(id -u)" -x easyeffects >/dev/null 2>&1 && [ -S "$SOCKET" ]; }
+ENGINE=lishkara-sound-engine.service
+# The limiter every tuning ends in (swh-plugins).
+LIMITER=/usr/lib/ladspa/fast_lookahead_limiter_1913.so
 
-status() {
-    command -v easyeffects >/dev/null 2>&1 || { echo unavailable; return 2; }
-    running || { echo off; return 1; }
-    # -b 3 answers 1 when bypassed, 2 when the effects are on.
-    case "$(easyeffects -b 3 2>/dev/null | tr -dc 0-9)" in
-        2) echo on; return 0 ;;
-        *) echo off; return 1 ;;
-    esac
-}
-
-on() {
-    if ! running; then
-        pgrep -u "$(id -u)" -x easyeffects >/dev/null 2>&1 \
-            || setsid easyeffects --hide-window --service-mode >/dev/null 2>&1 < /dev/null &
-        # It takes a moment before it listens.
-        i=0
-        while [ $i -lt 100 ] && ! running; do sleep 0.1; i=$((i + 1)); done
-        running || { echo "EasyEffects didn't start." >&2; exit 1; }
-    fi
-    easyeffects -b 2 >/dev/null 2>&1
-}
-
-off() {
-    running || return 0
-    easyeffects -b 1 >/dev/null 2>&1
-}
-
-# Goals: what the device playing is tuned for. Lishkara Sound Tuning does the
-# work (lishkara-sound-tuning goal), tuning each device on its own.
 tuner() {
     command -v lishkara-sound-tuning >/dev/null 2>&1 \
         || { echo "Lishkara Sound Tuning isn't installed." >&2; exit 2; }
     lishkara-sound-tuning "$@"
 }
 
-command -v easyeffects >/dev/null 2>&1 || {
-    echo "EasyEffects isn't installed (docs/sound.md)." >&2
-    exit 2
+available() {
+    [ -e "$LIMITER" ] && command -v lishkara-sound-tuning >/dev/null 2>&1
+}
+
+status() {
+    available || { echo unavailable; return 2; }
+    if systemctl --user is-active -q "$ENGINE"; then
+        echo on
+    else
+        echo off
+        return 1
+    fi
+}
+
+on() {
+    available || { echo "Sound effects need the swh-plugins package (docs/sound.md)." >&2; exit 2; }
+    # The engine starts from the device's tuning: write it first.
+    tuner goal "$(tuner goal)" >/dev/null
+    systemctl --user enable --now "$ENGINE" >/dev/null 2>&1
+}
+
+off() {
+    systemctl --user disable --now "$ENGINE" >/dev/null 2>&1 || true
 }
 
 case "${1:-status}" in

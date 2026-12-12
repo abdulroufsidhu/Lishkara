@@ -3,14 +3,16 @@
 # screen, explain/translate, AI agents, photo enhance (for Lishkara Viewer).
 # Built by scripts/build-packages.sh; per-user setup: lishkara-setup.
 pkgname=lishkara
-pkgver=0.1.5
+pkgver=0.1.6
 pkgrel=1
 pkgdesc="Lishkara: on-device AI tools for the COSMIC desktop (text from screen, clipboard history, explain, photo enhance)"
 arch=(x86_64)
 url="https://github.com/abdulroufsidhu/Lishkara"
 license=(GPL-3.0-or-later)
 depends=(gcc-libs glibc gtk4 gtk4-layer-shell libadwaita libxkbcommon wayland
-         wl-clipboard hicolor-icon-theme)
+         wl-clipboard hicolor-icon-theme
+         # Lishkara Sound Tuning's limiter (the rest of the chain is PipeWire's own).
+         swh-plugins)
 makedepends=(cargo git)
 optdepends=('cosmic-session: the COSMIC desktop Lishkara is made for'
             'lishkara-viewer: the image viewer with Live Text and Enhance'
@@ -19,9 +21,6 @@ optdepends=('cosmic-session: the COSMIC desktop Lishkara is made for'
             'grim: copy text from a screen region (Hyprland)'
             'slurp: copy text from a screen region (Hyprland)'
             'xdg-utils: lishkara-setup can make Lishkara Viewer the picture viewer'
-            'easyeffects: Lishkara Sound Tuning (with lsp-plugins-lv2 and calf)'
-            'lsp-plugins-lv2: equalizer and limiter for the speaker presets'
-            'calf: bass enhancer for the speaker presets'
             'libpulse: the live sound behind Lishkara Sound Tuning (parec)'
             'firefox: the web browser, set up for battery and memory (policies.json)'
             'firefox-ublock-origin: blocks ads and trackers, the biggest battery saving on the web')
@@ -70,9 +69,10 @@ package() {
     # processes, tabs unloaded when memory runs low, no telemetry or studies.
     install -Dm644 data/firefox/policies.json "$pkgdir/etc/firefox/policies/policies.json"
     sub data/systemd/lishkara-sound-watch.service.in > lishkara-sound-watch.service
+    sub data/systemd/lishkara-sound-engine.service.in > lishkara-sound-engine.service
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" lishkara-assistd.service \
         lishkara-models-sync.service data/systemd/lishkara-models-sync.timer \
-        lishkara-sound-watch.service
+        lishkara-sound-watch.service lishkara-sound-engine.service
     f=io.github.abdulroufsidhu.Lishkara.Assist.service
     sub "data/dbus/$f.in" | install -Dm644 /dev/stdin "$pkgdir/usr/share/dbus-1/services/$f"
     for f in data/applications/*.desktop.in; do

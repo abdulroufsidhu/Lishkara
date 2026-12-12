@@ -1,0 +1,16 @@
+[Unit]
+Description=Lishkara Sound Tuning's engine (PipeWire filter-chain)
+Documentation=file:///usr/share/doc/lishkara/docs/sound.md
+# The chain lishkara-sound-tuning writes: a low cut, a bass shelf, an
+# equalizer and a limiter in front of the default output. About 10 MB.
+ConditionPathExists=%S/lishkara/sound-chain.conf
+After=pipewire.service wireplumber.service
+BindsTo=pipewire.service
+
+[Service]
+ExecStart=/usr/bin/pipewire -c %S/lishkara/sound-chain.conf
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=pipewire.service

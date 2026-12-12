@@ -33,8 +33,8 @@ pub struct Device {
     pub sink: String,
     /// Its name as the system shows it ("Built-in Audio Analog Stereo").
     pub description: String,
-    /// The active port's name ("Speakers", "Headphones"); EasyEffects keys
-    /// its per-device presets by the sink and this.
+    /// The active port's name ("Speakers", "Headphones"); a device is the
+    /// sink and this.
     pub route: String,
     pub class: Class,
     /// For built-in speakers: the computer's model ("ThinkPad T480s").
@@ -48,7 +48,7 @@ pub struct Device {
 }
 
 impl Device {
-    /// What EasyEffects' autoload file is called, without `.json`.
+    /// The device's key in Lishkara's state: the sink and its port.
     pub fn key(&self) -> String {
         format!("{}:{}", self.sink, self.route.replace('/', "_"))
     }
@@ -85,12 +85,17 @@ fn default_sink() -> Option<String> {
     Some(String::from_utf8_lossy(&out.stdout).trim().to_string()).filter(|s| !s.is_empty())
 }
 
-/// The device the sound goes to now: the default output (or, if that's
-/// EasyEffects' own input, the device playing).
+/// The device the sound goes to now: the default output (or, if that's an
+/// effects input, Lishkara's or EasyEffects', the device playing).
 pub fn current() -> Option<Device> {
     let sinks = pactl_json(&["list", "sinks"])?;
     let sinks = sinks.as_array()?;
-    let real = |s: &&Value| s["name"].as_str() != Some("easyeffects_sink");
+    let real = |s: &&Value| {
+        !matches!(
+            s["name"].as_str(),
+            Some(crate::tuning::ENGINE_NODE | "easyeffects_sink")
+        )
+    };
     let default = default_sink();
     let chosen = sinks
         .iter()

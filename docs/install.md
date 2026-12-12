@@ -29,8 +29,8 @@ you choose**.
 
 You get Arch Linux, COSMIC with Lishkara's patched parts, Lishkara (clipboard
 history, copy text from the screen, the AI service and agents), Lishkara
-Viewer in place of COSMIC's viewer, the text model server and EasyEffects with
-the [speaker presets](sound.md). The first login finishes the setup with
+Viewer in place of COSMIC's viewer, the text model server and
+[Lishkara Sound Tuning](sound.md). The first login finishes the setup with
 `lishkara-setup`'s suggestions (panel buttons, shortcuts, AI models, picture
 viewer, speaker sound); its log is `~/.local/state/lishkara/first-login.log`.
 
@@ -38,10 +38,11 @@ UEFI computers get systemd-boot; older (BIOS) ones GRUB. Swap is zram.
 
 ### Patched COSMIC
 
-`lishkara-cosmic-applets`, `lishkara-cosmic-osd` and
-`lishkara-cosmic-settings-daemon` are COSMIC's packages with Lishkara's patches
-(`packaging/cosmic`): a brightness slider that starts dark, the Sound effects
-switch. They take the stock packages' place and are built for one COSMIC
+`lishkara-cosmic-applets`, `lishkara-cosmic-osd`,
+`lishkara-cosmic-settings-daemon` and `lishkara-cosmic-comp` are COSMIC's
+packages with Lishkara's patches (`packaging/cosmic`): a brightness slider
+that starts dark, the Sound effects switch, three-finger swipes between
+workspaces (COSMIC uses four). They take the stock packages' place and are built for one COSMIC
 version (now 1.12.0); a COSMIC update needs them rebuilt.
 
 ## Arch Linux
@@ -93,6 +94,26 @@ Build them yourself with:
 scripts/build-packages.sh OUTDIR --local    # this checkout; VIEWER_DIR=… for a local viewer
 ```
 
+### Releases build only what changed
+
+pacman installs a package only when its version changes, so a release
+builds only the packages whose version isn't on the `repo` release yet
+(`scripts/release-plan.sh`), and adds them to the repository; the others
+stay as they are. To ship a change to a package, bump its version: `pkgrel`
+(or `pkgver`) in `packaging/arch/<package>/PKGBUILD`.
+
+Each package's files are listed in `release-plan.sh` (`lishkara`: the
+crates, `data`, `docs` and the scripts it installs; a patched COSMIC
+package: its PKGBUILD and `packaging/cosmic/<name>`). The release records
+the commit each version was built from (`built.txt` on the release) and
+**fails** when a package's files changed but its version didn't, naming
+the package to bump, so a change can't go out unnoticed as nothing. A
+change elsewhere (the installers, which are fetched from GitHub as they
+are, CI, the README) builds nothing.
+
+To build a package again anyway (a new toolchain, a broken build), run the
+workflow by hand with its name under *rebuild*.
+
 ## lishkara-setup
 
 The per-user part, as plain questions. Run it again any time to change the
@@ -108,9 +129,8 @@ answers.
 - **Download the models now**, or later by themselves (on a charger and an
   unmetered connection, `lishkara-models-sync.timer`).
 - **Lishkara Viewer as the picture viewer**, if it's installed.
-- **Better laptop speaker sound**, on computers with built-in speakers and
-  EasyEffects: [speaker presets](sound.md) with a limiter that keeps the
-  speakers safe, and a Loud one.
+- **Better, safe sound**: [Lishkara Sound Tuning](sound.md), tuned for the
+  speakers and each headphone or device, with a limiter that keeps them safe.
 
 The answers are saved in `~/.config/lishkara/lishkara.toml` (`[features]`).
 

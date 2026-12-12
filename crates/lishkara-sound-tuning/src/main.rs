@@ -16,7 +16,8 @@
 //!   lishkara-sound-tuning watch         tune each device as it starts playing
 //!                                       (lishkara-sound-watch.service)
 //!
-//! EasyEffects does the sound work; this is Lishkara's face for it.
+//! The sound work is PipeWire's own filter-chain, in a small engine process
+//! (`tuning`); this is its face.
 
 mod device;
 mod profile;
@@ -118,7 +119,7 @@ enum Msg {
 
 struct App {
     core: Core,
-    /// Sound effects on or off; `None` when EasyEffects isn't installed.
+    /// Sound effects on or off; `None` when the engine can't run (no limiter).
     effects: Option<bool>,
     goal: Option<String>,
     /// The device the sound goes to now.
@@ -280,7 +281,7 @@ impl cosmic::Application for App {
                 match tuned {
                     Ok(t) => {
                         self.advanced = Some(t);
-                        self.waves = Wave::start("easyeffects_sink").zip(Wave::start(&d.sink));
+                        self.waves = Wave::start(tuning::ENGINE_NODE).zip(Wave::start(&d.sink));
                     }
                     Err(e) => self.error = Some(format!("Couldn't read the tuning: {e:#}")),
                 }
@@ -326,8 +327,8 @@ impl cosmic::Application for App {
                     self.before = before.peaks();
                     self.after = after.peaks();
                 }
-                // Save once the slider has rested a moment, so EasyEffects
-                // isn't reloaded on every step of a drag.
+                // Save once the slider has rested a moment, not on every
+                // step of a drag.
                 if self
                     .changed_at
                     .is_some_and(|t| t.elapsed() > Duration::from_millis(250))
@@ -388,8 +389,8 @@ impl App {
             let note = if self.busy {
                 "Checking the sound…"
             } else {
-                "Sound tuning needs EasyEffects: install the easyeffects, lsp-plugins-lv2 \
-                 and calf packages, then run lishkara-setup."
+                "Sound tuning needs its limiter: install the swh-plugins package, then \
+                 run lishkara-setup."
             };
             return widget::container(text::body(note))
                 .padding(space.space_l)
@@ -554,15 +555,15 @@ impl App {
                 Control::LowCut,
             ))
             .add(slider(
-                "Bass enhancer".into(),
-                "Adds overtones the ear hears as the bass the speakers can't play.",
+                "Bass".into(),
+                "Lifts the lowest bass the device plays, just above the low cut.",
                 tuning::BASS,
                 0.5,
                 t.bass,
                 if t.bass <= 0.0 {
                     "Off".into()
                 } else {
-                    format!("{:.1}", t.bass)
+                    format!("{:+.1} dB", t.bass)
                 },
                 Control::Bass,
             ))
@@ -614,7 +615,7 @@ impl App {
             .push(widget::space::horizontal())
             .push(widget::button::standard("Reset to Max quality").on_press(Msg::Reset));
         let hint = if self.waves.is_none() {
-            "The live sound can't be shown: EasyEffects isn't running. Changes are heard at once."
+            "The live sound can't be shown: sound effects are off. Changes are heard once they're on."
         } else if self.effects == Some(false) {
             "Sound effects are off, so both waves are the same. Turn them on to hear the tuning."
         } else {

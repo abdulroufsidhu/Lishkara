@@ -15,7 +15,7 @@
 #     dark, the Sound effects switch)
 #   - Lishkara: clipboard history, copy text from the screen, the AI service
 #     and agents; Lishkara Viewer in place of COSMIC's viewer; the text model
-#     server; EasyEffects with the safe speaker presets
+#     server; Lishkara Sound Tuning (safe sound for each output device)
 #   - On the first login, lishkara-setup takes its suggestions (panel buttons,
 #     shortcuts, AI features and their models, picture viewer, speaker sound)
 #
@@ -24,7 +24,7 @@ set -euo pipefail
 
 REPO_URL="https://github.com/abdulroufsidhu/Lishkara/releases/download/repo"
 # COSMIC parts Lishkara replaces with patched or own versions.
-REPLACED="cosmic-viewer cosmic-applets cosmic-osd cosmic-settings-daemon"
+REPLACED="cosmic-viewer cosmic-applets cosmic-osd cosmic-settings-daemon cosmic-comp"
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 die() { printf '\n\033[1;31m%s\033[0m\n' "$*" >&2; exit 1; }
@@ -174,8 +174,8 @@ pacstrap -K -P /mnt \
     dconf gnome-keyring \
     $cosmic mesa $(gpu_drivers) \
     lishkara lishkara-viewer lishkara-llama \
-    lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon \
-    easyeffects lsp-plugins-lv2 calf firefox firefox-ublock-origin \
+    lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon lishkara-cosmic-comp \
+    firefox firefox-ublock-origin \
     wl-clipboard libnotify xdg-utils
 
 genfstab -U /mnt >> /mnt/etc/fstab

@@ -1,0 +1,16 @@
+diff --git a/src/input/mod.rs b/src/input/mod.rs
+index 496fa07..d0d9f9b 100644
+--- a/src/input/mod.rs
++++ b/src/input/mod.rs
+@@ -1245,8 +1245,9 @@ impl State {
+                                 true
+                             };
+                             activate_action = match gesture_state.fingers {
+-                                3 => None, // TODO: 3 finger gestures
+-                                4 => {
++                                // Lishkara: three fingers switch workspaces (COSMIC
++                                // uses four), as on other desktops and touchpads.
++                                3 => {
+                                     if self.common.config.cosmic_conf.workspaces.workspace_layout
+                                         == WorkspaceLayout::Horizontal
+                                     {

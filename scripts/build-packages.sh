@@ -34,7 +34,7 @@ if [ -n "${PKGVER:-}" ]; then
     sed -i "s/^pkgver=.*/pkgver=$PKGVER/" packaging/arch/lishkara/PKGBUILD
 fi
 
-ALL="lishkara-llama lishkara-viewer lishkara lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon"
+ALL="lishkara-llama lishkara-viewer lishkara lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon lishkara-cosmic-comp"
 deps=""
 # Build outside this checkout: a Rust package without its own [workspace]
 # (cosmic-osd) would otherwise take Lishkara's Cargo.toml for its workspace.
@@ -54,5 +54,5 @@ rm -f "$OUT"/*-debug-*.pkg.tar.zst
 for f in "$OUT"/*.pkg.tar.zst; do
     case "$(basename "$f")" in *:*) echo "A package file name has a colon (epoch): $f" >&2; exit 1 ;; esac
 done
-repo-add --new --remove "$OUT/lishkara.db.tar.gz" "$OUT"/*.pkg.tar.zst
+repo-add --remove "$OUT/lishkara.db.tar.gz" "$OUT"/*.pkg.tar.zst
 ls -l "$OUT"

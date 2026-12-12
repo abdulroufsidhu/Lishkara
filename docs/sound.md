@@ -6,10 +6,15 @@ distort: the computer amplifies digitally, the loud parts get cut flat
 
 Lishkara Sound Tuning fixes both, and tunes every other output too:
 headphones, Bluetooth, HDMI and USB devices each get a tuning of their own.
-It works through [EasyEffects](https://github.com/wwmm/easyeffects) (PipeWire
-effects); Lishkara Sound Tuning is its face. `lishkara-setup` turns it on;
-`install-arch.sh` installs EasyEffects and its plugins
-(`easyeffects lsp-plugins-lv2 calf`) first.
+The sound work is PipeWire's own **filter-chain**, in a small process of
+its own (`lishkara-sound-engine.service`, about 10 MB), with one plugin:
+the limiter from `swh-plugins` (a dependency of the `lishkara` package).
+Lishkara Sound Tuning is its face; there's no other app. `lishkara-setup`
+turns it on.
+
+The chain is a WirePlumber *smart filter*: it sits in front of whatever
+output is the default and follows it, while the default stays the real
+device (the panels show your speakers or headphones, not the filter).
 
 ## The chain
 
@@ -20,8 +25,8 @@ Every device gets the same chain, set by its goal:
    keeps them safe. Headphones keep everything you can hear (20 Hz).
 2. **Equalizer**, after lowering the level by its biggest boost, so the
    boosts can't clip.
-3. **Bass enhancer** (speakers). Adds overtones of the bass, which the ear
-   hears as the bass the speakers can't play.
+3. **Bass shelf** (speakers). Lifts the lowest bass the speakers can play,
+   just above the low cut.
 4. **Limiter, last.** Holds everything under full level (1 dB or more), so
    nothing reaches the device clipped, at any volume.
 
@@ -29,7 +34,7 @@ Every device gets the same chain, set by its goal:
 
 | Goal | Built-in and external speakers | Headphones |
 |---|---|---|
-| **Max bass** | Lower cut, +3.5 dB at 180 Hz, twice the bass enhancer (built-in); +3 dB at 64 Hz (external) | +3 to +4 dB from 32 to 125 Hz |
+| **Max bass** | Lower cut, +3.5 dB at 180 Hz, +4 dB bass shelf (built-in); +3 dB at 64 Hz (external) | +3 to +4 dB from 32 to 125 Hz |
 | **Max quality** | A gentle correction (built-in), flat (external) | Flat: as recorded, with only the limiter |
 | **Max volume** | +6 dB into the limiter: about as loud as 150% volume, with the loud parts held under the limit instead of clipped | The same |
 | **Max speaker life** | Higher cut, no bass boost, the limiter at −3 dB | Not offered: nothing to spare |
@@ -79,8 +84,7 @@ cards, Bluetooth and desk speakers) get the tuning for their kind.
 `lishkara-sound-watch.service` (a user service `lishkara-setup` turns on)
 runs `lishkara-sound-tuning watch`: whenever the output changes (another
 default device, headphones plugged in, Bluetooth connected) it tunes the new
-device for its goal. EasyEffects then loads that device's preset whenever it
-plays (an autoload per device), so switching back and forth is instant.
+device for its goal, setting the running chain live (no gap in the sound).
 Lishkara Sound Tuning's window follows the device too.
 
 ## Choosing
@@ -104,7 +108,7 @@ hand:
 | Control | Range | |
 |---|---|---|
 | Low cut | 80–250 Hz (speakers), 20–250 Hz (others) | Nothing below it is played |
-| Bass enhancer | off–10 | |
+| Bass | off to +6 dB | A shelf just above the low cut |
 | Loudness | 0 to +9 dB | Into the limiter |
 | Ceiling | −12 to −0.5 dB | The limiter's limit |
 | Equalizer | −6 to +6 dB a band | The bands of the goal it started from |
@@ -116,7 +120,7 @@ to the device's preset, as goal *custom*. **Reset to Max quality** starts
 over.
 
 Behind the controls, the live sound: on top **as the apps play it** (the
-monitor of EasyEffects' input, `easyeffects_sink`), below **after tuning**
+monitor of the chain's input, `lishkara_sound`), below **after tuning**
 (the device's monitor), the last 4 seconds, so you can see what the tuning
 does. It's read with `parec` (libpulse) only while Advanced is open, and
 nothing is kept.
@@ -129,15 +133,16 @@ To hear the difference, turn the effects off and on:
 - **COSMIC:** the **Sound effects** switch in the sound menu on the panel
   (a Lishkara patch to COSMIC's sound applet, which also lists the goals,
   `packaging/cosmic/cosmic-applets/sound-effects-toggle.patch`).
-  The same patch keeps EasyEffects' own input and output (`easyeffects_sink`,
-  `easyeffects_source`) out of the menu's device lists: they aren't devices,
+  The same patch keeps the chain's input (`lishkara_sound`, and EasyEffects'
+  `easyeffects_sink` and `easyeffects_source`) out of the menu's device
+  lists: they aren't devices,
   and choosing one would send the sound into itself. On Omarchy, list them in
   `/usr/share/omarchy-platform/audio.json` (`{ "hidden": [...] }`) for the
   same effect.
 - **Anywhere:** `lishkara-sound toggle` (or `on`, `off`, `status`).
 
-Off is EasyEffects' bypass: the sound passes through untouched, and EasyEffects
-keeps running, so turning it back on is instant.
+Off stops the engine (and keeps it off at the next login): the sound goes
+straight to the device. On starts it again in a moment.
 
 ## Loud and safe
 
@@ -147,10 +152,12 @@ own volume at 100% or below.
 
 ## Files
 
-- Presets: `~/.local/share/easyeffects/output/Lishkara Speakers.json` for
-  the built-in speakers, `Lishkara - <device>.json` for the others.
-- Autoloads: `~/.local/share/easyeffects/autoload/output/<device>:<port>.json`.
 - Goals: `~/.local/state/lishkara/sound.json` (each device's, and the last
-  one for each kind).
-- EasyEffects' own window is kept out of the app launcher (`lishkara-setup`
-  adds a hidden copy of its launcher entry to `~/.local/share/applications`).
+  one for each kind); hand-made tunings: `sound-custom.json` beside it.
+- The engine's configuration: `~/.local/state/lishkara/sound-chain.conf`,
+  written by `lishkara-sound-tuning` for the device playing.
+- Services (user): `lishkara-sound-engine.service` (the chain,
+  `pipewire -c` that file) and `lishkara-sound-watch.service`.
+- Earlier versions used EasyEffects (100 to 250 MB); `lishkara-setup` hands
+  over from it, and it can be removed:
+  `sudo pacman -Rns easyeffects calf lsp-plugins-lv2`.

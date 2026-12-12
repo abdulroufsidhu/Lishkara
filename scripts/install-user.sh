@@ -31,6 +31,7 @@ mkdir -p "$UNITDIR" "$DBUSDIR"
 sed "s|@BINDIR@|$BINDIR|g" data/systemd/lishkara-assistd.service.in > "$UNITDIR/lishkara-assistd.service"
 sed "s|@BINDIR@|$BINDIR|g" data/systemd/lishkara-models-sync.service.in > "$UNITDIR/lishkara-models-sync.service"
 sed "s|@BINDIR@|$BINDIR|g" data/systemd/lishkara-sound-watch.service.in > "$UNITDIR/lishkara-sound-watch.service"
+sed "s|@BINDIR@|$BINDIR|g" data/systemd/lishkara-sound-engine.service.in > "$UNITDIR/lishkara-sound-engine.service"
 install -m644 data/systemd/lishkara-models-sync.timer "$UNITDIR/lishkara-models-sync.timer"
 sed "s|@BINDIR@|$BINDIR|g" data/dbus/io.github.abdulroufsidhu.Lishkara.Assist.service.in \
     > "$DBUSDIR/io.github.abdulroufsidhu.Lishkara.Assist.service"

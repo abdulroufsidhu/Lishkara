@@ -60,7 +60,7 @@ pub fn goal_text(class: Class, goal: &str) -> (&'static str, &'static str) {
         ),
         (_, "bass") => (
             "Max bass",
-            "Fuller, deeper sound: adds the bass the speakers can't play.",
+            "Fuller, deeper sound: the most bass the speakers can play cleanly.",
         ),
         (_, "quality") => (
             "Max quality",
@@ -141,14 +141,14 @@ fn speakers(cut: f32, goal: &str) -> Tuning {
                 &[180.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0],
                 &[3.5, 1.5, -1.0, 0.0, 1.0, 1.5, 1.0],
             ),
-            bass: 8.0,
+            bass: 4.0,
             boost: 0.0,
             ceiling: -1.0,
         },
         "loud" => Tuning {
             low_cut: cut + 20.0,
             bands: bands(&SPEAKER_BANDS, &quality),
-            bass: 4.0,
+            bass: 2.0,
             boost: 6.0,
             ceiling: -1.0,
         },
@@ -156,7 +156,7 @@ fn speakers(cut: f32, goal: &str) -> Tuning {
         "ears" => Tuning {
             low_cut: cut + 20.0,
             bands: bands(&SPEAKER_BANDS, &[1.0, 0.5, -0.5, -1.5, -2.5, -1.0, 0.0]),
-            bass: 2.0,
+            bass: 1.0,
             boost: 0.0,
             ceiling: -6.0,
         },
@@ -170,7 +170,7 @@ fn speakers(cut: f32, goal: &str) -> Tuning {
         _ => Tuning {
             low_cut: cut,
             bands: bands(&SPEAKER_BANDS, &quality),
-            bass: 4.0,
+            bass: 2.0,
             boost: 0.0,
             ceiling: -1.0,
         },

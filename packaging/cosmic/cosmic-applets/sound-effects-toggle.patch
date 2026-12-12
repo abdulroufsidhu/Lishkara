@@ -17,21 +17,21 @@ index bb13bf4..0392e7f 100644
  disconnected = PulseAudio Disconnected
  no-device = No device selected
 diff --git i/cosmic-applet-audio/src/lib.rs w/cosmic-applet-audio/src/lib.rs
-index 4d40a88..0fb294d 100644
+index 4d40a88..92b47c6 100644
 --- i/cosmic-applet-audio/src/lib.rs
 +++ w/cosmic-applet-audio/src/lib.rs
 @@ -90,6 +90,15 @@ pub struct Audio {
      token_tx: Option<calloop::channel::Sender<TokenRequest>>,
      rectangle_tracker: Option<RectangleTracker<u32>>,
      rectangle: Option<iced::Rectangle>,
-+    /// Lishkara: whether the sound effects (EasyEffects, through
++    /// Lishkara: whether the sound effects (Lishkara Sound Tuning, through
 +    /// `lishkara-sound`) are on; `None` where they aren't available.
 +    sound_effects: Option<bool>,
-+    /// Lishkara: what the laptop speakers are tuned for (`lishkara-sound
-+    /// goal`); `None` where they aren't set up.
++    /// Lishkara: what the device playing is tuned for (`lishkara-sound
++    /// goal`); `None` where it isn't set up.
 +    sound_goal: Option<String>,
-+    /// Lishkara: the goals' names for the device playing (headphones have
-+    /// Max hearing safety where speakers have Max speaker life).
++    /// Lishkara: the goals' names for the device playing (headphones have no
++    /// Max speaker life).
 +    sound_goal_names: Vec<(String, String)>,
  }
  
@@ -137,8 +137,8 @@ index 4d40a88..0fb294d 100644
                  .padding(menu_control_padding()),
              );
          }
-+        // Lishkara: the sound effects switch, where lishkara-sound and
-+        // EasyEffects are installed.
++        // Lishkara: the sound effects switch, where Lishkara Sound Tuning is
++        // installed.
 +        let sound_effects = self.sound_effects.map(|on| {
 +            padded_control(
 +                toggler(on)
@@ -269,7 +269,7 @@ index 4d40a88..0fb294d 100644
 +}
 +
 +/// Lishkara: runs `lishkara-sound status|on|off`, which prints on, off or
-+/// unavailable. `None` when it isn't installed or EasyEffects isn't.
++/// unavailable. `None` when it isn't installed or can't run.
 +async fn lishkara_sound(arg: &'static str) -> Option<bool> {
 +    let out = tokio::process::Command::new("lishkara-sound")
 +        .arg(arg)
@@ -283,18 +283,21 @@ index 4d40a88..0fb294d 100644
 +    }
 +}
 diff --git i/cosmic-applet-audio/src/model.rs w/cosmic-applet-audio/src/model.rs
-index 5aff7ba..199af48 100644
+index 5aff7ba..99b773c 100644
 --- i/cosmic-applet-audio/src/model.rs
 +++ w/cosmic-applet-audio/src/model.rs
-@@ -155,6 +155,14 @@ impl Model {
+@@ -155,6 +155,17 @@ impl Model {
                  }
              }
  
-+            // Lishkara: EasyEffects' own input and output (where Lishkara Sound
-+            // Tuning takes the sound in) aren't devices to choose: choosing
-+            // one would send the sound into itself.
++            // Lishkara: the sound effects' own inputs (Lishkara Sound Tuning's,
++            // and EasyEffects') aren't devices to choose: choosing one would
++            // send the sound into itself.
 +            audio_client::Event::Node(node_id, node)
-+                if matches!(node.name.as_str(), "easyeffects_sink" | "easyeffects_source") =>
++                if matches!(
++                    node.name.as_str(),
++                    "lishkara_sound" | "easyeffects_sink" | "easyeffects_source"
++                ) =>
 +            {
 +                self.node_devices.insert(node_id, node.device_id);
 +            }

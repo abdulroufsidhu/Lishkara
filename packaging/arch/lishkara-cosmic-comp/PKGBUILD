@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# COSMIC's compositor with Lishkara's patches (packaging/cosmic/cosmic-comp/):
+# Arch's recipe for cosmic-comp 1.12.0 (gitlab.archlinux.org/archlinux/packaging),
+# renamed, standing in for the stock package (provides/conflicts). Built by
+# scripts/build-packages.sh. A newer COSMIC needs this updated: pkgver, and
+# the patches checked against it.
+
+pkgname=lishkara-cosmic-comp
+_name=cosmic-comp
+pkgver=1.12.0
+pkgrel=1
+pkgdesc='Compositor for the COSMIC desktop environment, with the Lishkara patches'
+arch=(x86_64)
+url=https://github.com/pop-os/cosmic-comp
+license=(GPL-3.0-only)
+# Stands in for the stock package (whose version has epoch 1).
+provides=("$_name=1:$pkgver")
+conflicts=($_name)
+depends=(
+  fontconfig
+  libgcc
+  glibc
+  libdisplay-info
+  libseat.so
+  libinput
+  libxcb
+  libxkbcommon
+  mesa
+  pixman
+  systemd-libs
+  wayland
+)
+makedepends=(
+  cargo
+  git
+  just
+  lld
+)
+source=(git+https://github.com/pop-os/cosmic-comp.git#tag=epoch-${pkgver})
+b2sums=('SKIP')
+
+prepare() {
+  cd cosmic-comp
+  for p in "$startdir/../../cosmic/$_name"/*.patch; do
+    patch -Np1 -i "$p"
+  done
+  cargo fetch --locked
+  sed 's/lto = "fat"/lto = "thin"/' -i Cargo.toml
+}
+
+build() {
+  cd cosmic-comp
+  RUSTFLAGS+=" -C link-arg=-fuse-ld=lld"
+  just build-release --frozen
+}
+
+package() {
+  cd cosmic-comp
+  just rootdir="${pkgdir}" install
+}
+
+# vim: ts=2 sw=2 et:
