@@ -152,6 +152,14 @@ linux-firmware-other"
     echo "$fw" | tr ' ' '\n' | sort -u | tr '\n' ' '
 }
 
+# Bluetooth: BlueZ (the Bluetooth service) where the computer has Bluetooth.
+# COSMIC's Bluetooth menu shows nothing without it.
+bluetooth() {
+    ls /sys/class/bluetooth/hci* >/dev/null 2>&1 && echo "bluez bluez-utils"
+    return 0
+}
+BLUETOOTH=$(bluetooth)
+
 say "3/6  Installing Arch, COSMIC and Lishkara (the long part)"
 cosmic=$(pacman -Sgq cosmic | grep -vxF -f <(tr ' ' '\n' <<< "$REPLACED"))
 ucode=""
@@ -162,7 +170,8 @@ bootpkgs=""
 # shellcheck disable=SC2086
 pacstrap -K -P /mnt \
     base linux $(firmware) $ucode $bootpkgs sudo nano networkmanager zram-generator \
-    pipewire pipewire-pulse wireplumber \
+    pipewire pipewire-pulse wireplumber upower power-profiles-daemon $BLUETOOTH \
+    dconf gnome-keyring \
     $cosmic mesa $(gpu_drivers) \
     lishkara lishkara-viewer lishkara-llama \
     lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon \
@@ -187,7 +196,7 @@ arch-chroot /mnt /bin/bash -e <<EOF
 hwclock --systohc
 locale-gen >/dev/null
 useradd -m -G wheel -s /bin/bash "$USERNAME"
-systemctl enable NetworkManager.service cosmic-greeter.service >/dev/null 2>&1
+systemctl enable NetworkManager.service cosmic-greeter.service power-profiles-daemon.service ${BLUETOOTH:+bluetooth.service} >/dev/null 2>&1
 EOF
 printf '%s:%s\n' "$USERNAME" "$PASS1" | arch-chroot /mnt chpasswd
 unset PASS1 PASS2

@@ -8,7 +8,7 @@
 pkgname=lishkara-cosmic-applets
 _name=cosmic-applets
 pkgver=1.12.0
-pkgrel=5
+pkgrel=6
 pkgdesc='Applets for COSMIC Panel, with the Lishkara patches'
 arch=(x86_64)
 url=https://github.com/pop-os/cosmic-applets
@@ -26,6 +26,9 @@ depends=(
   libpulse
   libxkbcommon
   systemd-libs
+  # The battery applet reads the battery through UPower: without it the
+  # battery shows 0%.
+  upower
   util-linux
 )
 makedepends=(

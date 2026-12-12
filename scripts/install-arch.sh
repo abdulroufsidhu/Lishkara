@@ -83,7 +83,7 @@ if [ "${NEW_COSMIC:-0}" = 1 ]; then
     cosmic=$(pacman -Sgq cosmic | grep -vxE 'cosmic-(viewer|applets|osd|settings-daemon)')
     # shellcheck disable=SC2086
     sudo pacman -S --needed $cosmic mesa $(gpu_drivers) lishkara-cosmic-applets lishkara-cosmic-osd lishkara-cosmic-settings-daemon \
-        lishkara lishkara-viewer
+        lishkara lishkara-viewer dconf
 else
     if pacman -Q cosmic-viewer >/dev/null 2>&1; then
         echo "Lishkara Viewer takes the place of COSMIC's viewer: answer y when pacman asks to remove cosmic-viewer."
@@ -92,6 +92,12 @@ else
 fi
 if [ "${ENABLE_GREETER:-0}" = 1 ]; then
     sudo systemctl enable cosmic-greeter.service
+fi
+
+# Bluetooth: COSMIC's Bluetooth menu needs BlueZ, the Bluetooth service.
+if ls /sys/class/bluetooth/hci* >/dev/null 2>&1 && ! pacman -Q bluez >/dev/null 2>&1; then
+    sudo pacman -S --needed bluez bluez-utils
+    sudo systemctl enable --now bluetooth.service
 fi
 
 # Sound: lishkara-setup turns on Lishkara Sound Tuning, which needs EasyEffects.
