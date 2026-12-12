@@ -134,6 +134,24 @@ gpu_drivers() {
     echo "$drivers" | tr ' ' '\n' | sort -u | tr '\n' ' '
 }
 
+# Firmware: Arch's linux-firmware pulls in every vendor's, NVIDIA's included.
+# Graphics firmware only for the graphics this computer has; the rest (Wi-Fi,
+# Bluetooth, sound, USB devices) all, since adapters get plugged in later.
+firmware() {
+    local d fw="linux-firmware-intel linux-firmware-realtek linux-firmware-atheros \
+linux-firmware-mediatek linux-firmware-broadcom linux-firmware-cirrus linux-firmware-ti \
+linux-firmware-other"
+    for d in /sys/bus/pci/devices/*; do
+        case "$(cat "$d/class")" in 0x03*) ;; *) continue ;; esac
+        case "$(cat "$d/vendor")" in
+            0x1002) fw="$fw linux-firmware-amdgpu linux-firmware-radeon" ;;
+            0x10de) fw="$fw linux-firmware-nvidia" ;;
+        esac
+    done
+    grep -q AuthenticAMD /proc/cpuinfo && fw="$fw linux-firmware-amd"
+    echo "$fw" | tr ' ' '\n' | sort -u | tr '\n' ' '
+}
+
 say "3/6  Installing Arch, COSMIC and Lishkara (the long part)"
 cosmic=$(pacman -Sgq cosmic | grep -vxF -f <(tr ' ' '\n' <<< "$REPLACED"))
 ucode=""
@@ -143,7 +161,7 @@ bootpkgs=""
 [ $BOOT = bios ] && bootpkgs=grub
 # shellcheck disable=SC2086
 pacstrap -K -P /mnt \
-    base linux linux-firmware $ucode $bootpkgs sudo nano networkmanager zram-generator \
+    base linux $(firmware) $ucode $bootpkgs sudo nano networkmanager zram-generator \
     pipewire pipewire-pulse wireplumber \
     $cosmic mesa $(gpu_drivers) \
     lishkara lishkara-viewer lishkara-llama \
