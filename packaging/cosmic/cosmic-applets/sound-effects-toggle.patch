@@ -1,8 +1,8 @@
 diff --git i/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl w/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl
-index bb13bf4..143d3a5 100644
+index bb13bf4..0392e7f 100644
 --- i/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl
 +++ w/cosmic-applet-audio/i18n/en/cosmic_applet_audio.ftl
-@@ -1,6 +1,12 @@
+@@ -1,6 +1,13 @@
  output = Output
  input = Input
  show-media-controls = Show media controls on panel
@@ -11,12 +11,13 @@ index bb13bf4..143d3a5 100644
 +sound-goal-quality = Max quality
 +sound-goal-loud = Max volume
 +sound-goal-life = Max speaker life
++sound-goal-ears = Safest for ears
 +sound-tuning = Sound tuning…
  sound-settings = Sound Settings...
  disconnected = PulseAudio Disconnected
  no-device = No device selected
 diff --git i/cosmic-applet-audio/src/lib.rs w/cosmic-applet-audio/src/lib.rs
-index 4d40a88..343f905 100644
+index 4d40a88..0fb294d 100644
 --- i/cosmic-applet-audio/src/lib.rs
 +++ w/cosmic-applet-audio/src/lib.rs
 @@ -90,6 +90,15 @@ pub struct Audio {
@@ -132,7 +133,7 @@ index 4d40a88..343f905 100644
              Message::ToggleMediaControlsInTopPanel(enabled) => {
                  self.config.show_media_controls_in_top_panel = enabled;
                  if let Ok(helper) =
-@@ -934,19 +1003,65 @@ impl cosmic::Application for Audio {
+@@ -934,19 +1003,70 @@ impl cosmic::Application for Audio {
                  .padding(menu_control_padding()),
              );
          }
@@ -154,7 +155,12 @@ index 4d40a88..343f905 100644
 +            .as_deref()
 +            .filter(|_| self.sound_effects == Some(true))
 +            .map(|current| {
-+                column(SOUND_GOALS.iter().map(|&id| {
++                // The goals this device has (headphones have no speaker life).
++                let offered = SOUND_GOALS.iter().copied().filter(|id| {
++                    self.sound_goal_names.is_empty()
++                        || self.sound_goal_names.iter().any(|(g, _)| g == id)
++                });
++                column(offered.map(|id| {
 +                    let mark: Element<'_, Message> = if current == id {
 +                        icon::from_name("object-select-symbolic").size(16).into()
 +                    } else {
@@ -202,7 +208,7 @@ index 4d40a88..343f905 100644
          .align_x(Alignment::Start)
          .padding([8, 0]);
  
-@@ -996,3 +1111,72 @@ fn revealer_head(
+@@ -996,3 +1116,73 @@ fn revealer_head(
          .apply(menu_button)
          .on_press(toggle)
  }
@@ -235,7 +241,7 @@ index 4d40a88..343f905 100644
 +}
 +
 +/// Lishkara: the goals, as `lishkara-sound goal` names them.
-+const SOUND_GOALS: [&str; 4] = ["bass", "quality", "loud", "life"];
++const SOUND_GOALS: [&str; 5] = ["bass", "quality", "loud", "life", "ears"];
 +
 +/// Lishkara: a goal's name in the menu.
 +fn sound_goal_label(goal: &str) -> String {
@@ -243,6 +249,7 @@ index 4d40a88..343f905 100644
 +        "bass" => fl!("sound-goal-bass"),
 +        "quality" => fl!("sound-goal-quality"),
 +        "loud" => fl!("sound-goal-loud"),
++        "ears" => fl!("sound-goal-ears"),
 +        _ => fl!("sound-goal-life"),
 +    }
 +}

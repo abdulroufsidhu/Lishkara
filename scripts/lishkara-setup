@@ -105,8 +105,8 @@ sound() {
         sed '/^\[Desktop Entry\]/a NoDisplay=true' "$f" > "$apps/$(basename "$f")"
     done
     echo "  On, tuned for: $("$BINDIR/lishkara-sound-tuning" device 2>/dev/null | head -1)."
-    echo "  Choose Max bass, Max quality, Max volume or Max speaker life in Lishkara Sound"
-    echo "  Tuning or the sound menu of the panel."
+    echo "  Choose Max bass, Max quality, Max volume, Max speaker life or Safest for ears"
+    echo "  in Lishkara Sound Tuning or the sound menu of the panel."
 }
 
 # Turn a feature switch in the config on or off, keeping its comments.

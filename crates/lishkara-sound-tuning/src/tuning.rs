@@ -41,7 +41,7 @@ pub struct Tuning {
 pub const BAND_GAIN: (f32, f32) = (-6.0, 6.0);
 pub const BASS: (f32, f32) = (0.0, 10.0);
 pub const BOOST: (f32, f32) = (0.0, 9.0);
-pub const CEILING: (f32, f32) = (-6.0, -0.5);
+pub const CEILING: (f32, f32) = (-12.0, -0.5);
 
 pub fn low_cut_range(class: Class) -> (f32, f32) {
     match class {
@@ -121,12 +121,17 @@ impl State {
     }
 
     fn goal(&self, d: &Device) -> String {
-        self.0
+        let goal = self
+            .0
             .get(&d.key())
             .or_else(|| self.0.get(&format!("kind:{}", d.class.id())))
             .cloned()
-            .or_else(|| (d.class == Class::Speakers).then(old_goal).flatten())
-            .unwrap_or_else(|| "quality".into())
+            .or_else(|| (d.class == Class::Speakers).then(old_goal).flatten());
+        match goal.as_deref() {
+            Some("custom") => "custom".into(),
+            Some(g) => profile::fit(d.class, g).unwrap_or("quality").into(),
+            None => "quality".into(),
+        }
     }
 
     fn set(&mut self, d: &Device, goal: &str) {
@@ -148,9 +153,18 @@ pub fn goal(d: &Device) -> String {
 pub fn apply(d: &Device, goal: Option<&str>) -> Result<String> {
     let mut state = State::load();
     let goal = goal.map_or_else(|| state.goal(d), str::to_string);
-    if goal != "custom" && !profile::GOALS.contains(&goal.as_str()) {
-        bail!("no goal called {goal} (bass, quality, loud, life)");
-    }
+    let goal = if goal == "custom" {
+        goal
+    } else {
+        match profile::fit(d.class, &goal) {
+            Some(g) => g.to_string(),
+            None => bail!(
+                "no goal called {goal} for {} ({})",
+                d.name(),
+                profile::goals(d.class).join(", ")
+            ),
+        }
+    };
     let path = preset_path(d);
     // Custom keeps the hand-made preset, if there is one.
     if goal != "custom" || !path.exists() {

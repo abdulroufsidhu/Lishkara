@@ -32,7 +32,20 @@ Every device gets the same chain, set by its goal:
 | **Max bass** | Lower cut, +3.5 dB at 180 Hz, twice the bass enhancer (built-in); +3 dB at 64 Hz (external) | +3 to +4 dB from 32 to 125 Hz |
 | **Max quality** | A gentle correction (built-in), flat (external) | Flat: as recorded, with only the limiter |
 | **Max volume** | +6 dB into the limiter: about as loud as 150% volume, with the loud parts held under the limit instead of clipped | The same |
-| **Max speaker life** / **Max hearing safety** | Higher cut, no bass boost, the limiter at −3 dB | The limiter at −6 dB |
+| **Max speaker life** | Higher cut, no bass boost, the limiter at −3 dB | Not offered: nothing to spare |
+| **Safest for ears** | Built-in: cut 20 Hz higher, −2.5 dB at 4 kHz, the limiter at −6 dB. External: −2.5 dB at 4 kHz, the limiter at −8 dB | −3 dB at 4 kHz (−1.5 dB at 2 and 8 kHz), the limiter at −12 dB |
+
+**Safest for ears** works on the two things that hurt hearing. Sudden loud
+sounds (an explosion in a film, a notification at full level) are held far
+under full level by the limiter, while quiet and normal sound keeps its
+level, so you don't turn the volume up to make up for it. And the range
+the ear is most sensitive to and tires first in, about 2 to 5 kHz (the ear
+canal resonates near 3 kHz), is softened, so long listening is less
+fatiguing. It's tuned to the device: headphones, right at the ear, are held
+lowest; external speakers less; the built-in speakers least, and also keep
+a cut above Max quality's to stay clean (harsh, straining speakers are
+tiring too). It doesn't measure loudness at your ear, and it isn't a
+substitute for keeping the volume moderate.
 
 Each device keeps its own goal. A device used for the first time starts
 with the goal last chosen for its kind (speakers, headphones, other), or
@@ -53,7 +66,7 @@ tuning is based on.
 | A woofer | the sound chip's controls (`Bass Speaker` in `/proc/asound/card*/codec#*`) | 30 Hz lower (80 Hz at the lowest) |
 
 The other goals move it: Max bass 10 Hz lower, Max volume 20 Hz higher, Max
-speaker life 40 Hz higher. The model table is `SPEAKER_MODELS` in
+speaker life 40 Hz higher, Safest for ears 20 Hz higher. The model table is `SPEAKER_MODELS` in
 `crates/lishkara-sound-tuning/src/profile.rs`; tunings for more models are
 welcome.
 
@@ -74,11 +87,11 @@ Lishkara Sound Tuning's window follows the device too.
 
 - **Lishkara Sound Tuning** (in the app launcher, or *Sound tuning…* in the
   panel's sound menu): the device and what its tuning is based on, and the
-  four goals as cards, the current one highlighted. Choosing one also turns
+  goals as cards (five; four for headphones), the current one highlighted. Choosing one also turns
   the sound effects on.
 - **COSMIC:** the sound menu on the panel. With **Sound effects** on, the
   goals for the device playing are listed; the current one has a check mark.
-- **Anywhere:** `lishkara-sound goal bass` (or `quality`, `loud`, `life`);
+- **Anywhere:** `lishkara-sound goal bass` (or `quality`, `loud`, `life`, `ears`);
   `lishkara-sound goal` prints the current one, `lishkara-sound-tuning
   device` the device and what its tuning is based on.
 
@@ -93,7 +106,7 @@ hand:
 | Low cut | 80–250 Hz (speakers), 20–250 Hz (others) | Nothing below it is played |
 | Bass enhancer | off–10 | |
 | Loudness | 0 to +9 dB | Into the limiter |
-| Ceiling | −6 to −0.5 dB | The limiter's limit |
+| Ceiling | −12 to −0.5 dB | The limiter's limit |
 | Equalizer | −6 to +6 dB a band | The bands of the goal it started from |
 
 The ranges stop short of what could harm the speakers, the limiter can't be

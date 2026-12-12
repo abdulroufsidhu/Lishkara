@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Lishkara Sound Tuning: better, safe sound from whatever is playing it.
 //!
-//! The first page offers four goals for the output device in use (Max bass,
-//! Max quality, Max volume and Max speaker life, or Max hearing safety for
-//! headphones), tuned to that device (`profile`). Advanced changes the
+//! The first page offers the goals for the output device in use (Max bass,
+//! Max quality, Max volume, Max speaker life but not for headphones, and
+//! Safest for ears), tuned to that device (`profile`). Advanced changes the
 //! tuning by hand, with the live sound drawn behind the controls: on top as
 //! the apps play it, below as it leaves for the device.
 //!
@@ -32,7 +32,6 @@ use cosmic::widget::{self, settings, text};
 use cosmic::{ApplicationExt, Element, theme};
 
 use device::{Class, Device};
-use profile::GOALS;
 use tuning::Tuning;
 use wave::Wave;
 
@@ -43,7 +42,7 @@ fn main() -> std::process::ExitCode {
         Some("goals") => Some(
             device::current()
                 .map(|d| {
-                    for id in GOALS {
+                    for &id in profile::goals(d.class) {
                         println!("{id}\t{}", profile::goal_text(d.class, id).0);
                     }
                 })
@@ -420,23 +419,19 @@ impl App {
             profile::basis(d)
         )));
 
-        let card = |i: usize| self.goal_card(i);
-        page = page.push(
-            widget::column::with_capacity(2)
-                .spacing(space.space_s)
-                .push(
-                    widget::row::with_capacity(2)
-                        .spacing(space.space_s)
-                        .push(card(0))
-                        .push(card(1)),
-                )
-                .push(
-                    widget::row::with_capacity(2)
-                        .spacing(space.space_s)
-                        .push(card(2))
-                        .push(card(3)),
-                ),
-        );
+        // The goals, two to a row; one left over keeps half the width.
+        let mut grid = widget::column::with_capacity(3).spacing(space.space_s);
+        for pair in profile::goals(d.class).chunks(2) {
+            let mut row = widget::row::with_capacity(2).spacing(space.space_s);
+            for &id in pair {
+                row = row.push(self.goal_card(id));
+            }
+            if pair.len() == 1 {
+                row = row.push(widget::space::horizontal().width(Length::Fill));
+            }
+            grid = grid.push(row);
+        }
+        page = page.push(grid);
 
         if self.goal.as_deref() == Some("custom") {
             page = page.push(text::caption(
@@ -467,8 +462,7 @@ impl App {
         .into()
     }
 
-    fn goal_card(&self, i: usize) -> Element<'_, Msg> {
-        let id = GOALS[i];
+    fn goal_card(&self, id: &'static str) -> Element<'_, Msg> {
         let class = self.device.as_ref().map_or(Class::Speakers, |d| d.class);
         let (name, about) = profile::goal_text(class, id);
         let selected = self.goal.as_deref() == Some(id);

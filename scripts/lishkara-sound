@@ -7,7 +7,7 @@
 #   lishkara-sound status    prints on, off or unavailable (exit 0 only when on)
 #   lishkara-sound on | off | toggle
 #   lishkara-sound goal      prints the goal of the device playing (or custom)
-#   lishkara-sound goal bass | quality | loud | life
+#   lishkara-sound goal bass | quality | loud | life | ears
 #                            tune the device playing for that goal
 #   lishkara-sound goals     the goals for this device: id, a tab, its name
 #
@@ -67,5 +67,5 @@ case "${1:-status}" in
     toggle) if status >/dev/null; then off; status || true; else on; status; fi ;;
     goal) tuner goal ${2:+"$2"} ;;
     goals) tuner goals ;;
-    *) echo "usage: lishkara-sound [status|on|off|toggle|goals|goal [bass|quality|loud|life]]" >&2; exit 2 ;;
+    *) echo "usage: lishkara-sound [status|on|off|toggle|goals|goal [bass|quality|loud|life|ears]]" >&2; exit 2 ;;
 esac

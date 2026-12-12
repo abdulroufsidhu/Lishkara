@@ -2,7 +2,7 @@
 Type=Application
 Name=Lishkara Sound Tuning
 GenericName=Speaker tuning
-Comment=Better, safer sound from the laptop speakers: Max bass, Max quality, Max volume or Max speaker life
+Comment=Better, safer sound for the speakers and headphones: Max bass, Max quality, Max volume, Max speaker life or Safest for ears
 Keywords=sound;audio;speaker;equalizer;EQ;bass;loudness;limiter;easyeffects;
 Exec=@BINDIR@/lishkara-sound-tuning
 Icon=audio-speakers

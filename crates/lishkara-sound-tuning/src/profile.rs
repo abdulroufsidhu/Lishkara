@@ -11,7 +11,27 @@ use crate::device::{Class, Device};
 use crate::tuning::Tuning;
 
 /// The goals, as `lishkara-sound goal` names them.
-pub const GOALS: [&str; 4] = ["bass", "quality", "loud", "life"];
+pub const GOALS: [&str; 5] = ["bass", "quality", "loud", "life", "ears"];
+
+/// The goals offered for a kind of device: headphones have no speakers to
+/// spare, so no Max speaker life.
+pub fn goals(class: Class) -> &'static [&'static str] {
+    match class {
+        Class::Headphones => &["bass", "quality", "loud", "ears"],
+        _ => &GOALS,
+    }
+}
+
+/// `goal` as it applies to a kind of device: headphones' old "life" (Max
+/// hearing safety) is now Safest for ears. `None` if there's no such goal.
+pub fn fit(class: Class, goal: &str) -> Option<&'static str> {
+    let goal = if class == Class::Headphones && goal == "life" {
+        "ears"
+    } else {
+        goal
+    };
+    goals(class).iter().copied().find(|g| *g == goal)
+}
 
 /// Built-in speakers tuned by ear on that model: (model name, Max quality's
 /// low cut in Hz). Matched against the start of the model's name.
@@ -30,8 +50,13 @@ pub fn goal_text(class: Class, goal: &str) -> (&'static str, &'static str) {
             "About as loud as 150% volume, with the peaks held under the limit.",
         ),
         (Class::Headphones, _) => (
-            "Max hearing safety",
-            "Holds everything well under full level, kindest to your ears.",
+            "Safest for ears",
+            "Sudden loud sounds held far down, and the sharp highs that tire \
+             the ear softened.",
+        ),
+        (_, "ears") => (
+            "Safest for ears",
+            "Loud peaks held down and harsh highs softened, for long listening.",
         ),
         (_, "bass") => (
             "Max bass",
@@ -127,6 +152,14 @@ fn speakers(cut: f32, goal: &str) -> Tuning {
             boost: 6.0,
             ceiling: -1.0,
         },
+        // The ear is most sensitive, and tires first, around 2 to 5 kHz.
+        "ears" => Tuning {
+            low_cut: cut + 20.0,
+            bands: bands(&SPEAKER_BANDS, &[1.0, 0.5, -0.5, -1.5, -2.5, -1.0, 0.0]),
+            bass: 2.0,
+            boost: 0.0,
+            ceiling: -6.0,
+        },
         "life" => Tuning {
             low_cut: cut + 40.0,
             bands: bands(&SPEAKER_BANDS, &[0.0, 0.0, -1.0, 0.0, 1.0, 1.5, 1.0]),
@@ -153,7 +186,12 @@ fn headphones(goal: &str) -> Tuning {
             -1.0,
         ),
         "loud" => (flat, 6.0, -1.0),
-        "life" => (flat, 0.0, -6.0),
+        // Right at the ear: peaks held lowest, and less of 2 to 8 kHz.
+        "ears" | "life" => (
+            [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.5, -3.0, -1.5, 0.0],
+            0.0,
+            -12.0,
+        ),
         _ => (flat, 0.0, -1.0),
     };
     Tuning {
@@ -177,6 +215,12 @@ fn external(goal: &str) -> Tuning {
         ),
         "loud" => (40.0, flat, 6.0, -1.0),
         "life" => (80.0, flat, 0.0, -3.0),
+        "ears" => (
+            40.0,
+            [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, -2.5, -1.0, 0.0],
+            0.0,
+            -8.0,
+        ),
         _ => (40.0, flat, 0.0, -1.0),
     };
     Tuning {
@@ -231,6 +275,24 @@ mod tests {
         d.class = Class::Headphones;
         let t = tuning(&d, "quality");
         assert!(t.bands.iter().all(|b| b.1 == 0.0) && t.bass == 0.0 && t.low_cut == 20.0);
-        assert_eq!(goal_text(Class::Headphones, "life").0, "Max hearing safety");
+        assert_eq!(fit(Class::Headphones, "life"), Some("ears"));
+        assert_eq!(goal_text(Class::Headphones, "ears").0, "Safest for ears");
+    }
+
+    #[test]
+    fn safest_for_ears_is_tuned_to_the_device() {
+        let speakers = speakers_of("ThinkPad T480s", "laptop", false);
+        let mut phones = speakers.clone();
+        phones.class = Class::Headphones;
+        let s = tuning(&speakers, "ears");
+        let h = tuning(&phones, "ears");
+        // Headphones are at the ear: held lower than speakers.
+        assert!(h.ceiling < s.ceiling && s.ceiling <= -6.0);
+        // The speakers stay protected: a cut above Max quality's.
+        assert_eq!(s.low_cut, 140.0);
+        // Less of the range the ear tires in, on both.
+        for t in [&s, &h] {
+            assert!(t.bands.iter().any(|b| b.0 == 4000.0 && b.1 <= -2.5));
+        }
     }
 }
