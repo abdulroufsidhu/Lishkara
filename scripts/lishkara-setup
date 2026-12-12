@@ -4,7 +4,7 @@
 # Set up Lishkara for the current user, with a few plain questions:
 # COSMIC panel buttons and shortcuts, which AI features to use, when to
 # download their models, Lishkara Viewer as the picture viewer, and better
-# sound from laptop speakers.
+# sound for the speakers and each headphone or device (Lishkara Sound Tuning).
 # Run it again any time to change the answers.
 #
 #   lishkara-setup                  ask
@@ -70,35 +70,32 @@ desktop() {
     fi
 }
 
-# Laptop speakers: EasyEffects with one of Lishkara's goals (lishkara-sound
-# goal; presets in data/audio/easyeffects): a low cut tuned to the computer so
-# the small speakers don't strain on bass they can't play, a bass enhancer, a
-# gentle EQ, and a limiter last that holds everything under full level, so
-# nothing reaches them clipped. Loaded by EasyEffects whenever the built-in
-# speakers play; headphones and Bluetooth are left alone.
-speakers() {
+# Sound: Lishkara Sound Tuning (EasyEffects underneath) tunes each output
+# device on its own: the built-in speakers to the computer (a low cut so they
+# don't strain on bass they can't play, a bass enhancer, a gentle EQ),
+# headphones and other devices for themselves, and always a limiter last, so
+# nothing is played clipped. A user service tunes each device as it starts
+# playing (lishkara-sound-watch.service). Docs: docs/sound.md
+sound() {
     command -v easyeffects >/dev/null 2>&1 && command -v pactl >/dev/null 2>&1 || return 0
-    LC_ALL=C pactl list sinks | grep -q '^\t\tanalog-output-speaker:' || return 0
+    [ -x "$BINDIR/lishkara-sound-tuning" ] || return 0
 
     echo
-    ask "Better sound from the laptop speakers (EasyEffects, with a limiter that keeps them safe)?" y || return 0
-    goal=quality
-    if ask "  Louder? About like 150% volume, with the loud parts held under the limit" n; then
-        goal=loud
-    fi
-    "$BINDIR/lishkara-sound" goal "$goal" >/dev/null
-    preset="Lishkara Speakers"
+    ask "Better, safe sound, tuned for the speakers and for each headphone or device you use (Lishkara Sound Tuning)?" y || return 0
 
-    # Start with the session (the same file EasyEffects' own setting writes).
+    # EasyEffects starts with the session (the file its own setting writes).
     auto="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
     mkdir -p "$auto"
     printf '[Desktop Entry]\nName=Easy Effects\nComment=Easy Effects Service\nExec=easyeffects --hide-window --service-mode\nIcon=com.github.wwmm.easyeffects\nStartupNotify=false\nTerminal=false\nType=Application\nX-GNOME-Autostart-Phase=Application\n' \
         > "$auto/com.github.wwmm.easyeffects.desktop"
-    if pgrep -u "$(id -u)" -x easyeffects >/dev/null 2>&1; then
-        easyeffects -l "$preset" >/dev/null 2>&1 || true
-    else
-        setsid easyeffects --hide-window --service-mode >/dev/null 2>&1 < /dev/null &
-    fi
+    pgrep -u "$(id -u)" -x easyeffects >/dev/null 2>&1 \
+        || setsid easyeffects --hide-window --service-mode >/dev/null 2>&1 < /dev/null &
+
+    # Tune the device playing now; the service tunes the others as they play.
+    "$BINDIR/lishkara-sound-tuning" goal >/dev/null 2>&1 || true
+    systemctl --user daemon-reload 2>/dev/null || true
+    systemctl --user enable --now lishkara-sound-watch.service >/dev/null 2>&1 || true
+
     # Lishkara Sound Tuning is the face of EasyEffects: keep EasyEffects' own
     # window out of the app launcher (it still runs, without a window).
     apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
@@ -107,8 +104,9 @@ speakers() {
         mkdir -p "$apps"
         sed '/^\[Desktop Entry\]/a NoDisplay=true' "$f" > "$apps/$(basename "$f")"
     done
-    echo "  On for the laptop speakers. Choose Max bass, Max quality, Max volume or Max speaker"
-    echo "  life in Lishkara Sound Tuning or the sound menu of the panel."
+    echo "  On, tuned for: $("$BINDIR/lishkara-sound-tuning" device 2>/dev/null | head -1)."
+    echo "  Choose Max bass, Max quality, Max volume or Max speaker life in Lishkara Sound"
+    echo "  Tuning or the sound menu of the panel."
 }
 
 # Turn a feature switch in the config on or off, keeping its comments.
@@ -206,7 +204,7 @@ for dir in /usr/share/applications "${XDG_DATA_HOME:-$HOME/.local/share}/applica
     fi
 done
 
-speakers
+sound
 
 reload
 echo

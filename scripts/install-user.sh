@@ -30,6 +30,7 @@ done
 mkdir -p "$UNITDIR" "$DBUSDIR"
 sed "s|@BINDIR@|$BINDIR|g" data/systemd/lishkara-assistd.service.in > "$UNITDIR/lishkara-assistd.service"
 sed "s|@BINDIR@|$BINDIR|g" data/systemd/lishkara-models-sync.service.in > "$UNITDIR/lishkara-models-sync.service"
+sed "s|@BINDIR@|$BINDIR|g" data/systemd/lishkara-sound-watch.service.in > "$UNITDIR/lishkara-sound-watch.service"
 install -m644 data/systemd/lishkara-models-sync.timer "$UNITDIR/lishkara-models-sync.timer"
 sed "s|@BINDIR@|$BINDIR|g" data/dbus/io.github.abdulroufsidhu.Lishkara.Assist.service.in \
     > "$DBUSDIR/io.github.abdulroufsidhu.Lishkara.Assist.service"
@@ -68,7 +69,6 @@ SETUPDIR="${XDG_DATA_HOME:-$HOME/.local/share}/lishkara/setup"
 install -Dm755 scripts/panel-applet.sh "$SETUPDIR/panel-applet.sh"
 install -Dm644 data/cosmic/shortcuts-custom.ron.in "$SETUPDIR/shortcuts-custom.ron.in"
 install -Dm644 data/config/lishkara.toml "$SETUPDIR/lishkara.toml"
-install -Dm644 -t "$SETUPDIR/easyeffects" data/audio/easyeffects/*.json
 "$BINDIR/lishkara-setup" --desktop-only
 
 echo "Installed to $BINDIR. Choose the AI features and download their models: lishkara-setup"

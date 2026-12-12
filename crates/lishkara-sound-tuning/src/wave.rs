@@ -73,26 +73,3 @@ impl Drop for Wave {
         let _ = self.child.wait();
     }
 }
-
-/// The sinks to listen to: (EasyEffects' input, the built-in speakers).
-pub fn sinks() -> Option<(String, String)> {
-    let out = Command::new("pactl")
-        .env("LC_ALL", "C")
-        .args(["list", "sinks"])
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
-    let text = String::from_utf8_lossy(&out.stdout);
-    let mut name = "";
-    let mut speakers = None;
-    let mut effects = false;
-    for line in text.lines() {
-        if let Some(n) = line.strip_prefix("\tName: ") {
-            name = n.trim();
-            effects |= name == "easyeffects_sink";
-        } else if line.starts_with("\t\tanalog-output-speaker:") && speakers.is_none() {
-            speakers = Some(name.to_string());
-        }
-    }
-    effects.then_some(("easyeffects_sink".to_string(), speakers?))
-}

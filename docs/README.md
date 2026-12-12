@@ -23,7 +23,7 @@ behind them are recorded separately in [`decisions/`](decisions/).
 | [clipboard.md](clipboard.md) | Clipboard history (Super+V), text in copied images, Live Text |
 | [agents.md](agents.md) | AI coding agents (Claude Code, Codex, DeepSeek, …) in COSMIC: panel menu, Super+Shift+A, plan limits, crash help |
 | [install.md](install.md) | Installing: Arch packages and `install-arch.sh`, `lishkara-setup`'s questions, from a checkout |
-| [sound.md](sound.md) | Lishkara Sound Tuning: laptop speaker goals (Max bass, quality, volume, speaker life) and Advanced, always with a limiter that keeps the speakers safe |
+| [sound.md](sound.md) | Lishkara Sound Tuning: goals (Max bass, quality, volume, speaker life) tuned to each output device as it plays, Advanced, and a limiter that keeps them safe |
 | [viewer.md](viewer.md) | Lishkara Viewer: COSMIC's image viewer with Live Text and Enhance, installed next to COSMIC's |
 | [livetext.md](livetext.md) | Live Text: select the text in any picture, in Lishkara Viewer and the clipboard |
 | [enhance.md](enhance.md) | Enhance in Lishkara Viewer: auto fix, upscaling, subject, eraser, on this computer |

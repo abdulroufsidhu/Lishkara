@@ -6,9 +6,10 @@
 #
 #   lishkara-sound status    prints on, off or unavailable (exit 0 only when on)
 #   lishkara-sound on | off | toggle
-#   lishkara-sound goal      prints the laptop speakers' goal (nothing if unset)
+#   lishkara-sound goal      prints the goal of the device playing (or custom)
 #   lishkara-sound goal bass | quality | loud | life
-#                            tune the laptop speakers for that goal
+#                            tune the device playing for that goal
+#   lishkara-sound goals     the goals for this device: id, a tab, its name
 #
 # Off is EasyEffects' global bypass: the sound passes through untouched, and
 # EasyEffects keeps running, so on is instant.
@@ -46,68 +47,12 @@ off() {
     easyeffects -b 1 >/dev/null 2>&1
 }
 
-# --- Goals for the laptop speakers -----------------------------------------
-# Each goal is a preset template (data/audio/easyeffects/GOAL.json); every one
-# ends in a limiter, so none can drive the speakers past full level. What's
-# tuned to the computer is the low cut (@HIPASS@): the frequency below which
-# the speakers get nothing, since they can't play it and only strain on it.
-# Smaller speakers (tablets, convertibles) get a higher one.
-BINDIR="$(cd "$(dirname "$0")" && pwd)"
-if [ "$BINDIR" = /usr/bin ]; then
-    SHARE=/usr/share/lishkara/setup
-else
-    SHARE="${XDG_DATA_HOME:-$HOME/.local/share}/lishkara/setup"
-fi
-GOAL_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/lishkara/sound-goal"
-PRESET="Lishkara Speakers"
-
-cutoff() {
-    case "$1" in
-        bass) hz=110 ;; quality) hz=120 ;; loud) hz=140 ;; life) hz=160 ;;
-    esac
-    # The kind of computer (SMBIOS chassis type).
-    case "$(cat /sys/class/dmi/id/chassis_type 2>/dev/null)" in
-        30|31|32) hz=$((hz + 40)) ;;   # tablet, convertible, detachable
-        13) hz=$((hz - 20)) ;;         # all-in-one: bigger speakers
-    esac
-    echo "$hz"
-}
-
-goal() {
-    case "$1" in bass|quality|loud|life) ;; *)
-        echo "usage: lishkara-sound goal [bass|quality|loud|life]" >&2; exit 2 ;;
-    esac
-    template="$SHARE/easyeffects/$1.json"
-    [ -r "$template" ] || { echo "Missing $template." >&2; exit 1; }
-    data="${XDG_DATA_HOME:-$HOME/.local/share}/easyeffects"
-    mkdir -p "$data/output" "$data/autoload/output" "$(dirname "$GOAL_FILE")"
-    sed "s/@HIPASS@/$(cutoff "$1").0/g" "$template" > "$data/output/$PRESET.json"
-
-    # Load it whenever the built-in speakers play (EasyEffects keys this by
-    # the sink and its port's description); headphones are left alone.
-    sinks=$(LC_ALL=C pactl list sinks 2>/dev/null || true)
-    sink=$(printf '%s\n' "$sinks" | awk '/^\tName:/ {n=$2} /^\t\tanalog-output-speaker:/ {print n; exit}')
-    if [ -n "$sink" ]; then
-        route=$(printf '%s\n' "$sinks" | sed -n 's/^\t\tanalog-output-speaker: \(.*\) (type:.*/\1/p' | head -1)
-        desc=$(printf '%s\n' "$sinks" | awk -v s="$sink" '/^\tName:/ {n=$2} n==s && /^\tDescription:/ {sub(/^\tDescription: /,""); print; exit}')
-        printf '{\n    "device": "%s",\n    "device-description": "%s",\n    "device-profile": "%s",\n    "preset-name": "%s"\n}\n' \
-            "$sink" "$desc" "$route" "$PRESET" > "$data/autoload/output/$sink:$(echo "$route" | tr / _).json"
-    fi
-    echo "$1" > "$GOAL_FILE"
-    if running; then easyeffects -l "$PRESET" >/dev/null 2>&1 || true; fi
-    echo "$1"
-}
-
-# The goal set, or the one matching the presets earlier versions set up
-# (Laptop Speakers, Laptop Speakers Loud); nothing when there's neither.
-current_goal() {
-    if [ -s "$GOAL_FILE" ]; then cat "$GOAL_FILE"; return; fi
-    autoload="${XDG_DATA_HOME:-$HOME/.local/share}/easyeffects/autoload/output"
-    preset=$(sed -n 's/.*"preset-name": "\(Laptop Speakers[^"]*\)".*/\1/p' "$autoload"/*.json 2>/dev/null | head -1)
-    case "$preset" in
-        "Laptop Speakers") echo quality ;;
-        "Laptop Speakers Loud") echo loud ;;
-    esac
+# Goals: what the device playing is tuned for. Lishkara Sound Tuning does the
+# work (lishkara-sound-tuning goal), tuning each device on its own.
+tuner() {
+    command -v lishkara-sound-tuning >/dev/null 2>&1 \
+        || { echo "Lishkara Sound Tuning isn't installed." >&2; exit 2; }
+    lishkara-sound-tuning "$@"
 }
 
 command -v easyeffects >/dev/null 2>&1 || {
@@ -120,7 +65,7 @@ case "${1:-status}" in
     on) on; status ;;
     off) off; status || true ;;
     toggle) if status >/dev/null; then off; status || true; else on; status; fi ;;
-    goal)
-        if [ -n "${2:-}" ]; then goal "$2"; else current_goal; fi ;;
-    *) echo "usage: lishkara-sound [status|on|off|toggle|goal [bass|quality|loud|life]]" >&2; exit 2 ;;
+    goal) tuner goal ${2:+"$2"} ;;
+    goals) tuner goals ;;
+    *) echo "usage: lishkara-sound [status|on|off|toggle|goals|goal [bass|quality|loud|life]]" >&2; exit 2 ;;
 esac

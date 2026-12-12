@@ -1,13 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Lishkara Sound Tuning: better sound from the laptop speakers, kept safe.
+//! Lishkara Sound Tuning: better, safe sound from whatever is playing it.
 //!
-//! The first page offers four goals, each tuned to this computer by
-//! `lishkara-sound`: Max bass, Max quality, Max volume and Max speaker life.
-//! Advanced changes the tuning by hand, with the live sound drawn behind the
-//! controls: on top as the apps play it, below as it leaves for the speakers.
+//! The first page offers four goals for the output device in use (Max bass,
+//! Max quality, Max volume and Max speaker life, or Max hearing safety for
+//! headphones), tuned to that device (`profile`). Advanced changes the
+//! tuning by hand, with the live sound drawn behind the controls: on top as
+//! the apps play it, below as it leaves for the device.
+//!
+//! Without a window, it's what does the tuning (`lishkara-sound` and the
+//! COSMIC sound menu use it):
+//!
+//!   lishkara-sound-tuning goal [GOAL]   the device's goal; or tune it for GOAL
+//!   lishkara-sound-tuning goals         the goals for this device: id, tab, name
+//!   lishkara-sound-tuning device        the device, and what its tuning is based on
+//!   lishkara-sound-tuning watch         tune each device as it starts playing
+//!                                       (lishkara-sound-watch.service)
 //!
 //! EasyEffects does the sound work; this is Lishkara's face for it.
 
+mod device;
+mod profile;
 mod tuning;
 mod wave;
 
@@ -19,10 +31,58 @@ use cosmic::iced::{self, Alignment, Background, Border, Color, Length, Size, Sub
 use cosmic::widget::{self, settings, text};
 use cosmic::{ApplicationExt, Element, theme};
 
-use tuning::{GOALS, Tuning};
+use device::{Class, Device};
+use profile::GOALS;
+use tuning::Tuning;
 use wave::Wave;
 
-fn main() -> cosmic::iced::Result {
+fn main() -> std::process::ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let cli = match args.first().map(String::as_str) {
+        Some("goal") => Some(cli_goal(args.get(1).map(String::as_str))),
+        Some("goals") => Some(
+            device::current()
+                .map(|d| {
+                    for id in GOALS {
+                        println!("{id}\t{}", profile::goal_text(d.class, id).0);
+                    }
+                })
+                .ok_or_else(|| anyhow::anyhow!("no output device")),
+        ),
+        Some("device") => Some(
+            device::current()
+                .map(|d| {
+                    println!("{}\n{}", d.name(), profile::basis(&d));
+                })
+                .ok_or_else(|| anyhow::anyhow!("no output device")),
+        ),
+        Some("watch") => Some(tuning::watch()),
+        _ => None,
+    };
+    match cli {
+        Some(Ok(())) => std::process::ExitCode::SUCCESS,
+        Some(Err(e)) => {
+            eprintln!("lishkara-sound-tuning: {e:#}");
+            std::process::ExitCode::FAILURE
+        }
+        None => match window() {
+            Ok(()) => std::process::ExitCode::SUCCESS,
+            Err(_) => std::process::ExitCode::FAILURE,
+        },
+    }
+}
+
+/// `goal`: print the device's goal; `goal GOAL`: tune the device for it.
+fn cli_goal(goal: Option<&str>) -> anyhow::Result<()> {
+    let d = device::current().ok_or_else(|| anyhow::anyhow!("no output device"))?;
+    match goal {
+        Some(goal) => println!("{}", tuning::apply(&d, Some(goal))?),
+        None => println!("{}", tuning::goal(&d)),
+    }
+    Ok(())
+}
+
+fn window() -> cosmic::iced::Result {
     let settings = Settings::default()
         .size(Size::new(760.0, 680.0))
         .size_limits(iced::Limits::NONE.min_width(440.0).min_height(420.0));
@@ -42,8 +102,10 @@ enum Control {
 
 #[derive(Debug, Clone)]
 enum Msg {
-    /// What `lishkara-sound` reports: effects on/off/unavailable, the goal.
-    State(Option<bool>, Option<String>),
+    /// Effects on/off/unavailable, the device playing and its goal.
+    State(Option<bool>, Option<Device>, Option<String>),
+    /// Look again for the device playing.
+    Poll,
     Effects(bool),
     Goal(&'static str),
     /// A `lishkara-sound` command finished.
@@ -60,7 +122,8 @@ struct App {
     /// Sound effects on or off; `None` when EasyEffects isn't installed.
     effects: Option<bool>,
     goal: Option<String>,
-    device: String,
+    /// The device the sound goes to now.
+    device: Option<Device>,
     /// Advanced is open, with the tuning being changed.
     advanced: Option<Tuning>,
     /// Changed by hand and not saved yet (saved once the slider rests).
@@ -73,7 +136,7 @@ struct App {
     error: Option<String>,
 }
 
-/// Ask `lishkara-sound` for the current state, in the background.
+/// Look up the current state, in the background.
 fn refresh() -> Task<Msg> {
     cosmic::task::future(async {
         let state = tokio::task::spawn_blocking(|| {
@@ -82,11 +145,27 @@ fn refresh() -> Task<Msg> {
                 Ok("off") => Some(false),
                 _ => None,
             };
-            (on, tuning::current_goal())
+            let device = device::current();
+            let goal = device.as_ref().map(tuning::goal);
+            (on, device, goal)
         })
         .await
-        .unwrap_or((None, None));
-        Msg::State(state.0, state.1)
+        .unwrap_or((None, None, None));
+        Msg::State(state.0, state.1, state.2)
+    })
+}
+
+/// Tune `d` for `goal`, then turn the effects on to hear it.
+fn choose(d: Device, goal: &'static str) -> Task<Msg> {
+    cosmic::task::future(async move {
+        let result = tokio::task::spawn_blocking(move || {
+            tuning::apply(&d, Some(goal)).map_err(|e| format!("{e:#}"))?;
+            tuning::lishkara_sound(&["on"]).map_err(|e| e.to_string())?;
+            Ok(())
+        })
+        .await
+        .unwrap_or_else(|e| Err(e.to_string()));
+        Msg::Done(result)
     })
 }
 
@@ -124,7 +203,7 @@ impl cosmic::Application for App {
             core,
             effects: None,
             goal: None,
-            device: tuning::device(),
+            device: None,
             advanced: None,
             changed_at: None,
             waves: None,
@@ -149,10 +228,26 @@ impl cosmic::Application for App {
 
     fn update(&mut self, msg: Msg) -> Task<Msg> {
         match msg {
-            Msg::State(effects, goal) => {
+            Msg::State(effects, device, goal) => {
                 self.effects = effects;
-                self.goal = goal;
                 self.busy = false;
+                let other =
+                    device.as_ref().map(Device::key) != self.device.as_ref().map(Device::key);
+                self.device = device;
+                // While changing by hand, the goal shown stays "custom".
+                if self.changed_at.is_none() {
+                    self.goal = goal;
+                }
+                // Another device: Advanced shows its tuning instead.
+                if other && self.advanced.is_some() {
+                    self.changed_at = None;
+                    return self.update(Msg::Advanced(true));
+                }
+            }
+            Msg::Poll => {
+                if self.changed_at.is_none() && !self.busy {
+                    return refresh();
+                }
             }
             Msg::Effects(on) => {
                 self.effects = Some(on);
@@ -160,10 +255,13 @@ impl cosmic::Application for App {
                 return run(vec![vec![if on { "on" } else { "off" }]]);
             }
             Msg::Goal(goal) => {
+                let Some(d) = self.device.clone() else {
+                    return Task::none();
+                };
                 self.goal = Some(goal.to_string());
                 self.busy = true;
                 // Choosing a goal also turns the effects on, to hear it.
-                return run(vec![vec!["goal", goal], vec!["on"]]);
+                return choose(d, goal);
             }
             Msg::Done(result) => {
                 if let Err(e) = result {
@@ -171,17 +269,23 @@ impl cosmic::Application for App {
                 }
                 return refresh();
             }
-            Msg::Advanced(true) => match tuning::load() {
-                Ok(t) => {
-                    self.advanced = Some(t);
-                    self.waves = wave::sinks().and_then(|(effects, speakers)| {
-                        Some((Wave::start(&effects)?, Wave::start(&speakers)?))
-                    });
+            Msg::Advanced(true) => {
+                let Some(d) = self.device.clone() else {
+                    return Task::none();
+                };
+                // A device not tuned yet starts from its goal.
+                let tuned = tuning::load(&d).or_else(|_| {
+                    tuning::apply(&d, None)?;
+                    tuning::load(&d)
+                });
+                match tuned {
+                    Ok(t) => {
+                        self.advanced = Some(t);
+                        self.waves = Wave::start("easyeffects_sink").zip(Wave::start(&d.sink));
+                    }
+                    Err(e) => self.error = Some(format!("Couldn't read the tuning: {e:#}")),
                 }
-                Err(_) => {
-                    self.error = Some("Choose a goal first; Advanced starts from it.".to_string());
-                }
-            },
+            }
             Msg::Advanced(false) => {
                 self.save_now();
                 self.advanced = None;
@@ -208,11 +312,12 @@ impl cosmic::Application for App {
             Msg::Reset => {
                 self.changed_at = None;
                 self.busy = true;
-                let reload = cosmic::task::future(async {
-                    let _ = tokio::task::spawn_blocking(|| {
-                        tuning::lishkara_sound(&["goal", "quality"])
-                    })
-                    .await;
+                let Some(d) = self.device.clone() else {
+                    return Task::none();
+                };
+                let reload = cosmic::task::future(async move {
+                    let _ = tokio::task::spawn_blocking(move || tuning::apply(&d, Some("quality")))
+                        .await;
                     Msg::Advanced(true)
                 });
                 return Task::batch([reload, refresh()]);
@@ -237,10 +342,15 @@ impl cosmic::Application for App {
     }
 
     fn subscription(&self) -> Subscription<Msg> {
+        // Follow the output device as it changes.
+        let poll = iced::time::every(Duration::from_secs(2)).map(|_| Msg::Poll);
         if self.advanced.is_some() || self.changed_at.is_some() {
-            iced::time::every(Duration::from_millis(40)).map(|_| Msg::Tick)
+            Subscription::batch([
+                poll,
+                iced::time::every(Duration::from_millis(40)).map(|_| Msg::Tick),
+            ])
         } else {
-            Subscription::none()
+            poll
         }
     }
 
@@ -264,7 +374,8 @@ impl App {
     fn save_now(&mut self) {
         if self.changed_at.take().is_some()
             && let Some(t) = &self.advanced
-            && let Err(e) = tuning::save(t)
+            && let Some(d) = &self.device
+            && let Err(e) = tuning::save_custom(d, t)
         {
             self.error = Some(format!("Couldn't save the tuning: {e:#}"));
         }
@@ -290,24 +401,24 @@ impl App {
             settings::section().add(
                 settings::item::builder("Sound effects")
                     .description(
-                        "Lishkara's tuning for the laptop speakers. Off: the sound is left as \
-                         it is. Headphones and Bluetooth are never changed.",
+                        "Lishkara's tuning for the device playing: the speakers, headphones \
+                         or anything else, each tuned on its own. Off: the sound is left as \
+                         it is.",
                     )
                     .toggler(on, Msg::Effects),
             ),
         );
 
-        let speakers = self.goal.is_some();
-        page = page.push(text::heading(if speakers {
-            format!("Auto-tuned for this {}", self.device)
-        } else {
-            "No built-in speakers set up".to_string()
-        }));
-        if !speakers {
-            page = page.push(text::body(
-                "Lishkara tunes built-in laptop speakers. Choose a goal to set them up.",
-            ));
-        }
+        let Some(d) = &self.device else {
+            page = page.push(text::body("No output device found."));
+            return page.into();
+        };
+        page = page.push(text::heading(format!("Tuned for {}", d.name())));
+        page = page.push(text::caption(format!(
+            "Based on {}. Plug in headphones or connect another device and it gets a tuning \
+             of its own; this page follows it.",
+            profile::basis(d)
+        )));
 
         let card = |i: usize| self.goal_card(i);
         page = page.push(
@@ -335,13 +446,13 @@ impl App {
         page = page.push(
             widget::row::with_capacity(2)
                 .push(text::caption(
-                    "Every goal ends in a limiter, so none can push the speakers past full level.",
+                    "Every goal ends in a limiter, so none can push the sound past full level.",
                 ))
                 .push(widget::space::horizontal())
                 .push(
                     widget::button::standard("Advanced")
                         .trailing_icon(widget::icon::from_name("go-next-symbolic"))
-                        .on_press_maybe(speakers.then_some(Msg::Advanced(true))),
+                        .on_press(Msg::Advanced(true)),
                 )
                 .align_y(Alignment::Center)
                 .spacing(space.space_s),
@@ -357,7 +468,9 @@ impl App {
     }
 
     fn goal_card(&self, i: usize) -> Element<'_, Msg> {
-        let (id, name, about) = GOALS[i];
+        let id = GOALS[i];
+        let class = self.device.as_ref().map_or(Class::Speakers, |d| d.class);
+        let (name, about) = profile::goal_text(class, id);
         let selected = self.goal.as_deref() == Some(id);
         let space = theme::spacing();
         let mark: Element<Msg> = if selected {
@@ -432,13 +545,15 @@ impl App {
             )
         };
         let db = |v: f32| format!("{v:+.1} dB");
+        let class = self.device.as_ref().map_or(Class::Speakers, |d| d.class);
+        let name = self.device.as_ref().map(Device::name).unwrap_or_default();
 
         let speakers = settings::section()
-            .title("Speakers")
+            .title(name)
             .add(slider(
                 "Low cut".into(),
-                "The speakers get nothing below this. Higher is safer, lower has more bass.",
-                tuning::LOW_CUT,
+                "Nothing below this is played. Higher is safer, lower has more bass.",
+                tuning::low_cut_range(class),
                 5.0,
                 t.low_cut,
                 format!("{:.0} Hz", t.low_cut),
@@ -505,7 +620,7 @@ impl App {
             .push(widget::space::horizontal())
             .push(widget::button::standard("Reset to Max quality").on_press(Msg::Reset));
         let hint = if self.waves.is_none() {
-            "The live sound can't be shown: EasyEffects isn't running."
+            "The live sound can't be shown: EasyEffects isn't running. Changes are heard at once."
         } else if self.effects == Some(false) {
             "Sound effects are off, so both waves are the same. Turn them on to hear the tuning."
         } else {

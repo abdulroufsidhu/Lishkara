@@ -1,0 +1,12 @@
+[Unit]
+Description=Lishkara Sound Tuning: tune each output device as it starts playing
+Documentation=file:///usr/share/doc/lishkara/docs/sound.md
+After=pipewire-pulse.service
+
+[Service]
+ExecStart=@BINDIR@/lishkara-sound-tuning watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,106 +1,121 @@
-# Laptop speaker sound
+# Lishkara Sound Tuning
 
 Small laptop speakers sound thin, and turning the volume past 100% makes them
 distort: the computer amplifies digitally, the loud parts get cut flat
 (clipped), and clipped sound is both harsh and hard on small speakers.
 
-Lishkara's speaker goals fix both, with [EasyEffects](https://github.com/wwmm/easyeffects)
-(PipeWire effects). `lishkara-setup` offers them when the computer has
-built-in speakers; `install-arch.sh` installs EasyEffects and its plugins
+Lishkara Sound Tuning fixes both, and tunes every other output too:
+headphones, Bluetooth, HDMI and USB devices each get a tuning of their own.
+It works through [EasyEffects](https://github.com/wwmm/easyeffects) (PipeWire
+effects); Lishkara Sound Tuning is its face. `lishkara-setup` turns it on;
+`install-arch.sh` installs EasyEffects and its plugins
 (`easyeffects lsp-plugins-lv2 calf`) first.
 
-## What the presets do
+## The chain
 
-In order (the **Max quality** goal; the others differ as the table below says):
+Every device gets the same chain, set by its goal:
 
-1. **Low cut at 120 Hz.** Laptop speakers can't play lower, and pushing them
-   to only makes them strain and rattle. This is what keeps them safe.
-2. **Bass enhancer** (below the low cut). Adds overtones of the bass, which the ear
+1. **Low cut.** Nothing below it is played. Laptop speakers can't play deep
+   bass, and pushing them to only makes them strain and rattle: this is what
+   keeps them safe. Headphones keep everything you can hear (20 Hz).
+2. **Equalizer**, after lowering the level by its biggest boost, so the
+   boosts can't clip.
+3. **Bass enhancer** (speakers). Adds overtones of the bass, which the ear
    hears as the bass the speakers can't play.
-3. **Equalizer**, after −3 dB so its boosts can't clip:
-
-   | Hz | 250 | 500 | 1k | 2k | 4k | 8k | 16k |
-   |---|---|---|---|---|---|---|---|
-   | dB | +2 | +1 | −1 | 0 | +1 | +1.5 | +1 |
-
-4. **Limiter, last.** Holds everything 1 dB under full level, so nothing
-   reaches the speakers clipped, at any volume.
-
-Tuned on a ThinkPad T480s; a starting point for other laptops, to adjust by
-ear in Easy Effects.
+4. **Limiter, last.** Holds everything under full level (1 dB or more), so
+   nothing reaches the device clipped, at any volume.
 
 ## Goals
 
-Choose what the speakers are tuned for:
-
-| Goal | Low cut | Differences from Max quality |
+| Goal | Built-in and external speakers | Headphones |
 |---|---|---|
-| **Max bass** | 110 Hz | +3.5 dB at 180 Hz, twice the bass enhancer, −5 dB in for headroom |
-| **Max quality** | 120 Hz | The above |
-| **Max volume** | 140 Hz | +6 dB into the limiter: about as loud as 150% volume, with the loud parts held under the limit instead of clipped |
-| **Max speaker life** | 160 Hz | No bass boost or enhancer, −6 dB in, the limiter at −3 dB |
+| **Max bass** | Lower cut, +3.5 dB at 180 Hz, twice the bass enhancer (built-in); +3 dB at 64 Hz (external) | +3 to +4 dB from 32 to 125 Hz |
+| **Max quality** | A gentle correction (built-in), flat (external) | Flat: as recorded, with only the limiter |
+| **Max volume** | +6 dB into the limiter: about as loud as 150% volume, with the loud parts held under the limit instead of clipped | The same |
+| **Max speaker life** / **Max hearing safety** | Higher cut, no bass boost, the limiter at −3 dB | The limiter at −6 dB |
 
-Every goal ends in the limiter, so none can push the speakers past full level.
+Each device keeps its own goal. A device used for the first time starts
+with the goal last chosen for its kind (speakers, headphones, other), or
+Max quality.
 
-**Tuned to the computer:** the low cut, the part that protects the speakers,
-follows the kind of computer (its SMBIOS chassis type): 40 Hz higher on
-tablets, convertibles and detachables, whose speakers are smaller; 20 Hz lower
-on all-in-ones. It's a rule of thumb, not a measurement: the goals were tuned
-by ear on a ThinkPad T480s.
+## Tuned to the device
 
-**Choose one:**
+What Lishkara knows about the device decides the tuning. Nothing is
+measured (a speaker's real limits need a microphone); the app says what the
+tuning is based on.
+
+**Built-in speakers:** the low cut, the part that protects them.
+
+| What | From | Max quality's low cut |
+|---|---|---|
+| A model in Lishkara's table | the computer's firmware (SMBIOS) | as tuned by ear on that model (ThinkPad T480s: 120 Hz) |
+| Otherwise, the kind of computer | the same | laptop 120 Hz; tablet, convertible, detachable 160 Hz; all-in-one, desktop 100 Hz |
+| A woofer | the sound chip's controls (`Bass Speaker` in `/proc/asound/card*/codec#*`) | 30 Hz lower (80 Hz at the lowest) |
+
+The other goals move it: Max bass 10 Hz lower, Max volume 20 Hz higher, Max
+speaker life 40 Hz higher. The model table is `SPEAKER_MODELS` in
+`crates/lishkara-sound-tuning/src/profile.rs`; tunings for more models are
+welcome.
+
+**Headphones** (a headphone port, or a device that says it's headphones or
+a headset, wired, USB or Bluetooth) and **other devices** (HDMI, USB sound
+cards, Bluetooth and desk speakers) get the tuning for their kind.
+
+### Following the device
+
+`lishkara-sound-watch.service` (a user service `lishkara-setup` turns on)
+runs `lishkara-sound-tuning watch`: whenever the output changes (another
+default device, headphones plugged in, Bluetooth connected) it tunes the new
+device for its goal. EasyEffects then loads that device's preset whenever it
+plays (an autoload per device), so switching back and forth is instant.
+Lishkara Sound Tuning's window follows the device too.
+
+## Choosing
 
 - **Lishkara Sound Tuning** (in the app launcher, or *Sound tuning…* in the
-  panel's sound menu): the four goals as cards, the current one highlighted.
-  Choosing one also turns the sound effects on.
-- **COSMIC:** the sound menu on the panel. With **Sound effects** on, the four
-  goals are listed under it; the current one has a check mark.
+  panel's sound menu): the device and what its tuning is based on, and the
+  four goals as cards, the current one highlighted. Choosing one also turns
+  the sound effects on.
+- **COSMIC:** the sound menu on the panel. With **Sound effects** on, the
+  goals for the device playing are listed; the current one has a check mark.
 - **Anywhere:** `lishkara-sound goal bass` (or `quality`, `loud`, `life`);
-  `lishkara-sound goal` prints the current one.
-
-`lishkara-sound goal` writes the preset **Lishkara Speakers** from the goal's
-template (`data/audio/easyeffects/GOAL.json`, with `@HIPASS@` for the low
-cut), and an autoload so EasyEffects loads it whenever the built-in speakers
-play; headphones and Bluetooth are left alone. The goal is kept in
-`~/.config/lishkara/sound-goal`.
+  `lishkara-sound goal` prints the current one, `lishkara-sound-tuning
+  device` the device and what its tuning is based on.
 
 ## Advanced
 
 **Advanced** in Lishkara Sound Tuning (or `lishkara-sound-tuning --advanced`,
-or the launcher entry's *Advanced* action) changes the tuning by hand:
+or the launcher entry's *Advanced* action) changes the device's tuning by
+hand:
 
 | Control | Range | |
 |---|---|---|
-| Low cut | 80–250 Hz | The speakers get nothing below it |
+| Low cut | 80–250 Hz (speakers), 20–250 Hz (others) | Nothing below it is played |
 | Bass enhancer | off–10 | |
 | Loudness | 0 to +9 dB | Into the limiter |
 | Ceiling | −6 to −0.5 dB | The limiter's limit |
-| Equalizer | −6 to +6 dB a band | 250 Hz to 16 kHz (the bands of the goal it started from) |
+| Equalizer | −6 to +6 dB a band | The bands of the goal it started from |
 
 The ranges stop short of what could harm the speakers, the limiter can't be
 turned off, and the equalizer's input is lowered by its biggest boost so the
 boosts can't clip. Changes are heard as soon as a slider rests; they're saved
-to the same preset, as goal *custom*. **Reset to Max quality** starts over.
+to the device's preset, as goal *custom*. **Reset to Max quality** starts
+over.
 
 Behind the controls, the live sound: on top **as the apps play it** (the
 monitor of EasyEffects' input, `easyeffects_sink`), below **after tuning**
-(the speakers' monitor), the last 4 seconds, so you can see what the tuning
+(the device's monitor), the last 4 seconds, so you can see what the tuning
 does. It's read with `parec` (libpulse) only while Advanced is open, and
 nothing is kept.
-
-EasyEffects' own window is kept out of the app launcher (`lishkara-setup`
-adds a hidden copy of its launcher entry to
-`~/.local/share/applications`); Lishkara Sound Tuning is its face.
 
 ## On and off
 
 To hear the difference, turn the effects off and on:
 
+- **Lishkara Sound Tuning:** the **Sound effects** switch at the top.
 - **COSMIC:** the **Sound effects** switch in the sound menu on the panel
   (a Lishkara patch to COSMIC's sound applet, which also lists the goals,
-  `packaging/cosmic/cosmic-applets/sound-effects-toggle.patch`, installed with
-  `scripts/cosmic-patches.sh cosmic-applets`). It shows where EasyEffects is
-  installed.
+  `packaging/cosmic/cosmic-applets/sound-effects-toggle.patch`).
 - **Anywhere:** `lishkara-sound toggle` (or `on`, `off`, `status`).
 
 Off is EasyEffects' bypass: the sound passes through untouched, and EasyEffects
@@ -108,10 +123,16 @@ keeps running, so turning it back on is instant.
 
 ## Loud and safe
 
-Get extra loudness from the **Max volume** goal, not from volume above 100%. The
-limiter can only protect against what comes before it. Keep the speakers'
+Get extra loudness from the **Max volume** goal, not from volume above 100%.
+The limiter can only protect against what comes before it. Keep the device's
 own volume at 100% or below.
 
-Files: `data/audio/easyeffects/*.json` (one template per goal), installed to
-`/usr/share/lishkara/setup/easyeffects/`; the preset made from one goes to
-`~/.local/share/easyeffects/output/Lishkara Speakers.json`.
+## Files
+
+- Presets: `~/.local/share/easyeffects/output/Lishkara Speakers.json` for
+  the built-in speakers, `Lishkara - <device>.json` for the others.
+- Autoloads: `~/.local/share/easyeffects/autoload/output/<device>:<port>.json`.
+- Goals: `~/.local/state/lishkara/sound.json` (each device's, and the last
+  one for each kind).
+- EasyEffects' own window is kept out of the app launcher (`lishkara-setup`
+  adds a hidden copy of its launcher entry to `~/.local/share/applications`).
